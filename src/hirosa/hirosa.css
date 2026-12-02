@@ -1,0 +1,110 @@
+.hirosa {
+  min-width: 0;
+}
+.hirosa-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.hirosa-header label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+}
+.hirosa-header select {
+  min-height: 44px;
+  font: inherit;
+  color: inherit;
+  background: #fffdf7;
+  border: 1px solid #a6b7aa;
+  padding: 4px 12px;
+  border-radius: 8px;
+}
+.hirosa-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(80px, 22%, 160px);
+  border: 1px solid #dbddcf;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #faf7ed;
+}
+.hirosa-board {
+  min-width: 0;
+  padding: 8px;
+  height: clamp(290px, 46vw, 490px);
+}
+.hirosa-play aside {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+  background: #edf2e5;
+  font-size: 0.85rem;
+}
+.hirosa-tray {
+  flex-direction: column;
+}
+.hirosa .hg-slot {
+  flex: none;
+  height: clamp(48px, 8vw, 80px);
+  min-width: 44px;
+}
+.hirosa aside .button {
+  min-height: 44px;
+  padding: 4px;
+  font-size: 0.8rem;
+}
+.hirosa-feedback {
+  margin: 0.8rem 0;
+  font-weight: 600;
+}
+.hirosa [hidden] {
+  display: none;
+}
+.hirosa details {
+  margin-top: 1.1rem;
+}
+.hirosa summary {
+  display: list-item;
+  min-height: 44px;
+  cursor: pointer;
+}
+.hirosa-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.hirosa-gallery figure {
+  margin: 0;
+  width: 80px;
+  text-align: center;
+}
+.hirosa-gallery svg {
+  width: 68px;
+  height: 68px;
+}
+.hirosa-gallery figcaption {
+  font-size: 0.8rem;
+}
+.hirosa-flowers {
+  margin: 0.3rem 0 1rem;
+}
+@media (max-width: 480px) {
+  .hirosa {
+    padding: 10px;
+  }
+  .hirosa-play {
+    grid-template-columns: minmax(0, 1fr) 86px;
+  }
+  .hirosa-play aside {
+    padding: 5px;
+  }
+  .hirosa-board {
+    padding: 4px;
+  }
+}

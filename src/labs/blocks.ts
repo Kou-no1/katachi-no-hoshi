@@ -245,6 +245,7 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
   };
   const changeBuilding = (index: number) => {
     buildingIndex = index;
+    context.onTaskOpen?.('blocks-' + current().id);
     answer = selectedChoice = null;
     hintOpen = false;
     layer = null;
@@ -300,6 +301,6 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
       }
     }
   }, { signal: abort.signal });
-  changeBuilding(0);
+  changeBuilding(Math.max(0, BUILDINGS.findIndex(item => 'blocks-' + item.id === context.initialTaskId)));
   return () => { abort.abort(); stage?.dispose(); container.replaceChildren(); };
 }

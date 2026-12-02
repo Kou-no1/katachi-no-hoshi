@@ -1,0 +1,168 @@
+.ls-lesson {
+  color: var(--ink, #274b45);
+}
+.ls-path {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+}
+.ls-step-title {
+  margin: 0 0 0.6rem;
+}
+.ls-prompt,
+.ls-action p {
+  line-height: 1.9;
+}
+.ls-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(98px, 23%, 170px);
+  border: 1px solid #cfdbce;
+  border-radius: 16px;
+  background: #faf8f0;
+  overflow: hidden;
+}
+.ls-figure {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+}
+.ls-figure > .button {
+  display: none;
+}
+.ls-picture {
+  min-width: 0;
+  display: grid;
+  place-items: center;
+}
+.ls-zoom {
+  width: min(96vw, 760px);
+  max-height: 95dvh;
+  margin: auto;
+  padding: 12px;
+  border: 1px solid #a3b8aa;
+  border-radius: 12px;
+  background: #faf8f0;
+}
+.ls-zoom::backdrop {
+  background: #203b3680;
+}
+.ls-zoom-picture svg {
+  width: 100%;
+  max-height: 72dvh;
+}
+.ls-zoom .button {
+  min-height: 44px;
+}
+.ls-picture svg {
+  width: 100%;
+  max-height: 370px;
+  display: block;
+}
+.ls-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  min-width: 0;
+  align-self: stretch;
+  justify-content: center;
+  background: #edf2e8;
+  border-left: 1px solid #c9d6c7;
+}
+.ls-controls .button {
+  width: 100%;
+  min-width: 0;
+  padding: 7px;
+  overflow-wrap: anywhere;
+}
+.ls-controls input,
+.ls-controls select {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  min-height: 44px;
+}
+.ls-controls select {
+  font: inherit;
+  background: white;
+}
+.ls-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 1rem 0;
+}
+.ls-action p {
+  flex-basis: 100%;
+  margin: 0 0 0.3rem;
+}
+.ls-lesson .button,
+.ls-lesson summary {
+  min-height: 44px;
+}
+.ls-lesson button[aria-pressed='true'] {
+  outline: 2px solid #267263;
+  outline-offset: -2px;
+  background: #d7e9d6;
+}
+.ls-lesson details {
+  line-height: 1.8;
+  margin-top: 0.65rem;
+  border-top: 1px solid #d7e1d6;
+}
+.ls-lesson summary {
+  cursor: pointer;
+  padding: 0.65rem 0;
+}
+.ls-feedback {
+  min-height: 1.4rem;
+}
+.ls-confidence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex-basis: 100%;
+  font-size: 0.9rem;
+}
+.ls-confidence select {
+  min-height: 44px;
+  max-width: 100%;
+  background: white;
+  color: inherit;
+  font: inherit;
+  border: 1px solid #a3b8aa;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+.ls-return {
+  margin-top: 0.5rem;
+}
+@media (max-width: 470px) {
+  .ls-lesson {
+    padding: 12px;
+  }
+  .ls-workspace {
+    grid-template-columns: minmax(0, 1fr) 100px;
+  }
+  .ls-controls {
+    padding: 6px;
+  }
+  .ls-controls .button {
+    font-size: 0.83rem;
+  }
+  .ls-figure {
+    align-self: start;
+    position: sticky;
+    top: 0;
+  }
+  .ls-figure > .button {
+    display: inline-flex;
+    align-self: center;
+    max-width: 100%;
+    margin: 0 2px 6px;
+    padding: 4px;
+  }
+}

@@ -124,6 +124,7 @@ export function mountPuzzle(container: HTMLElement, context: GameContext): () =>
 
   function loadChallenge(index: number): void {
     challengeIndex = index;
+    context.onTaskOpen?.('puzzle-' + challenge().id);
     selectedIndex = 0;
     poses = challenge().pieces.map((_, pieceIndex) => initialPose(pieceIndex));
     showHint = false;
@@ -291,7 +292,7 @@ export function mountPuzzle(container: HTMLElement, context: GameContext): () =>
   svg.addEventListener('pointerup', onPointerUp);
   svg.addEventListener('pointercancel', onPointerCancel);
   svg.addEventListener('keydown', onKeyDown);
-  loadChallenge(0);
+  loadChallenge(Math.max(0, PUZZLE_CHALLENGES.findIndex(item => 'puzzle-' + item.id === context.initialTaskId)));
   const resizeObserver = new ResizeObserver(() => {
     const nextCompact = canvas.clientWidth < 360;
     if (nextCompact === compactBoard) return;

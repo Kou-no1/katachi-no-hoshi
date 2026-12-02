@@ -98,6 +98,8 @@ export function mountSolids(container: HTMLElement, context: GameContext): () =>
   const $ = <T extends HTMLElement = HTMLElement>(selector: string) => container.querySelector<T>(selector)!;
   const host = $('.solids-canvas'); const slider = $<HTMLInputElement>('#solids-angle');
   const task = () => (mode === 'revolve' ? REVOLVE_TASKS : SECTION_TASKS)[taskIndex];
+  mode = context.initialTaskId?.startsWith('solids-section-') ? 'section' : 'revolve';
+  taskIndex = Math.max(0,(mode === 'section' ? SECTION_TASKS : REVOLVE_TASKS).findIndex(item => 'solids-' + mode + '-' + item.id === context.initialTaskId));
   const disposeScene = () => {
     resources.forEach(resource => resource.dispose()); resources.length = 0; group.clear();
   };
@@ -190,6 +192,7 @@ export function mountSolids(container: HTMLElement, context: GameContext): () =>
   const showTask = () => {
     cancelAnimationFrame(animation); angle = 0; selected = null; revealed = false;
     const current = task(); const tasks = mode === 'revolve' ? REVOLVE_TASKS : SECTION_TASKS;
+    context.onTaskOpen?.('solids-' + mode + '-' + current.id);
     $('#solids-stage-title').textContent = mode === 'revolve' ? '平面の形を回してみよう' : '立方体の切り口を見てみよう';
     $('#solids-kicker').textContent = `MISSION / ${mode === 'revolve' ? '回転体' : '切断'}`;
     $('#solids-task-progress').textContent = `${taskIndex + 1} / 3`;

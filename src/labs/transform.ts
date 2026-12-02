@@ -200,6 +200,7 @@ export function mountTransform(container: HTMLElement, context: GameContext): ()
     helperOpen = false;
     hintOpen = false;
     const challenge = currentChallenge();
+    context.onTaskOpen?.('transform-' + mode + '-' + challenge.id);
     taskTitle.textContent = challenge.label;
     taskDescription.textContent = challenge.description;
     container.querySelector<HTMLElement>('[data-task-count]')!.textContent = `${MODE_LABELS[mode]} ／ 課題 ${challengeIndex + 1} / 3`;
@@ -380,6 +381,10 @@ export function mountTransform(container: HTMLElement, context: GameContext): ()
   container.addEventListener('click', onClick, { signal: events.signal });
   container.addEventListener('input', onInput, { signal: events.signal });
   container.addEventListener('keydown', onKeyDown, { signal: events.signal });
+  for (const [candidate, challenges] of [['symmetry', REFLECTION_CHALLENGES], ['scale', SCALING_CHALLENGES], ['area', AREA_CHALLENGES]] as const) {
+    const position = challenges.findIndex(item => 'transform-' + candidate + '-' + item.id === context.initialTaskId);
+    if (position >= 0) { mode = candidate; challengeIndex = position; break; }
+  }
   loadChallenge();
   return () => events.abort();
 }

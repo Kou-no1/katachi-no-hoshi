@@ -6,6 +6,8 @@ import './measure.css';
 export function mountMeasure(container:HTMLElement,context:GameContext):()=>void {
   let index=0,mode:'volume'|'surface'='volume',answer:number|null=null,layer:number|null=null;
   const abort=new AbortController();
+  const entry = /^box-measure-(volume|surface)-([0-2])$/.exec(context.initialTaskId ?? '');
+  if (entry) { mode = entry[1] === 'surface' ? 'surface' : 'volume'; index = Number(entry[2]); }
   const task=()=>MEASURE_TASKS[index];
   const blocks=()=>cuboidBlocks(task().width,task().height,task().depth);
   container.innerHTML=`<nav class="measure-modes"><button type="button" class="button button-soft" data-measure-mode="volume" aria-pressed="true">体積</button><button type="button" class="button button-soft" data-measure-mode="surface" aria-pressed="false">表面積</button></nav><section class="panel measure-intro"><p class="task-kicker" id="measure-step"></p><h2 class="task-title"></h2><p class="task-description"></p></section><section class="lab-stage"><div class="stage-workspace measure-workspace"><div class="measure-world"><div id="measure-scene" class="canvas-host" role="img" aria-label="１cmの積み木でできた直方体"></div><p class="small-text" id="measure-dimensions"></p></div><aside class="stage-controller measure-controller"><h3>見る向き</h3><div class="measure-views">${[['diagonal','ななめ'],['front','前'],['side','右よこ'],['top','上']].map(([view,label])=>`<button type="button" class="button button-soft" data-measure-view="${view}">${label}</button>`).join('')}</div><label for="measure-answer" class="field-label" id="measure-unit"></label><input id="measure-answer" class="number-input" type="number" min="0" max="100" step="1" inputmode="numeric" aria-label="予想した数"><button type="button" class="button button-primary" id="measure-check">たしかめる</button><button type="button" class="button button-soft" id="measure-hint" aria-expanded="false">ヒント</button><div id="measure-hint-content" hidden><p class="small-text" id="measure-hint-copy"></p><div class="measure-layers"></div></div><button type="button" class="button button-soft" id="measure-next">つぎのはこ</button></aside></div><div class="measure-result"><p class="feedback" role="status" id="measure-feedback"></p></div></section>`;
@@ -13,6 +15,8 @@ export function mountMeasure(container:HTMLElement,context:GameContext):()=>void
   const scene=createBlockScene(get('#measure-scene'));
   function feedback(text:string,success=false){get('#measure-feedback').textContent=text;get('#measure-feedback').classList.toggle('success',success);}
   function render(){
+    context.onTaskOpen?.('box-measure-' + mode + '-' + index);
+    container.querySelectorAll<HTMLElement>('[data-measure-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.measureMode === mode)));
     answer=null;layer=null;get<HTMLInputElement>('#measure-answer').value='';
     get('#measure-step').textContent=`${index+1} / 3 ・ １辺１cmの積み木`;
     get('.task-title').textContent=task().name;

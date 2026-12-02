@@ -100,6 +100,7 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
   };
   const loadTask = (index: number) => {
     taskIndex = index;
+    context.onTaskOpen?.('reconstruction-' + current().id);
     blocks = clone(drafts.get(current().id) ?? []);
     history = [];
     action = 'add';
@@ -174,6 +175,6 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
       if (hintOpen) context.onNarrate?.(current().hint);
     }
   }, { signal: abort.signal });
-  loadTask(0);
+  loadTask(Math.max(0, RECONSTRUCTION_TASKS.findIndex(item => 'reconstruction-' + item.id === context.initialTaskId)));
   return () => { remember(); abort.abort(); scene.dispose(); container.replaceChildren(); };
 }

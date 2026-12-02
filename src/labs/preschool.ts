@@ -83,6 +83,7 @@ export function mountPreschool(container: HTMLElement, context: GameContext): ()
     if(!keepSet)setRemaining=null;
     message=task.level==='transfer'?'はじめてのず。まずは じぶんで。ヒントも いつでも つかえるよ。':'どうなるかな？ ためして たしかめよう。';
     renderTask();context.onNarrate?.(`${task.title}。${task.prompt}`);
+    context.onTaskOpen?.(task.id);
   }
   function check() {
     const answer=answerFromState(task,state);
@@ -90,6 +91,7 @@ export function mountPreschool(container: HTMLElement, context: GameContext): ()
     if(completed){message='できたね！ つぎのもんだいや、もういちども えらべるよ。';renderPlay();return;}
     checks++;firstAnswer??=copyAnswer(answer);
     completed=evaluateLearningTask(task,answer);
+    context.onTaskCheck?.(task.id,completed,state.support || state.hint > 0,JSON.stringify(answer),state.hint);
     recordAttempt(completed);
     if(completed){
       sessionCompleted.add(task.id);context.onComplete(task.id,task.title);
@@ -106,6 +108,7 @@ export function mountPreschool(container: HTMLElement, context: GameContext): ()
     // Editing a finished answer starts another episode; its earned star and
     // first-check evidence remain intact while the new answer is graded again.
     completed=false;attemptFinished=false;checks=0;firstAnswer=undefined;setRemaining=null;
+    context.onTaskOpen?.(task.id);
     attemptId=typeof crypto.randomUUID==='function'?crypto.randomUUID():`${Date.now()}-${Math.random()}`;
     message='かたちを かえたね。もういちど たしかめてみよう。';
   }
@@ -144,7 +147,7 @@ export function mountPreschool(container: HTMLElement, context: GameContext): ()
     if(action==='easier'){const tasks=tasksForUnit(unit),index=tasks.indexOf(task);loadTask(tasks[Math.max(0,index-1)]);return;}
     if(action==='recommended'){loadTask(recommendTask(LEARNING_TASKS,records,unit)??tasksForUnit(unit)[0]);return;}
     if(action==='restart'){loadTask(task);return;}
-    if(action==='hint'){state.hint=Math.min(2,state.hint+1) as 1|2;recordAttempt(completed);renderPlay();return;}
+    if(action==='hint'){state.hint=Math.min(2,state.hint+1) as 1|2;context.onTaskSupport?.(task.id,state.hint);recordAttempt(completed);renderPlay();return;}
     if(action==='undo'){
       const previous=edits.pop();if(previous){beginAnswerEdit();const hint=state.hint,support=state.support;state=previous;state.hint=hint;state.support=support;}
       renderPlay();return;
@@ -160,11 +163,12 @@ export function mountPreschool(container: HTMLElement, context: GameContext): ()
     }
     if(action==='column' && task.kind==='build'){const cell=Number(value),blocks=editColumn(state.blocks,cell%3,Math.floor(cell/3),state.action);if(JSON.stringify(blocks)!==JSON.stringify(state.blocks)){beginAnswerEdit();rememberEdit();state.blocks=blocks;}renderPlay();return;}
     if(action==='action'){state.action=value as typeof state.action;renderPlay();return;}
-    if(action==='view'){state.view=value as typeof state.view;if(task.kind==='build'&&task.mode==='copy')state.support=true;recordAttempt(completed);renderPlay();return;}
+    if(action==='view'){state.view=value as typeof state.view;if(task.kind==='build'&&task.mode==='copy'){state.support=true;context.onTaskSupport?.(task.id);}recordAttempt(completed);renderPlay();return;}
     if(action==='normalize'){state.normalized=true;state.support=true;}
     if(action==='align'){state.aligned=true;state.support=true;}
     if(action==='units'){state.units=true;state.support=true;}
     if(action==='reveal'){state.support=true;}
+    if(state.support)context.onTaskSupport?.(task.id,state.hint);
     recordAttempt(completed);renderPlay();
   },{signal:abort.signal});
   container.addEventListener('keydown',event=>{
@@ -175,6 +179,6 @@ export function mountPreschool(container: HTMLElement, context: GameContext): ()
     if(key.toLowerCase()==='r'){get<HTMLButtonElement>('[data-play="rotate"]').click();return;}
     move(key==='ArrowLeft'?-.5:key==='ArrowRight'?.5:0,key==='ArrowUp'?-.5:key==='ArrowDown'?.5:0);
   },{signal:abort.signal});
-  loadTask(task);
+  loadTask(LEARNING_TASKS.find(item => item.id === context.initialTaskId) ?? task);
   return ()=>{recordAttempt(completed);abort.abort();container.replaceChildren();};
 }

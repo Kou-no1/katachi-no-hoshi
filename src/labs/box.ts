@@ -4,7 +4,7 @@ import { createThreeStage } from '../shared/three-stage';
 import type { GameContext } from '../types';
 
 export function mountBox(container: HTMLElement, context: GameContext): () => void {
-  let netIndex=0;
+  let netIndex = Math.max(0,CUBE_NETS.findIndex(net => context.initialTaskId?.startsWith('box-net-' + net.id + '-')));
   const faces=()=>CUBE_NETS[netIndex].faces;
   container.innerHTML = `
     <div class="box-net-picker" aria-label="展開図をえらぶ">${CUBE_NETS.map((net,i)=>`<button type="button" class="button button-soft" data-cube-net="${i}" aria-pressed="${i===0}">${i+1}. ${net.name}</button>`).join('')}</div>
@@ -35,7 +35,9 @@ export function mountBox(container: HTMLElement, context: GameContext): () => vo
   let questionIndex = 0;
   let animation = 0;
   let disposed = false;
-  let questions: FaceId[] = [1,2,4];
+  let questions: FaceId[] = netIndex === 0 ? [1,2,4] : [1,2,5];
+  questionIndex = Math.max(0, questions.indexOf(Number(context.initialTaskId?.split('-').at(-1)) as FaceId));
+  container.querySelectorAll<HTMLElement>('[data-cube-net]').forEach(button => button.setAttribute('aria-pressed',String(Number(button.dataset.cubeNet) === netIndex)));
   const meshes = new Map<FaceId, THREE.Mesh>();
   const labels = new Map<FaceId, THREE.Sprite>();
   const textures: THREE.Texture[] = [];
@@ -130,6 +132,7 @@ export function mountBox(container: HTMLElement, context: GameContext): () => vo
   function showQuestion() {
     selected=null;
     const target=questions[questionIndex];
+    context.onTaskOpen?.(netIndex === 0 ? 'box-' + target : 'box-net-' + CUBE_NETS[netIndex].id + '-' + target);
     $('.task-title').textContent=`${target}の面の、向かいは？`;
     $('.box-answers').innerHTML=faces().filter(face=>face.id!==target).map(face=>`<button type="button" class="button box-answer" data-face="${face.id}" aria-pressed="false"><span style="background:${face.color}">${face.id}</span></button>`).join('');
     $('.box-answers').querySelectorAll<HTMLButtonElement>('button').forEach(button=>button.addEventListener('click',()=>{

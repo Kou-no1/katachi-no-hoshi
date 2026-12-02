@@ -1,6 +1,10 @@
 export type LabId = 'preschool' | 'puzzle' | 'blocks' | 'box' | 'transform' | 'reconstruction' | 'solids';
 
 export interface GameContext {
+  initialTaskId?: string;
+  onTaskOpen?: (id: string) => void;
+  onTaskSupport?: (id: string, hintLevel?: number) => void;
+  onTaskCheck?: (id: string, correct: boolean, support: boolean, answer: string, hintLevel?: number) => void;
   reducedMotion: boolean;
   onComplete: (id: string, label: string) => void;
   onNarrate?: (text: string) => void;

@@ -7,5 +7,7 @@ export function mountBoxHub(container:HTMLElement,context:GameContext):()=>void 
   const host=container.querySelector<HTMLElement>('.box-activity-content')!;
   const open=()=>{cleanup?.();cleanup=mode==='nets'?mountBox(host,context):mountMeasure(host,context);};
   container.addEventListener('click',e=>{const b=(e.target as Element).closest<HTMLButtonElement>('[data-box-activity]');if(!b||b.dataset.boxActivity===mode)return;mode=b.dataset.boxActivity!;container.querySelectorAll<HTMLElement>('[data-box-activity]').forEach(v=>v.setAttribute('aria-pressed',String(v===b)));open();},{signal:abort.signal});
+  if (context.initialTaskId?.startsWith('box-measure-')) mode = 'measure';
+  container.querySelectorAll<HTMLElement>('[data-box-activity]').forEach(button => button.setAttribute('aria-pressed',String(button.dataset.boxActivity === mode)));
   open();return()=>{abort.abort();cleanup?.();container.replaceChildren();};
 }

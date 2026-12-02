@@ -37,6 +37,7 @@ export function mountBlockHub(container: HTMLElement, context: GameContext): () 
     if (button.dataset.blockActivity) open(button.dataset.blockActivity as Activity);
     if (button.dataset.openCreation) open(button.dataset.openCreation === 'free' ? 'free' : 'copy', button.dataset.openCreation);
   }, { signal: abort.signal });
-  open('explore');
+  if (context.initialTaskId?.startsWith('blocks-build-')) open('copy', context.initialTaskId.slice('blocks-build-'.length));
+  else open('explore');
   return () => { abort.abort(); cleanup?.(); container.replaceChildren(); };
 }

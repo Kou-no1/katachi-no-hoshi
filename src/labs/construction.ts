@@ -89,6 +89,7 @@ export function mountConstruction(container: HTMLElement, context: GameContext, 
   }
   function loadTask(index: number, initial?: readonly Block[]) {
     task = index;
+    if (options.mode === 'copy' && BUILDINGS[index]) context.onTaskOpen?.('blocks-build-' + BUILDINGS[index].id);
     action = 'add';
     container.querySelectorAll<HTMLElement>('[data-column-action]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.columnAction === action)));
     blocks = clone(initial ?? readWorkshop().drafts[saveId()] ?? []);
