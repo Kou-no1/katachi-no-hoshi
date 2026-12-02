@@ -6,7 +6,7 @@ const KEY = 'katachi-planet:base:v1';
 let session: BaseSave | undefined;
 const empty = (): BaseSave => ({ version: 1, theme: 'grass', placements: {} });
 
-function sanitize(value: unknown): BaseSave {
+export function normalizeBase(value: unknown): BaseSave {
   const result = empty();
   if (!value || typeof value !== 'object' || !('version' in value) || value.version !== 1) return result;
   const fields = value as Record<string, unknown>;
@@ -35,13 +35,13 @@ export function readBase(options: BaseSaveOptions = {}): BaseSave {
   if (!session) {
     try {
       const raw = localStorage.getItem(KEY);
-      session = raw && raw.length < 30_000 ? sanitize(JSON.parse(raw)) : empty();
+      session = raw && raw.length < 30_000 ? normalizeBase(JSON.parse(raw)) : empty();
     } catch { session = empty(); }
   }
   return usable(session, options);
 }
 export function saveBase(value: BaseSave, options: BaseSaveOptions = {}): boolean {
-  session = usable(sanitize(value), options);
+  session = usable(normalizeBase(value), options);
   try { localStorage.setItem(KEY, JSON.stringify(session)); return true; }
   catch { return false; }
 }

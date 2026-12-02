@@ -1,7 +1,9 @@
 import { LESSON_TASKS, type Model } from '../lessons/catalog';
+import { ELEMENTARY_TASKS, ELEMENTARY_SUBSKILLS } from '../elementary/catalog';
 import { HIROSA_TASKS } from '../hirosa/catalog';
 
 export const SUBSKILL_LABELS = {
+  ...ELEMENTARY_SUBSKILLS,
   POSITION_OBJECT_LEFT_RIGHT: 'ひとの むきと みぎ・ひだり',
   ROTATE_90: '90° の 回転',
   ROTATE_180: '180° の 回転',
@@ -64,4 +66,5 @@ function register(id: string, keys: Subskill[]) {
   }
 }
 for (const task of LESSON_TASKS) register(task.id, tags(task.model));
+for (const task of ELEMENTARY_TASKS) register(task.id, task.subskills);
 for (const task of HIROSA_TASKS) register(task.id, ['UNIT_TILES']);

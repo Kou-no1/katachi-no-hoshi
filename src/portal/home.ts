@@ -2,8 +2,10 @@ import { LEARNING_LABS, labCompletedCount } from '../curriculum';
 import { SILHOUETTES, WORDS } from '../hirosa/catalog';
 import { pictureThumbnail } from '../hirosa/thumbnail';
 import { portalProgress, SKILL_STATE_LABELS } from '../progress';
+import { dueFigures } from '../progress/evidence';
 import {
   COURSES,
+  ELEMENTARY_UNITS,
   LESSON_THEMES,
   SKILLS,
   TASK_BY_ID,
@@ -16,7 +18,10 @@ import { diagram } from './art';
 import { suggestedPractice } from './mistakes';
 import { readingSegments } from '../shared/furigana';
 import { SUBSKILL_LABELS, SUBSKILL_TASKS, type Subskill } from './subskills';
-import { resumeActivity } from './resume';
+import { resumeActivity, resumeSeed } from './resume';
+import { elementaryHref } from '../elementary/catalog';
+import { movieCards, movieLibrary, moviesForUnit } from './movies';
+import { MOVIES } from '../movies/catalog';
 import { readProgress } from '../storage';
 
 export const sections: Record<string, string> = {
@@ -105,7 +110,7 @@ function home() {
   ];
   const suggested = portalProgress.recommend(candidates.map((t) => t.id));
   const next = last ?? TASK_BY_ID.get(suggested ?? '') ?? inTheme('P08')[0];
-  const review = portalProgress.due(ids).slice(0, 2);
+  const review = dueFigures(portalProgress.history(), Date.now(), ids).slice(0, 2);
   const staticItem =
     inTheme(next.unit).find((t) => t.level === 'transfer') ??
     TASKS.find((t) => t.lab === 'lesson' && t.level === 'transfer');
@@ -153,17 +158,24 @@ function home() {
       .join('');
   return (
     '<section class="portal-today"><div class="today-copy"><h1>今日の学習</h1><p>' +
-    esc(next.unitTitle) +
-    '</p><h2>' +
-    esc(next.title) +
-    '</h2><a class="button button-primary" href="' +
-    taskHref(next.id) +
-    '">' +
-    (last ? 'つづきから' : 'はじめる') +
-    '　→</a></div><div class="today-figure">' +
+    '５〜10分</p><h2>動画と問題で学ぶ</h2><a class="button button-primary" href="#daily">今日のメニューへ　→</a>' +
+    (last
+      ? '<p class="resume-link"><a href="' +
+        (last.lab === 'elementary'
+          ? elementaryHref(last.id, resumeSeed(last.id) ?? 0)
+          : taskHref(last.id)) +
+        '">つづきから　' +
+        esc(last.title) +
+        '</a></p>'
+      : '') +
+    '</div><div class="today-figure">' +
     diagram(next.unit) +
     '</div></section>' +
+    '<div class="home-features"><a class="film-link" href="#lessons"><div><small>動く図形図鑑</small><h3>図形の動画</h3><p>予想して、動きを見てみよう。</p></div><img width="144" height="81" loading="lazy" alt="" src="' +
+    import.meta.env.BASE_URL +
+    'movie-thumbs/cube-net.png"></a>' +
     studio() +
+    '</div>' +
     '<div class="portal-home-grid"><section><h2>自分でえらぶ</h2><div class="portal-indices">' +
     Object.entries(sections)
       .filter(([k]) => k !== 'home' && k !== 'records')
@@ -171,7 +183,18 @@ function home() {
       .join('') +
     '</div></section><section><h2>思い出してみよう</h2>' +
     (review.length
-      ? review.map((k) => link(TASK_BY_ID.get(k)!)).join('')
+      ? review
+          .map(({ taskId, seed }) => {
+            const t = TASK_BY_ID.get(taskId)!;
+            return t.lab === 'elementary'
+              ? '<a class="portal-item" href="' +
+                  elementaryHref(taskId, seed) +
+                  '"><span>' +
+                  esc(t.title) +
+                  '</span><span>↗</span></a>'
+              : link(t);
+          })
+          .join('')
       : '<p>問題をたしかめると、あとでここに復習が出るよ。</p>') +
     (staticItem
       ? '<a class="portal-item" href="' +
@@ -217,7 +240,16 @@ function animalIndex() {
 function unit(id: string) {
   if (id === 'hirosa') return animalIndex();
   const theme = LESSON_THEMES.find((u) => u.id === id);
-  if (!theme) return '<p>この単元は見つかりません。</p>';
+  const school = TASKS.filter((t) => t.lab === 'elementary' && t.unit === id);
+  const films = moviesForUnit(id);
+  const extra =
+    (films.length ? '<h2>動画で見る</h2>' + movieCards(films) : '') +
+    (school.length ? '<h2>図を変えてとく問題</h2>' + taskList(school, true) : '') +
+    (id === 'E11' ? '<a class="portal-item" href="#net-atlas">箱になる11の展開図をしらべる　→</a>' : '');
+  if (!theme)
+    return school.length
+      ? '<h1>' + esc(ELEMENTARY_UNITS[id]) + '</h1>' + extra
+      : '<p>この単元は見つかりません。</p>';
   const items = inTheme(id);
   const related = (keys: readonly string[]) =>
     keys
@@ -246,6 +278,7 @@ function unit(id: string) {
     (after ? '<p class="portal-related">つぎにつながる単元　' + after + '</p>' : '') +
     '<h2>問題をえらぶ</h2>' +
     taskList(items, true) +
+    extra +
     (id === 'E12' ? studio() : '')
   );
 }
@@ -253,7 +286,7 @@ function records() {
   const s = portalProgress.summary(ids);
   const stars = readProgress().completed;
   return (
-    '<h1>学習記録</h1><p>このブラウザでたしかめた問題</p><div class="portal-metrics">' +
+    '<h1>学習記録</h1><a class="button" href="#dashboard">くわしい記録とバックアップ</a><p>このブラウザでたしかめた問題</p><div class="portal-metrics">' +
     [
       ['見た問題', s.seen],
       ['初回に独力で正解', s.independent],
@@ -315,16 +348,17 @@ function records() {
     '<h2>記録の持ち出し</h2><p>ポータルの学習記録をファイルに保存し、ほかの端末で合わせて読みこめます。作品と基地は元の端末に残ります。</p><div class="button-row"><button class="button" data-export>記録を保存</button><label class="button portal-file">記録を読みこむ<input type="file" accept=".json,application/json" data-import></label></div><p role="status" data-file-status></p>'
   );
 }
-function lessons() {
+function lessons(filter: string) {
   return (
-    '<h1>動く図形図鑑</h1><div class="portal-themes">' +
+    movieLibrary(filter) +
+    '<h2>動かして学ぶ９テーマ</h2><div class="portal-themes">' +
     LESSON_THEMES.map((t) => themeCard(t.id)).join('') +
     '</div>'
   );
 }
 function labs() {
   return (
-    '<h1>自由実験室</h1>' +
+    '<h1>自由実験室</h1><a class="portal-item" href="#net-atlas">箱になる11の展開図をしらべる　→</a>' +
     studio() +
     '<nav class="lab-nav">' +
     LEARNING_LABS.map(
@@ -367,7 +401,7 @@ export function mountIndex(host: HTMLElement, section: string, filter: string) {
     let html: string;
     if (section === 'home') html = home();
     else if (section === 'unit') html = unit(filter);
-    else if (section === 'lessons') html = lessons();
+    else if (section === 'lessons') html = lessons(filter);
     else if (section === 'labs') html = labs();
     else if (section === 'records') html = records();
     else if (section === 'check') html = check();
@@ -412,6 +446,11 @@ export function mountIndex(host: HTMLElement, section: string, filter: string) {
           )
           .join('') +
         '</nav>' +
+        (byGrade && MOVIES.some((m) => m.grade === selected)
+          ? '<a class="portal-item" href="#lessons/' +
+            encodeURIComponent(selected) +
+            '">この学年の動画へ　→</a>'
+          : '') +
         (selected
           ? '<h2>' +
             esc(map[selected]) +

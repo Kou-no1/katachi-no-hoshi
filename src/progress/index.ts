@@ -1,9 +1,11 @@
+import { recoverOnLoad } from './restore-startup';
 import { readLearningRecords } from '../learning/records';
 import { readProgress } from '../storage';
 import { LEGACY_MISSIONS } from '../learning/legacy';
 import type { TaskLevel } from '../learning/types';
 import {
   analyse,
+  normalizeFigure,
   dueIds,
   parseBackup,
   validEpisode,
@@ -19,6 +21,7 @@ export const PORTAL_KEY = 'katachi-planet:portal:v2';
 type Head = Backup & { epoch: string };
 interface Options {
   version?: number;
+  mode?: 'example';
   seed?: string;
   eligible?: boolean;
   level?: TaskLevel;
@@ -39,7 +42,7 @@ const knownV1 = new Set([
   ),
 ]);
 function initialEpisode(id: string, at: number, options: Options = {}): Episode {
-  return {
+  return normalizeFigure({
     key: uuid(),
     taskId: id,
     version: options.version ?? 1,
@@ -47,6 +50,7 @@ function initialEpisode(id: string, at: number, options: Options = {}): Episode 
     eligible: options.eligible ?? true,
     level: options.level,
     source: 'portal',
+    ...(options.mode === 'example' ? { mode: options.mode, eligible: false } : {}),
     openedAt: at,
     updatedAt: at,
     checks: 0,
@@ -56,7 +60,7 @@ function initialEpisode(id: string, at: number, options: Options = {}): Episode 
     correct: null,
     supported: false,
     hintLevel: 0,
-  };
+  });
 }
 function completion(id: string, at: number): Episode {
   return { ...initialEpisode(id, at), key: 'star:' + id, source: 'completion', eligible: false };
@@ -178,7 +182,7 @@ export class PortalProgress {
         if (this.pending.has(id)) continue;
         try {
           const item = JSON.parse(this.storage.getItem(key) ?? 'null');
-          if (validEpisode(item) && item.key === id) this.entries.set(id, item);
+          if (validEpisode(item) && item.key === id) this.entries.set(id, normalizeFigure(item));
         } catch {
           /* A damaged episode does not affect the others. */
         }
@@ -230,6 +234,12 @@ export class PortalProgress {
     return [...this.entries.values()];
   }
 
+  history(): Episode[] {
+    return this.list().map((e) => ({ ...e }));
+  }
+  example(id: string, seed: string, version = 1) {
+    this.open(id, { version, seed, mode: 'example', eligible: false });
+  }
   open(id: string, options: Options = {}) {
     this.read();
     const e = initialEpisode(id, options.at ?? this.clock(), options);
@@ -258,7 +268,7 @@ export class PortalProgress {
       e = initialEpisode(id, at, { eligible: false });
       this.active.set(id, e.key);
     }
-    if (e.correct === true) return;
+    if (e.correct === true || e.mode === 'example') return;
     const response = answer?.slice(0, 12000) ?? null;
     const hintLevel = Math.max(e.hintLevel, options.hintLevel ?? 0);
     this.save({
@@ -364,6 +374,7 @@ export class PortalProgress {
           prev.version !== e.version ||
           prev.seed !== e.seed ||
           prev.source !== e.source ||
+          prev.mode !== e.mode ||
           (prev.source !== 'completion' && prev.openedAt !== e.openedAt)
         ) {
           throw new Error('きろくの ID が あいません。');
@@ -396,4 +407,8 @@ export class PortalProgress {
 }
 
 export const portalProgress = new PortalProgress();
-if (typeof window !== 'undefined') portalProgress.watchChanges(window);
+if (typeof window !== 'undefined') {
+  portalProgress.watchChanges(window);
+  const pendingRestore = recoverOnLoad();
+  if (pendingRestore) await pendingRestore;
+}

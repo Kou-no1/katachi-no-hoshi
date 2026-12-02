@@ -1,3 +1,4 @@
+import { ELEMENTARY_TASKS, canonicalSeed } from '../elementary/catalog';
 import type { TaskLevel } from '../learning/types';
 
 export type Confidence = 'sure' | 'unsure' | 'difficult';
@@ -6,6 +7,7 @@ export interface Episode {
   taskId: string;
   version: number;
   seed: string;
+  mode?: 'example';
   source: 'portal' | 'v1' | 'completion';
   level?: TaskLevel;
   eligible: boolean;
@@ -62,6 +64,11 @@ export function validEpisode(value: unknown): value is Episode {
     (e.confidence !== undefined && !['sure', 'unsure', 'difficult'].includes(e.confidence))
   )
     return false;
+  if (
+    e.mode !== undefined &&
+    (e.mode !== 'example' || e.source !== 'portal' || e.eligible || e.checks !== 0)
+  )
+    return false;
   if (e.hintLevel && !e.supported) return false;
   if (e.source !== 'portal' && e.eligible) return false;
   if (
@@ -82,6 +89,14 @@ export function validEpisode(value: unknown): value is Episode {
   return e.firstCorrect === false || (e.source === 'v1' && e.firstCorrect === null);
 }
 
+const elementaryVersions = new Map(ELEMENTARY_TASKS.map((task) => [task.id, task.version]));
+export function normalizeFigure(e: Episode): Episode {
+  if (elementaryVersions.get(e.taskId) !== e.version || (e.mode === 'example' && e.seed === 'example'))
+    return e;
+  const seed = canonicalSeed(e.taskId, e.seed);
+  return seed === e.seed ? e : { ...e, seed };
+}
+
 export function parseBackup(text: string): Backup {
   try {
     const b = JSON.parse(text);
@@ -92,7 +107,7 @@ export function parseBackup(text: string): Backup {
       b.episodes.every(validEpisode) &&
       new Set(b.episodes.map((e: Episode) => e.key)).size === b.episodes.length
     ) {
-      return { version: 2, migratedV1: true, episodes: b.episodes };
+      return { version: 2, migratedV1: true, episodes: b.episodes.map(normalizeFigure) };
     }
   } catch {
     /* All invalid input uses the same actionable message. */
@@ -154,7 +169,7 @@ export function analyse(episodes: readonly Episode[], ids?: readonly string[]) {
     );
   });
   const summary = {
-    seen: countIds(rows),
+    seen: countIds(rows.filter((e) => e.mode !== 'example')),
     completed: countIds(rows.filter((e) => e.correct || e.source === 'completion')),
     independent: countIds(fresh.filter(independent)),
     supported: countIds(checked.filter((e) => e.correct && e.supported)),
@@ -191,22 +206,31 @@ export function analyse(episodes: readonly Episode[], ids?: readonly string[]) {
 }
 
 const intervals = [1, 3, 7, 14];
-export function dueIds(episodes: readonly Episode[], now: number, ids?: readonly string[]) {
+export function dueFigures(episodes: readonly Episode[], now: number, ids?: readonly string[]) {
   const allowed = ids && new Set(ids);
-  const schedule = new Map<string, { step: number; due: number }>();
+  const schedule = new Map<string, { step: number; due: number; episode: Episode }>();
   for (const e of [...episodes].sort((a, b) => a.updatedAt - b.updatedAt)) {
     if (!e.checks || (allowed && !allowed.has(e.taskId)) || e.level === 'experience') continue;
-    const prev = schedule.get(e.taskId),
+    const key = figure(e);
+    const prev = schedule.get(key),
       today = day(e.updatedAt);
     if (!e.correct || e.supported || e.checks !== 1) {
-      schedule.set(e.taskId, { step: 0, due: today + 1 });
+      schedule.set(key, { step: 0, due: today + 1, episode: e });
     } else if (!prev || today >= prev.due) {
       const step = prev ? Math.min(intervals.length - 1, prev.step + 1) : 0;
-      schedule.set(e.taskId, { step, due: today + intervals[step] });
+      schedule.set(key, { step, due: today + intervals[step], episode: e });
     }
   }
   return [...schedule]
     .filter(([, s]) => s.due <= day(now))
     .sort((a, b) => a[1].due - b[1].due)
-    .map(([id]) => id);
+    .map(([, s]) => ({
+      taskId: s.episode.taskId,
+      version: s.episode.version,
+      seed: s.episode.seed,
+      day: s.due,
+    }));
+}
+export function dueIds(episodes: readonly Episode[], now: number, ids?: readonly string[]) {
+  return [...new Set(dueFigures(episodes, now, ids).map((due) => due.taskId))];
 }

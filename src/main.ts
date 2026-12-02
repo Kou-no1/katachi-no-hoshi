@@ -4,7 +4,10 @@ import { readProgress, saveProgress } from './storage';
 import { resetLearningRecords } from './learning/records';
 import { baseText, observeFurigana } from './shared/furigana';
 import { portalProgress, type Confidence } from './progress';
+import { mountLanguage } from './portal/language';
 import { rememberActivity } from './portal/resume';
+import { canonicalSeed } from './elementary/catalog';
+import { markMovieWatched, resetDailyRecords } from './daily/session';
 import { mountIndex, sections } from './portal/home';
 import { TASK_BY_ID, taskHref } from './portal/catalog';
 import type { GameContext, LabId, MountLab } from './types';
@@ -18,7 +21,7 @@ app.innerHTML = `
     .map(([k, v]) => '<a href="#' + k + '" data-section="' + k + '">' + v + '</a>')
     .join('')}</nav>
   <main class="wrap portal-main"><div id="backlinks"></div><section id="lab-content" tabindex="-1" aria-label="図形の学習"></section>
-    <details class="adult-notes"><summary>おうちの方・先生へ</summary><p>「どこを見てわかった？」と聞いてみてください。ヒント、実物、紙にかいた図も使えます。学習記録と作品はこのブラウザに保存されます。</p>
+    <div id="language-note"></div><details class="adult-notes"><summary>おうちの方・先生へ</summary><p>「どこを見てわかった？」と聞いてみてください。ヒント、実物、紙にかいた図も使えます。学習記録と作品はこのブラウザに保存されます。</p>
     <button class="button" id="reset-progress">星と学習記録をリセット</button></details></main>
   <footer class="wrap site-footer"><a href="#home">✦ カタチのほし</a><a href="#records">学習記録</a></footer>
   <div id="toast" class="toast" role="status" hidden></div>
@@ -94,10 +97,14 @@ async function route() {
   cleanup?.();
   cleanup = undefined;
   host.replaceChildren();
+  const language = document.querySelector<HTMLElement>('#language-note')!;
+  language.replaceChildren();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
-  let [key, value = ''] = location.hash.slice(1).split('/');
-  const [rawId, query = ''] = value.split('?');
-  const directCheck = new URLSearchParams(query).get('view') === 'check';
+  const [path, query = ''] = location.hash.slice(1).split('?');
+  let [key, value = ''] = path.split('/');
+  const rawId = value;
+  const params = new URLSearchParams(query);
+  const directCheck = params.get('view') === 'check';
   try {
     value = decodeURIComponent(rawId);
   } catch {
@@ -108,7 +115,11 @@ async function route() {
   let section =
     key === 'unit' ? (value === 'hirosa' ? 'labs' : 'lessons') : key === 'check' ? 'skills' : key;
   if (task) section = task.lab === 'hirosa' ? 'labs' : task.lab === 'lesson' ? 'lessons' : 'problems';
-  if (Object.hasOwn(modules, key)) section = 'labs';
+  if (key === 'movie') section = 'lessons';
+  if (key === 'daily') section = 'home';
+  if (key === 'dashboard') section = 'records';
+  if (key === 'print') section = 'problems';
+  if (key === 'net-atlas' || Object.hasOwn(modules, key)) section = 'labs';
   document.querySelectorAll<HTMLAnchorElement>('[data-section]').forEach((a) => {
     if (a.dataset.section === section) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -116,16 +127,22 @@ async function route() {
   header.innerHTML = key === 'home' ? '' : goHomeLink();
   if (task)
     header.innerHTML +=
-      task.lab === 'lesson' || task.lab === 'hirosa'
+      task.lab === 'lesson' || task.lab === 'hirosa' || task.lab === 'elementary'
         ? '<a href="#unit/' + task.unit + '">' + task.unitTitle + '</a>'
         : '<a href="#problems">問題集</a>';
+  if (key === 'movie') header.innerHTML += '<a href="#lessons">動く図形図鑑</a>';
+  if (key === 'dashboard') header.innerHTML += '<a href="#records">学習記録</a>';
+  if (key === 'net-atlas') header.innerHTML += '<a href="#box">はこづくり研究所</a>';
+  if (key === 'print' && TASK_BY_ID.get(value)?.lab === 'elementary')
+    header.innerHTML += '<a href="' + taskHref(value) + '">問題へ</a>';
+  if (params.get('daily') === '1') header.innerHTML += '<a href="#daily">今日の学習へ</a>';
   if (Object.hasOwn(sections, key) || key === 'unit' || key === 'check') {
     cleanup = mountIndex(host, key, value);
     window.scrollTo(0, 0);
     return;
   }
   const lab = task?.lab ?? (Object.hasOwn(modules, key) ? (key as LabId) : undefined);
-  if (!lab) {
+  if (!lab && !['daily', 'dashboard', 'movie', 'print', 'net-atlas'].includes(key)) {
     host.innerHTML = '<p>この教材は見つかりません。</p>' + goHomeLink();
     return;
   }
@@ -133,13 +150,57 @@ async function route() {
   const onRead = (text: string) => speak(text, true);
   const activeOpen = (id: string, seed?: string) => {
     if (request !== sequence) return;
-    rememberActivity(id);
+    rememberActivity(id, task?.lab === 'elementary' ? seed : undefined);
     recordOpen(id, seed);
-    if (task && TASK_BY_ID.has(id) && location.hash.split('?')[0] !== taskHref(id))
+    if (task?.lab === 'elementary' && seed !== undefined) {
+      params.set('seed', seed);
+      history.replaceState(null, '', taskHref(id) + '?' + params.toString());
+    } else if (task && TASK_BY_ID.has(id) && location.hash.split('?')[0] !== taskHref(id)) {
       history.replaceState(null, '', taskHref(id));
+    }
   };
   try {
-    if (lab === 'hirosa') {
+    if (key === 'daily' || key === 'dashboard') {
+      const daily = await import('./daily');
+      if (request !== sequence) return;
+      cleanup = key === 'daily' ? daily.mountDaily(host) : daily.mountDashboard(host);
+    } else if (key === 'net-atlas') {
+      const { mountNetAtlas } = await import('./labs/net-atlas');
+      if (request !== sequence) return;
+      cleanup = mountNetAtlas(host);
+    } else if (key === 'movie') {
+      const { MOVIES } = await import('./movies/catalog');
+      if (request !== sequence) return;
+      if (!MOVIES.some((m) => m.id === value)) {
+        host.innerHTML = '<p>この動画は見つかりません。</p><a href="#lessons">図鑑へ</a>';
+        return;
+      }
+      const { mountMovie } = await import('./movies/player');
+      if (request !== sequence) return;
+      cleanup = mountMovie(host, value, { onRead, onWatch: markMovieWatched });
+    } else if (key === 'print') {
+      if (TASK_BY_ID.get(value)?.lab !== 'elementary') {
+        host.innerHTML = '<p>このプリントは見つかりません。</p><a href="#problems">問題集へ</a>';
+        return;
+      }
+      const { mountWorksheet } = await import('./elementary/player');
+      if (request !== sequence) return;
+      cleanup = mountWorksheet(host, value, params.get('seed') ?? '0', (id, seed) =>
+        portalProgress.example(id, seed)
+      );
+    } else if (lab === 'elementary' && task) {
+      const { mountElementary } = await import('./elementary/player');
+      if (request !== sequence) return;
+      cleanup = mountElementary(host, task.id, {
+        seed: canonicalSeed(task.id, params.get('seed') ?? 0),
+        startAtTest: directCheck,
+        onRead,
+        onOpen: activeOpen,
+        onResult: recordAnswer,
+        onSupport: (id, level) => portalProgress.support(id, level),
+        onExample: (id) => portalProgress.example(id, 'example'),
+      });
+    } else if (lab === 'hirosa') {
       const { mountHirosa } = await import('./hirosa');
       if (request !== sequence) return;
       cleanup = mountHirosa(host, {
@@ -160,7 +221,7 @@ async function route() {
         startAtTest: directCheck,
         onSupport: (id, level) => portalProgress.support(id, level),
       });
-    } else {
+    } else if (lab && lab !== 'elementary') {
       const mount = await modules[lab]();
       if (request !== sequence) return;
       const context: GameContext = {
@@ -184,7 +245,9 @@ async function route() {
       };
       cleanup = mount(host, context);
     }
-    if (task) rememberActivity(task.id);
+    if (task?.lab === 'lesson') rememberActivity(task.id);
+    if (key === 'movie' || key === 'net-atlas' || task)
+      mountLanguage(language, key, value, task?.unit ?? '');
     window.scrollTo(0, 0);
   } catch (error) {
     if (request !== sequence) return;
@@ -239,6 +302,7 @@ dialog.onclose = () => {
   progress = { version: 1, completed: {} };
   saveProgress(progress);
   portalProgress.reset();
+  resetDailyRecords();
   rememberActivity(null);
   void route();
 };

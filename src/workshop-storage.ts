@@ -20,7 +20,7 @@ function validBlocks(value: unknown, allowEmpty: boolean): value is Block[] {
     Number.isInteger(block.z) && block.z >= 0 && block.z < CONSTRUCTION_LIMITS.depth)) return false;
   return value.length === 0 || validateBuilding(value).length === 0;
 }
-function sanitize(value: unknown): WorkshopSave {
+export function normalizeWorkshop(value: unknown): WorkshopSave {
   const result = empty();
   if (!value || typeof value !== 'object' || !('version' in value) || value.version !== 1) return result;
   const fields = value as Record<string, unknown>;
@@ -40,14 +40,14 @@ export function readWorkshop(): WorkshopSave {
   if (!session) {
     try {
       const raw = localStorage.getItem(KEY);
-      session = raw && raw.length < 100_000 ? sanitize(JSON.parse(raw)) : empty();
+      session = raw && raw.length < 100_000 ? normalizeWorkshop(JSON.parse(raw)) : empty();
     } catch { session = empty(); }
   }
   return copy(session);
 }
 /** Keep playing in this page when persistent storage is unavailable. */
 export function saveWorkshop(value: WorkshopSave): boolean {
-  session = sanitize(value);
+  session = normalizeWorkshop(value);
   try { localStorage.setItem(KEY, JSON.stringify(session)); return true; }
   catch { return false; }
 }

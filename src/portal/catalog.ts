@@ -1,3 +1,4 @@
+import { ELEMENTARY_TASKS } from '../elementary/catalog';
 import { LEARNING_TASKS, LEARNING_UNITS } from '../learning/catalog';
 import { LEGACY_MISSIONS } from '../learning/legacy';
 import { LEARNING_LABS } from '../curriculum';
@@ -45,7 +46,7 @@ export type PortalTask = {
   unitTitle: string;
   skills: string[];
   grades: string[];
-  lab: LabId | 'lesson' | 'hirosa';
+  lab: LabId | 'lesson' | 'hirosa' | 'elementary';
   level?: string;
 };
 const preSkills: Record<string, string> = {
@@ -127,7 +128,29 @@ const themeGrades: Record<string, string[]> = {
   E11: ['小4', '中1'],
   E12: ['小4', '小5'],
 };
+export const ELEMENTARY_UNITS: Record<string, string> = {
+  E01: 'かたちたんけん隊',
+  E02: 'ぼうと点の工房',
+  E03: 'ピースのおひっこし',
+  E07: 'さんかく・まるの道具工房',
+  E12: '長方形と面積',
+  E13: 'ぴったりの設計図',
+  E14: '鏡の庭づくり',
+  E15: '基地の縮図',
+  E16: '面積リフォーム',
+  E17: 'ブロック倉庫',
+};
 export const TASKS: PortalTask[] = [
+  ...ELEMENTARY_TASKS.map((t) => ({
+    id: t.id,
+    title: t.title,
+    unit: t.unit,
+    unitTitle: ELEMENTARY_UNITS[t.unit],
+    grades: [t.grade],
+    skills: t.skills,
+    lab: 'elementary' as const,
+    level: t.level,
+  })),
   ...LEARNING_TASKS.map((t) => ({
     id: t.id,
     title: t.title,

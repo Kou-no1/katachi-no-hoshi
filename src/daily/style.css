@@ -1,0 +1,78 @@
+.daily-steps {
+  padding-inline-start: 1.8rem;
+}
+.daily-steps li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.daily-steps li > div:first-child {
+  display: inline-grid;
+  gap: 0.2rem;
+}
+.daily-steps small {
+  color: #536e61;
+}
+.daily-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.daily-page table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.daily-page th,
+.daily-page td {
+  padding: 9px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+.daily-report .report-counters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  gap: 12px;
+}
+.report-counters div {
+  display: grid;
+  align-content: start;
+  border-left: 3px solid #87a992;
+  padding-left: 12px;
+}
+.report-counters strong {
+  font-size: 1.55rem;
+}
+.report-detail summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-top: 8px;
+}
+.daily-tools {
+  margin: 18px 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+@media print {
+  body:has(.daily-report) {
+    background: white;
+    color: #111;
+  }
+  .daily-report .daily-tools,
+  .daily-report a[href='#daily'] {
+    display: none;
+  }
+  .daily-report {
+    font-size: 10pt;
+  }
+  .daily-report .report-counters {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .daily-report tr {
+    break-inside: avoid;
+  }
+  .daily-report th,
+  .daily-report td {
+    padding: 3pt;
+  }
+}

@@ -1,6 +1,8 @@
 export interface Progress { version: 1; completed: Record<string, string>; }
 const KEY = 'katachi-planet:prototype:v1';
+let pending: Progress | undefined;
 export function readProgress(): Progress {
+  if (pending) return structuredClone(pending);
   try {
     const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     if (value && typeof value === 'object' && 'version' in value && value.version === 1 && 'completed' in value && value.completed && typeof value.completed === 'object') {
@@ -10,5 +12,12 @@ export function readProgress(): Progress {
   return { version: 1, completed: {} };
 }
 export function saveProgress(progress: Progress): boolean {
-  try { localStorage.setItem(KEY, JSON.stringify(progress)); return true; } catch { return false; }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(progress));
+    pending = undefined;
+    return true;
+  } catch {
+    pending = structuredClone(progress);
+    return false;
+  }
 }

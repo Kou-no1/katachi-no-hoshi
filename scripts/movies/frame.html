@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="UTF-8" /><title>教材のフレーム</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #234340;
+      background: #fbfaf3;
+      font-family: 'Yu Gothic', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+    }
+    main {
+      width: 1920px;
+      height: 1080px;
+      padding: 45px 85px 43px;
+      display: grid;
+      grid-template-rows: 100px 1fr 170px;
+      gap: 12px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #b4c9bb;
+    }
+    h1 {
+      font-size: 54px;
+      margin: 0;
+    }
+    header span {
+      font-size: 31px;
+      color: #55736b;
+    }
+    figure {
+      margin: 0;
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    figure svg {
+      height: 100%;
+      width: 100%;
+    }
+    footer {
+      border-top: 3px solid #ae824e;
+      padding: 17px 15px 0;
+      font-size: 48px;
+      line-height: 1.48;
+      font-weight: 600;
+      letter-spacing: 0.016em;
+    }
+    body.thumb main {
+      width: 300px;
+      height: 225px;
+      padding: 6px;
+      display: block;
+    }
+    body.thumb header,
+    body.thumb footer {
+      display: none;
+    }
+  </style>
+  <main>
+    <header>
+      <h1></h1>
+      <span></span>
+    </header>
+    <figure></figure>
+    <footer></footer>
+  </main>
+  <script type="module">
+    import { MOVIES } from '/src/movies/catalog.ts';
+    import { CHAPTERS, SCRIPTS, chapterAt } from '/src/movies/timeline.ts';
+    import { movieDiagram } from '/src/movies/frames.ts';
+    import { observeFurigana } from '/src/shared/furigana.ts';
+    observeFurigana(document.querySelector('header'));
+    window.movieData = { movies: MOVIES, chapters: CHAPTERS, scripts: SCRIPTS };
+    window.drawFrame = (id, second, thumb = false) => {
+      const movie = MOVIES.find((m) => m.id === id),
+        chapter = chapterAt(second);
+      document.body.classList.toggle('thumb', thumb);
+      document.querySelector('h1').textContent = movie.title;
+      document.querySelector('header span').textContent = 'カタチのほし　・　' + CHAPTERS[chapter].name;
+      document.querySelector('figure').innerHTML = movieDiagram(id, second);
+      document.querySelector('footer').textContent = SCRIPTS[id][chapter];
+      const sub = document.querySelector('footer'),
+        range = document.createRange();
+      range.selectNodeContents(sub);
+      if (!thumb && range.getBoundingClientRect().bottom > 1076)
+        throw Error('はみ出した字幕 ' + id + ' ' + second);
+    };
+  </script>
+</html>

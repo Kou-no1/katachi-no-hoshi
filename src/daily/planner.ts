@@ -1,0 +1,194 @@
+import { ELEMENTARY_TASKS, elementaryHref } from '../elementary/catalog';
+import { MOVIES, type Movie } from '../movies/catalog';
+import { TASKS, TASK_BY_ID, taskHref } from '../portal/catalog';
+import { dueFigures, type Episode } from '../progress/evidence';
+import { localDay, type DailyPlan, type DailyStep, type MovieVisit, type Role } from './session';
+
+const families = new Map(ELEMENTARY_TASKS.map((t) => [t.id, t]));
+const movies = new Map<string, (typeof MOVIES)[number]>(MOVIES.map((m) => [m.id, m]));
+const eligible = TASKS.filter((t) => t.lab === 'lesson' || t.lab === 'preschool' || families.has(t.id));
+const byEligibleId = new Map(eligible.map((t) => [t.id, t]));
+
+/** A movie may lead to an exploration that only awards a star. Daily checks
+ * must come from the pool of activities that report submitted answers. */
+export function relatedChecks(pool: typeof eligible, film?: Movie) {
+  if (!film) return pool;
+  return [
+    ...pool.filter((t) => t.id === film.taskId),
+    ...pool.filter((t) => t.id !== film.taskId && t.unit === film.unitId),
+    ...pool.filter((t) => t.id !== film.taskId && t.unit !== film.unitId),
+  ];
+}
+export const roleLabels: Record<Role, string> = {
+  retry: 'まえの 問題',
+  related: 'べつの 図で 復習',
+  basic: 'きほん',
+  movie: '動画',
+  check: 'たしかめ',
+};
+export function stepHref(step: DailyStep, daily = true) {
+  let href =
+    step.role === 'movie'
+      ? '#movie/' + encodeURIComponent(step.id)
+      : families.has(step.id)
+        ? elementaryHref(step.id, step.seed)
+        : taskHref(step.id) + '?view=check';
+  if (daily) href += (href.includes('?') ? '&' : '?') + 'daily=1';
+  return href;
+}
+export function stepTitle(step: DailyStep) {
+  return (step.role === 'movie' ? movies.get(step.id)?.title : byEligibleId.get(step.id)?.title) ?? '';
+}
+export function makePlan(
+  history: readonly Episode[],
+  watched: readonly MovieVisit[],
+  now: number,
+  preference: { grade?: string; skill?: string } = {}
+): DailyPlan {
+  const day = localDay(now);
+  const steps: DailyStep[] = [];
+  const seen = new Map<string, Set<string>>();
+  for (const row of history) {
+    const version = families.get(row.taskId)?.version ?? 1;
+    if (row.version !== version) continue;
+    if (!seen.has(row.taskId)) seen.set(row.taskId, new Set());
+    seen.get(row.taskId)!.add(row.seed);
+  }
+  const claimed = (id: string, seed: string) => steps.some((s) => s.id === id && s.seed === seed);
+  const available = (id: string) => {
+    const task = families.get(id);
+    if (!task) return seen.has(id) || claimed(id, '') ? undefined : '';
+    for (let i = 0; i < task.variantCount; i++) {
+      const seed = String((day + i) % task.variantCount);
+      if (!seen.get(id)?.has(seed) && !claimed(id, seed)) return seed;
+    }
+  };
+  function add(role: Role, id: string, seed = '') {
+    if (claimed(id, seed)) return false;
+    steps.push({ role, id, seed, status: 'ready' });
+    return true;
+  }
+  const due = dueFigures(history, now).filter(
+    (row) => byEligibleId.has(row.taskId) && row.version === (families.get(row.taskId)?.version ?? 1)
+  );
+  const primary = due[0];
+  if (primary) {
+    const subject = TASK_BY_ID.get(primary.taskId)!;
+    const variant = available(primary.taskId);
+    if (variant !== undefined) add('related', primary.taskId, variant);
+    else {
+      const relation = eligible.find(
+        (t) =>
+          t.id !== primary.taskId &&
+          t.unit === subject.unit &&
+          t.skills.some((s) => subject.skills.includes(s)) &&
+          available(t.id) !== undefined
+      );
+      if (relation) add('related', relation.id, available(relation.id));
+    }
+    add('retry', primary.taskId, primary.seed);
+    if (steps.length < 2 && due[1]) add('retry', due[1].taskId, due[1].seed);
+  }
+  const checked = history
+    .filter((e) => e.checks && e.source === 'portal')
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+  const latest = TASK_BY_ID.get(checked[0]?.taskId);
+  const grade = preference.grade || latest?.grades.find((g) => /^小[1-6]$/.test(g)) || '小1';
+  const focus =
+    preference.skill || (primary && TASK_BY_ID.get(primary.taskId)?.skills[0]) || latest?.skills[0];
+  // Two different first-answer misses make a prerequisite worth offering.
+  const misses = new Map<string, Set<string>>();
+  const first = new Map<string, Episode>();
+  for (const e of checked.slice().sort((a, b) => a.openedAt - b.openedAt)) {
+    const key = JSON.stringify([e.taskId, e.version, e.seed]);
+    if (!first.has(key)) first.set(key, e);
+  }
+  for (const e of first.values()) {
+    if (e.firstCorrect !== false || now - e.updatedAt > 14 * 86400000) continue;
+    if (!misses.has(e.taskId)) misses.set(e.taskId, new Set());
+    misses.get(e.taskId)!.add(e.seed);
+  }
+  const prerequisites = new Set<string>();
+  for (const [id, examples] of misses)
+    if (examples.size >= 2) {
+      for (const parent of families.get(id)?.prerequisiteIds ?? []) prerequisites.add(parent);
+    }
+  const pool = eligible
+    .map((task, i) => ({
+      task,
+      weight:
+        (task.grades.includes(grade) ? 20 : 0) +
+        (focus && task.skills.includes(focus) ? 8 : 0) +
+        (prerequisites.has(task.id) ? 32 : 0) +
+        (families.has(task.id) ? 6 : 0) +
+        (!seen.has(task.id) ? 2 : 0),
+      rotate: (i + day) % eligible.length,
+    }))
+    .sort((a, b) => b.weight - a.weight || a.rotate - b.rotate)
+    .map((item) => item.task);
+  function fill(role: 'basic' | 'check', count: number, ordered = pool) {
+    for (const t of ordered) {
+      if (!count) break;
+      const seed = available(t.id);
+      if (seed === undefined || steps.some((s) => s.id === t.id)) continue;
+      if (role === 'basic' && t.level !== 'basic') continue;
+      if (role === 'check' && t.level === 'experience') continue;
+      if (add(role, t.id, seed)) count--;
+    }
+    // When every eligible diagram has already been seen, practise a known one.
+    // Keep its original identity so a correct response remains a retry.
+    for (const t of ordered) {
+      if (!count) break;
+      if (
+        steps.some((s) => s.id === t.id) ||
+        (role === 'basic' && t.level !== 'basic') ||
+        t.level === 'experience'
+      )
+        continue;
+      const seed = [...(seen.get(t.id) ?? [])].find((candidate) => candidate !== 'example');
+      if (seed !== undefined && add(role, t.id, seed)) count--;
+    }
+  }
+  fill('basic', 2);
+  const topic =
+    steps
+      .slice()
+      .reverse()
+      .find((s) => s.role === 'basic') ?? steps[0];
+  const target = topic && TASK_BY_ID.get(topic.id);
+  const visited = new Set(watched.map((v) => v.id));
+  const film = MOVIES.map((movie, i) => ({
+    movie,
+    weight:
+      (movie.grade === grade ? 16 : 0) +
+      (movie.taskId === target?.id ? 24 : 0) +
+      (movie.unitId === target?.unit ? 6 : 0) +
+      (!visited.has(movie.id) ? 5 : 0) +
+      (focus && TASK_BY_ID.get(movie.taskId)?.skills.includes(focus) ? 4 : 0),
+    rotate: (i + day) % MOVIES.length,
+  })).sort((a, b) => b.weight - a.weight || a.rotate - b.rotate)[0]?.movie;
+  if (film) add('movie', film.id);
+  fill('check', 2, relatedChecks(pool, film));
+  return { version: 1, day, steps };
+}
+
+export function reconcile(plan: DailyPlan, history: readonly Episode[], views: readonly MovieVisit[]) {
+  for (const step of plan.steps) {
+    if (step.status !== 'opened' || step.startedAt === undefined) continue;
+    const since = step.startedAt;
+    const done =
+      step.role === 'movie'
+        ? views.some((v) => v.id === step.id && v.at >= since)
+        : history.some(
+            (e) =>
+              e.taskId === step.id &&
+              e.seed === step.seed &&
+              e.source === 'portal' &&
+              e.openedAt >= since &&
+              e.correct === true &&
+              e.version === (families.get(step.id)?.version ?? 1)
+          );
+    if (done) step.status = 'done';
+  }
+  return plan;
+}

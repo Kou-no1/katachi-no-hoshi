@@ -84,7 +84,7 @@ function firstTransferAttempts(attempts: readonly LearningAttempt[]): LearningAt
   return [...first.values()];
 }
 
-function sanitize(value: unknown): LearningRecords | undefined {
+export function normalizeLearningRecords(value: unknown): LearningRecords | undefined {
   if (!object(value) || value.version !== 1 || !Array.isArray(value.attempts) || value.attempts.length > 10_000) return;
   const unique = new Map<string, LearningAttempt>();
   for (const candidate of value.attempts) {
@@ -116,14 +116,14 @@ export function readLearningRecords(): LearningRecords {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw === null) session = empty();
-    else if (raw.length <= MAX_RAW_LENGTH) session = sanitize(JSON.parse(raw)) ?? session ?? empty();
+    else if (raw.length <= MAX_RAW_LENGTH) session = normalizeLearningRecords(JSON.parse(raw)) ?? session ?? empty();
     else session ??= empty();
   } catch { session ??= empty(); }
   return copy(session ?? empty());
 }
 
 export function saveLearningRecords(records: LearningRecords): boolean {
-  const clean = sanitize(records);
+  const clean = normalizeLearningRecords(records);
   if (!clean) return false;
   session = clean;
   try {
@@ -137,13 +137,13 @@ export function saveLearningRecords(records: LearningRecords): boolean {
 
 /** Pure immutable insertion/update. Repeating a task creates an episode with a new ID. */
 export function addAttempt(records: LearningRecords, value: LearningAttempt): LearningRecords {
-  const clean = sanitize(records) ?? empty();
+  const clean = normalizeLearningRecords(records) ?? empty();
   const next = attempt(value);
   if (!next) return clean;
   const previous = clean.attempts.find(item => item.attemptId === next.attemptId);
   if (previous && previous.taskId === next.taskId && previous.taskVersion === next.taskVersion)
     next.firstAt = Math.min(previous.firstAt ?? previous.at, next.firstAt ?? next.at);
-  return sanitize({ version: 1, attempts: [...clean.attempts.filter(item => item.attemptId !== next.attemptId), next] })!;
+  return normalizeLearningRecords({ version: 1, attempts: [...clean.attempts.filter(item => item.attemptId !== next.attemptId), next] })!;
 }
 
 export function resetLearningRecords(): boolean {
@@ -152,7 +152,7 @@ export function resetLearningRecords(): boolean {
 
 function matchingAttempts(records: LearningRecords, tasks: readonly LearningTask[], unit: UnitId): LearningAttempt[] {
   const catalog = new Map(tasks.filter(task => task.unit === unit).map(task => [task.id, task]));
-  return (sanitize(records) ?? empty()).attempts.filter(record => {
+  return (normalizeLearningRecords(records) ?? empty()).attempts.filter(record => {
     const task = catalog.get(record.taskId);
     if (!task || task.version !== record.taskVersion || task.level !== record.level) return false;
     const expectedKind = task.kind === 'shape' || task.kind === 'pattern' || task.kind === 'length' ? 'choice' : task.kind;

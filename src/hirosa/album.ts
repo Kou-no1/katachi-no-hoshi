@@ -24,7 +24,7 @@ export function today() {
 function object(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 }
-function normalize(raw: unknown, date: string): Scrapbook {
+export function normalizeAlbum(raw: unknown, date: string): Scrapbook {
   const record = object(raw);
   const counts = Array.isArray(record.counts) ? record.counts : [];
   const seen = Array.isArray(record.seen) ? record.seen.flat() : [];
@@ -61,16 +61,16 @@ function read(key: string): unknown {
 }
 export function loadAlbum(): Scrapbook {
   const date = today();
-  if (memoryOnly && memory) return normalize(memory, date);
+  if (memoryOnly && memory) return normalizeAlbum(memory, date);
   try {
     const current = object(read(KEY));
-    if (current.version === 1) return normalize(current, date);
+    if (current.version === 1) return normalizeAlbum(current, date);
     // Only import pictures and flower counts visible on this origin.
     const progress = object(read('hirosaNoTane.progress'));
     const album = object(read('hirosaNoTane.album'));
-    return normalize({ ...progress, date: album.date, works: album.items }, date);
+    return normalizeAlbum({ ...progress, date: album.date, works: album.items }, date);
   } catch {
-    return normalize(memory, date);
+    return normalizeAlbum(memory, date);
   }
 }
 export function saveWork(picture: Silhouette, sizes: number[]): Scrapbook {

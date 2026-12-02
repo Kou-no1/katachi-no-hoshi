@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { CUBE_NETS, foldMatrices } from '../geometry/box';
+import { CUBE_NETS, foldMatrices, type BoxFace, type FaceId } from '../geometry/box';
 
 import type { Model } from './catalog';
 import {
@@ -454,17 +454,26 @@ function distanceToFace([px, py]: XY, vertices: XY[], inside: boolean) {
   const contains = !(positive && negative);
   return contains === inside ? distance : 0;
 }
-function netScene(m: Extract<Model, { kind: 'net' }>, progress: number) {
-  const net = CUBE_NETS[m.net],
-    matrices = foldMatrices(progress, net.faces);
-  const yaw = 0.63 * progress,
-    pitch = 0.37 * progress;
+export interface FoldView {
+  yaw?: number;
+  pitch?: number;
+  mark?: (id: FaceId, vertices: XY[]) => string;
+}
+export function foldedFacesSvg(
+  facesInNet: readonly BoxFace[],
+  progress: number,
+  name: (id: FaceId) => string,
+  view: FoldView = {}
+) {
+  const matrices = foldMatrices(progress, facesInNet);
+  const yaw = view.yaw ?? 0.63 * progress,
+    pitch = view.pitch ?? 0.37 * progress;
   const project = ({ x, y, z }: Vector3): [number, number, number] => [
     Math.cos(yaw) * x + Math.sin(yaw) * z,
     Math.cos(pitch) * y + Math.sin(pitch) * Math.sin(yaw) * x - Math.sin(pitch) * Math.cos(yaw) * z,
     -Math.sin(yaw) * Math.cos(pitch) * x + Math.sin(pitch) * y + Math.cos(pitch) * Math.cos(yaw) * z,
   ];
-  const faces = net.faces.map((f) => {
+  const faces = facesInNet.map((f) => {
     const matrix = matrices.get(f.id)!;
     const corners = [
       [-0.5, -0.5],
@@ -515,7 +524,8 @@ function netScene(m: Extract<Model, { kind: 'net' }>, progress: number) {
       const fontSize = Math.min(22, scale * 0.36, best * 1.3);
       return (
         polygon(vertices, f.color) +
-        (fontSize >= 4 ? label(...site, faceLabel(f.id, m.offset), fontSize) : '')
+        (view.mark?.(f.id, vertices) ?? '') +
+        (fontSize >= 4 ? label(...site, name(f.id), fontSize) : '')
       );
     })
     .join('');
@@ -551,7 +561,7 @@ export function sceneSvg(
       drawing = viewScene(m, t);
       break;
     case 'net':
-      drawing = netScene(m, t);
+      drawing = foldedFacesSvg(CUBE_NETS[m.net].faces, t, (id) => faceLabel(id, m.offset));
       break;
   }
 

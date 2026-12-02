@@ -1,0 +1,236 @@
+.el-page,
+.el-paper {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+.el-page h1,
+.el-paper h1 {
+  font-size: clamp(1.3rem, 3vw, 2rem);
+  line-height: 1.6;
+}
+.el-grade {
+  color: #526d5f;
+}
+.el-prompt {
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  line-height: 1.9;
+}
+.el-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(125px, 200px);
+  gap: 18px;
+  align-items: start;
+}
+.el-board,
+.el-zoom [data-large] {
+  background: #fbf8ed;
+  border: 1px solid #c9d7c5;
+  border-radius: 12px;
+}
+.el-diagram {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.el-board + button {
+  margin-top: 8px;
+}
+.el-controls,
+.el-links,
+.el-paper-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.el-controls {
+  flex-direction: column;
+}
+.el-controls label {
+  display: grid;
+  gap: 5px;
+}
+.el-controls input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #80998a;
+  background: #fffdf5;
+  color: inherit;
+  border-radius: 8px;
+  min-height: 46px;
+  padding: 6px 10px;
+  font: inherit;
+}
+.el-controls button,
+.el-controls a,
+.el-links button,
+.el-links a,
+.el-zoom button,
+.el-paper-controls button,
+.el-paper-controls a,
+.el-paper-controls select {
+  min-height: 44px;
+}
+.el-controls [aria-pressed='true'] {
+  background: #f7e4c6;
+  outline: 2px solid #975a16;
+  outline-offset: -3px;
+}
+.el-diagram [data-choice] {
+  cursor: pointer;
+}
+.el-diagram [data-choice]:focus-visible {
+  outline: 2px dashed #7b490f;
+}
+.el-hint,
+.el-explain,
+.el-result {
+  line-height: 1.9;
+}
+.el-explain,
+.el-hint:not([hidden]) {
+  padding: 10px 14px;
+  border-left: 3px solid #73967f;
+  background: #edf2e7;
+}
+.el-links {
+  margin-block: 16px;
+}
+.el-links a,
+.el-controls a,
+.el-paper-controls a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.el-page summary {
+  cursor: pointer;
+  min-height: 44px;
+}
+.el-zoom {
+  width: min(95vw, 860px);
+  padding: 12px;
+  border: 2px solid #769784;
+  border-radius: 12px;
+}
+.el-zoom::backdrop {
+  background: #18392eb5;
+}
+.el-zoom button {
+  margin-top: 8px;
+}
+.el-paper-controls {
+  align-items: center;
+  padding-block: 12px;
+}
+.el-paper-controls h1,
+.el-paper-controls p {
+  flex-basis: 100%;
+  margin: 4px 0;
+}
+.el-sheets {
+  background: white;
+  padding: clamp(12px, 3vw, 35px);
+  margin-top: 18px;
+  color: #23392e;
+}
+.el-paper-group h2 {
+  font-size: 1.35rem;
+}
+.el-paper-question {
+  break-inside: avoid;
+  border-top: 1px solid #b8c8bb;
+  margin-top: 12px;
+  padding: 6px 0;
+}
+.el-paper-question .el-diagram {
+  width: min(100%, 320px);
+  margin: auto;
+}
+.el-paper-question h3 {
+  font-weight: 600;
+  font-size: 1rem;
+}
+.el-writing {
+  border-bottom: 1px solid #bbc4b7;
+  min-height: 50px;
+}
+.el-grid {
+  background-image:
+    linear-gradient(#cbdbcd 1px, transparent 1px), linear-gradient(90deg, #cbdbcd 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.el-paper-key {
+  margin-top: 34px;
+}
+.el-paper-controls select {
+  font: inherit;
+}
+.el-controls .button:disabled {
+  opacity: 0.7;
+}
+@media (max-width: 600px) {
+  .el-play {
+    grid-template-columns: minmax(0, 1fr) minmax(92px, 29%);
+    gap: 7px;
+  }
+  .el-controls .button {
+    padding: 6px 5px;
+    font-size: 0.87rem;
+  }
+  .el-page h1 {
+    margin: 7px 0;
+  }
+  .el-zoom {
+    max-width: calc(100vw - 8px);
+  }
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 13mm;
+  }
+  body:has(.el-paper) {
+    background: white;
+  }
+  body:has(.el-paper) .el-paper-controls,
+  body:has(.el-paper) #backlinks,
+  body:has(.el-paper) .adult-notes,
+  body:has(.el-paper) .site-header,
+  body:has(.el-paper) .portal-nav,
+  body:has(.el-paper) .site-footer,
+  body:has(.el-paper) .skip-link,
+  body:has(.el-paper) .toast,
+  body:has(.el-paper) .daily-return {
+    display: none !important;
+  }
+  body:has(.el-paper) .portal-main {
+    max-width: none;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+  }
+  .el-sheets {
+    margin: 0;
+    padding: 0;
+  }
+  .el-paper-key {
+    break-before: page;
+    margin-top: 0;
+  }
+  .el-paper-question {
+    break-inside: avoid;
+  }
+  .el-paper-question .el-diagram {
+    height: 43mm;
+    width: 100%;
+    max-width: 110mm;
+  }
+  .el-writing {
+    min-height: 20mm;
+  }
+  .el-sheets {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

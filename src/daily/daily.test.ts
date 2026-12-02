@@ -1,0 +1,226 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PortalProgress } from '../progress';
+import { dueFigures, parseBackup, type Episode } from '../progress/evidence';
+import { ELEMENTARY_TASKS } from '../elementary/catalog';
+import { MOVIES } from '../movies/catalog';
+import { TASKS } from '../portal/catalog';
+import { makePlan, reconcile, relatedChecks, stepHref, stepTitle } from './planner';
+import { learningReport } from './report';
+import {
+  localDay,
+  loadDaily,
+  markMovieWatched,
+  movieViews,
+  resetDailyRecords,
+  saveDaily,
+  type DailyPlan,
+} from './session';
+
+const at = (days: number, h = 12) => new Date(2026, 10, 9 + days, h).getTime();
+class Store implements Storage {
+  data = new Map<string, string>();
+  get length() {
+    return this.data.size;
+  }
+  clear() {
+    this.data.clear();
+  }
+  key(n: number) {
+    return [...this.data.keys()][n] ?? null;
+  }
+  setItem(k: string, v: string) {
+    this.data.set(k, v);
+  }
+  getItem(k: string) {
+    return this.data.get(k) ?? null;
+  }
+  removeItem(k: string) {
+    this.data.delete(k);
+  }
+}
+afterEach(() => vi.unstubAllGlobals());
+const make = () =>
+  new PortalProgress(
+    new Store(),
+    () => at(0),
+    () => []
+  );
+const family = ELEMENTARY_TASKS[0];
+function answer(p: PortalProgress, seed: string, day: number, right: boolean, support = false) {
+  p.open(family.id, { version: 1, seed, at: at(day), eligible: true, level: 'basic' });
+  p.answer(family.id, right, support, 'test', { at: at(day) });
+}
+describe('generated diagrams and individual review', () => {
+  it('canonicalises equivalent seeds at creation and when importing raw history', () => {
+    const p = make();
+    answer(p, '0', 0, false);
+    answer(p, String(family.variantCount), 1, true);
+    const result = learningReport(p.history(), [], at(1));
+    expect(result).toMatchObject({ fresh: 0, related: 0, repeat: 1, later: 1 });
+    expect(p.history().map((e) => e.seed)).toEqual(['0', '0']);
+    const raw = JSON.parse(p.exportJSON());
+    raw.episodes[1].seed = String(family.variantCount);
+    expect(parseBackup(JSON.stringify(raw)).episodes[1].seed).toBe('0');
+    p.importJSON(JSON.stringify(raw));
+    expect(p.history()).toHaveLength(2);
+  });
+  it('keeps an example separate and never awards fresh credit for an exposed figure', () => {
+    const p = make();
+    p.example(family.id, 'example');
+    p.answer(family.id, true, false, '1');
+    expect(p.history()[0]).toMatchObject({ mode: 'example', checks: 0 });
+    expect(p.summary().seen).toBe(0);
+    p.open(family.id, { mode: 'example', seed: '1', at: at(0) });
+    answer(p, '1', 1, true);
+    answer(p, '2', 2, true);
+    answer(p, '3', 3, true, true);
+    const result = learningReport(p.history(), [], at(3));
+    expect(result).toMatchObject({
+      examples: 2,
+      fresh: 0,
+      related: 1,
+      repeat: 1,
+      later: 1,
+      supported: 1,
+    });
+  });
+  it('preserves 1/3/7/14 day intervals separately for each variant', () => {
+    const p = make();
+    answer(p, '0', 0, true);
+    answer(p, '1', 1, true);
+    expect(dueFigures(p.history(), at(1)).map((e) => e.seed)).toEqual(['0']);
+    answer(p, '0', 1, true);
+    expect(dueFigures(p.history(), at(3)).map((e) => e.seed)).toEqual(['1']);
+    for (const next of [4, 11, 25]) {
+      expect(dueFigures(p.history(), at(next)).some((e) => e.seed === '0')).toBe(true);
+      answer(p, '0', next, true);
+      expect(dueFigures(p.history(), at(next + 1)).some((e) => e.seed === '0')).toBe(false);
+    }
+  });
+  it('links to a never-exposed related diagram and to the exact due diagram', () => {
+    const p = make();
+    answer(p, '2', 0, false);
+    const plan = makePlan(p.history(), [], at(2), { grade: '小1' });
+    expect(plan.steps.map((s) => s.role)).toEqual([
+      'related',
+      'retry',
+      'basic',
+      'basic',
+      'movie',
+      'check',
+      'check',
+    ]);
+    const [related, retry] = plan.steps;
+    expect(retry).toMatchObject({ id: family.id, seed: '2' });
+    expect(related.id).toBe(family.id);
+    expect(related.seed).not.toBe('2');
+    expect(stepHref(retry)).toContain('seed=2&view=check&daily=1');
+    expect(new Set(plan.steps.map((s) => s.id + '/' + s.seed)).size).toBe(plan.steps.length);
+  });
+  it('uses answer-reporting tasks for every video, including a film with a star-only suggested lab', () => {
+    const pool = TASKS.filter(
+      (t) => t.lab === 'lesson' || t.lab === 'preschool' || t.lab === 'elementary'
+    );
+    for (const film of MOVIES) {
+      const order = relatedChecks(pool, film);
+      expect(new Set(order)).toEqual(new Set(pool));
+      if (pool.some((t) => t.id === film.taskId)) expect(order[0].id).toBe(film.taskId);
+    }
+    const hidden = MOVIES.find((m) => m.id === 'hidden-block')!;
+    expect(hidden.taskId).toBe('blocks-lookout');
+    const first = relatedChecks(pool, hidden)[0];
+    expect(first.unit).toBe('P13');
+    expect(first.lab).toBe('lesson');
+    expect(stepTitle({ role: 'check', id: hidden.taskId, seed: '', status: 'opened' })).toBe('');
+  });
+  it('schedules and completes four real review questions and a video after all diagrams were seen', () => {
+    const p = make();
+    p.open(family.id, { level: 'basic', at: at(0) });
+    const example = p.history()[0];
+    const seen: Episode[] = [];
+    for (const task of TASKS.filter(
+      (t) => t.lab === 'lesson' || t.lab === 'preschool' || t.lab === 'elementary'
+    )) {
+      const generated = ELEMENTARY_TASKS.find((t) => t.id === task.id);
+      for (let i = 0; i < (generated?.variantCount ?? 1); i++)
+        seen.push({
+          ...example,
+          taskId: task.id,
+          key: task.id + '-' + i,
+          seed: generated ? String(i) : '',
+        });
+    }
+    const plan = makePlan(seen, [], at(1));
+    expect(plan.steps.map((s) => s.role)).toEqual(['basic', 'basic', 'movie', 'check', 'check']);
+    const views = [];
+    const after = [...seen];
+    for (const step of plan.steps) {
+      step.status = 'opened';
+      step.startedAt = at(1);
+      if (step.role === 'movie') views.push({ id: step.id, at: at(1, 13) });
+      else {
+        const prior = seen.find((e) => e.taskId === step.id && e.seed === step.seed);
+        expect(prior).toBeDefined();
+        after.push({
+          ...prior!,
+          openedAt: at(1),
+          updatedAt: at(1, 13),
+          checks: 1,
+          correct: true,
+          firstCorrect: true,
+          firstAnswer: '1',
+          lastAnswer: '1',
+        });
+      }
+    }
+    expect(reconcile(plan, after, views).steps.every((s) => s.status === 'done')).toBe(true);
+    expect(learningReport(after, views, at(1, 14))).toMatchObject({
+      fresh: 0,
+      related: 0,
+      repeat: 4,
+      later: 4,
+    });
+  });
+  it('only completes opened tasks for the right seed after launch, and preserves skipped steps', () => {
+    const p = make();
+    const plan: DailyPlan = {
+      version: 1,
+      day: localDay(at(0)),
+      steps: [
+        { role: 'related', id: family.id, seed: '0', status: 'opened', startedAt: at(0, 13) },
+        { role: 'check', id: family.id, seed: '1', status: 'skipped' },
+      ],
+    };
+    answer(p, '0', 0, true);
+    answer(p, '1', 1, true);
+    expect(reconcile(plan, p.history(), []).steps.map((s) => s.status)).toEqual(['opened', 'skipped']);
+    answer(p, '0', 2, true, true);
+    expect(reconcile(plan, p.history(), []).steps.map((s) => s.status)).toEqual(['done', 'skipped']);
+  });
+  it('only credits movie completion and deduplicates replays in the same day', () => {
+    vi.stubGlobal('localStorage', new Store());
+    const plan: DailyPlan = {
+      version: 1,
+      day: localDay(at(0)),
+      steps: [{ id: 'turn', seed: '', role: 'movie', status: 'opened', startedAt: at(0) }],
+    };
+    saveDaily(plan);
+    markMovieWatched('turn', at(0, 13));
+    markMovieWatched('turn', at(0, 14));
+    expect(movieViews()).toHaveLength(1);
+    expect(loadDaily()!.steps[0].status).toBe('done');
+    markMovieWatched('turn', at(1));
+    expect(movieViews()).toHaveLength(2);
+    resetDailyRecords();
+    expect(loadDaily()).toBeUndefined();
+    expect(movieViews()).toEqual([]);
+  });
+  it('groups activity by local calendar weeks and combines movies and questions on the same day', () => {
+    const p = make();
+    answer(p, '0', -1, true);
+    answer(p, '1', 0, true);
+    const report = learningReport(p.history(), [{ id: 'turn', at: at(0) }], at(0));
+    expect(report.weeks[0]).toMatchObject({ checked: 1, movies: 1, activeDays: 1 });
+    expect(report.weeks[1]).toMatchObject({ checked: 1, movies: 0, activeDays: 1 });
+  });
+});
