@@ -1,4 +1,7 @@
-.pre-welcome { margin-bottom:18px; }
+.pre-welcome { margin-bottom:.6rem; padding-block:0; }
+.pre-welcome > summary, .pre-picker > summary { min-height:var(--atlas-tap); padding-block:.6rem; align-content:center; cursor:pointer; font-weight:650; }
+.pre-welcome[open] { padding-bottom:.8rem; }
+.pre-picker { border-block-start:1px solid var(--atlas-rule); }
 .pre-unit-nav { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px; }
 .pre-unit { text-align:left;display:flex;flex-direction:column;gap:6px;min-width:0;padding:15px; }
 .pre-unit strong { font-size:15px; }.pre-unit span,.pre-unit small { color:var(--muted);font-size:11px;line-height:1.8; }

@@ -3,7 +3,7 @@ import { portalProgress, SKILL_STATE_LABELS } from '../progress';
 import { SKILLS, TASK_BY_ID, TASKS } from '../portal/catalog';
 import { SUBSKILL_TASKS, SUBSKILL_LABELS } from '../portal/subskills';
 import { loadDaily, localDay, movieViews, saveDaily, type DailyPlan } from './session';
-import { makePlan, reconcile, roleLabels, stepHref, stepTitle } from './planner';
+import { currentDailyStep, makePlan, reconcile, roleLabels, stepHref, stepTitle } from './planner';
 import { learningReport } from './report';
 import {
   backupCounts,
@@ -39,45 +39,52 @@ function todayPlan() {
 }
 export function mountDaily(host: HTMLElement): () => void {
   const abort = new AbortController();
-  const render = () => {
+  function markOpened(step: DailyPlan['steps'][number]) {
+    step.status = 'opened';
+    step.startedAt ??= Date.now();
+  }
+  if (location.hash === '#daily/start') {
     const plan = todayPlan();
-    const done = plan.steps.filter((s) => s.status === 'done').length;
-    const pending = plan.steps.some((s) => s.status === 'ready' || s.status === 'opened');
-    host.innerHTML =
-      '<article class="portal-page daily-page"><h1>今日の 学習</h1><p>５〜10分が めやすです。すきな ところから はじめよう。</p>' +
-      '<p role="status">' +
-      done +
-      ' / ' +
-      plan.steps.length +
-      ' できた' +
-      (pending ? '' : '　きょうは ここまで。') +
-      '</p><ol class="daily-steps">' +
-      plan.steps
-        .map(
-          (s, i) =>
-            '<li><div><small>' +
-            roleLabels[s.role] +
-            '</small><strong>' +
-            stepTitle(s) +
-            '</strong></div>' +
-            (s.status === 'skipped'
-              ? '<button class="button" data-again="' + i + '">あとで ためす</button>'
-              : s.status === 'done'
-                ? '<span>できた</span>'
-                : '<div class="daily-actions"><a class="button button-primary" href="' +
-                  stepHref(s) +
-                  '" data-open="' +
-                  i +
-                  '">' +
-                  (s.status === 'opened' ? 'つづき' : 'はじめる') +
-                  '</a>' +
-                  '<button class="button" data-skip="' +
-                  i +
-                  '">とばす</button></div>') +
-            '</li>'
-        )
-        .join('') +
-      '</ol><p><a href="#home">ホームへ</a>　 <a href="#dashboard">学習の レポート</a></p></article>';
+    const current = currentDailyStep(plan);
+    if (current) {
+      markOpened(current);
+      saveDaily(plan);
+      location.replace(stepHref(current));
+      return () => abort.abort();
+    }
+    history.replaceState(null, '', '#daily');
+  }
+  function openLink(step: DailyPlan['steps'][number], index: number, primary = false) {
+    const label = step.status === 'opened' ? 'つづきを やる' : step.role === 'movie' ? 'どうがを みる' : 'おだいを やる';
+    return '<a class="button' + (primary ? ' button-primary' : '') + '" href="' + stepHref(step) +
+      '" data-open="' + index + '">' + label + '</a>';
+  }
+  const render = (showPlan = false) => {
+    const plan = todayPlan();
+    const done = plan.steps.filter(s => s.status === 'done').length;
+    const current = currentDailyStep(plan);
+    const index = current ? plan.steps.indexOf(current) : -1;
+    const total = plan.steps.length;
+    const currentPanel = current
+      ? '<section class="daily-now" aria-labelledby="daily-now-title"><p>' + (index + 1) + 'つめのおだい</p>' +
+        '<h2 id="daily-now-title">' + stepTitle(current) + '</h2><div class="daily-actions">' +
+        openLink(current, index, true) + '<button class="button" data-skip="' + index + '">あとで やる</button></div></section>'
+      : '<section class="daily-now"><h2>' + (done === total ? 'きょうのおだいを ぜんぶクリア！' : 'きょうは ここまで') +
+        '</h2><a class="button button-primary" href="#records">できた おだいを みる</a></section>';
+    const steps = plan.steps.map((s, i) => {
+      const control = s.status === 'done' ? '<span>クリア</span>' :
+        s.status === 'skipped' ? '<button class="button" data-again="' + i + '">もういちど えらぶ</button>' :
+        s === current ? '<span>いまの おだい</span>' : '<div class="daily-actions">' + openLink(s, i) +
+          '<button class="button" data-skip="' + i + '">あとで やる</button></div>';
+      return '<li' + (s === current ? ' aria-current="step"' : '') + '><div><small>' +
+        roleLabels[s.role] + '</small><strong>' + stepTitle(s) + '</strong></div>' + control + '</li>';
+    });
+    host.innerHTML = '<article class="portal-page daily-page"><h1>きょうの おだい</h1>' +
+      '<p class="daily-count" role="status">' + total + 'こ のうち <strong>' + done + 'こ</strong> できた</p>' +
+      '<progress class="daily-meter" aria-label="きょう できた おだい" max="' + total + '" value="' + done + '"></progress>' +
+      currentPanel + '<details class="daily-plan"' + (showPlan ? ' open' : '') +
+      '><summary>きょうのおだいを ぜんぶ みる</summary><ol class="daily-steps">' + steps.join('') +
+      '</ol></details><p><a href="#home">ホームへ</a>　 <a href="#dashboard">学習の レポート</a></p></article>';
   };
   const edit = (index: number, change: (step: DailyPlan['steps'][number]) => void) => {
     const plan = todayPlan();
@@ -94,10 +101,7 @@ export function mountDaily(host: HTMLElement): () => void {
       );
       if (!action) return;
       if (action.dataset.open !== undefined) {
-        edit(Number(action.dataset.open), (s) => {
-          s.status = 'opened';
-          s.startedAt ??= Date.now();
-        });
+        edit(Number(action.dataset.open), markOpened);
       } else {
         const skip = action.dataset.skip !== undefined,
           index = Number(skip ? action.dataset.skip : action.dataset.again);
@@ -105,12 +109,12 @@ export function mountDaily(host: HTMLElement): () => void {
           s.status = skip ? 'skipped' : 'ready';
           delete s.startedAt;
         });
-        render();
-        host
-          .querySelector<HTMLElement>(
-            'li:nth-child(' + (index + 1) + ') a,li:nth-child(' + (index + 1) + ') button'
-          )
-          ?.focus();
+        const fromPlan = !!action.closest('.daily-plan');
+        render(fromPlan);
+        const nextFocus = fromPlan
+          ? host.querySelector<HTMLElement>('li:nth-child(' + (index + 1) + ') :is(a,button)')
+          : host.querySelector<HTMLElement>('.daily-now .button-primary');
+        (nextFocus ?? host.querySelector<HTMLElement>('.daily-plan summary'))?.focus();
       }
     },
     { signal: abort.signal }

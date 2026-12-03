@@ -258,6 +258,7 @@ export function mountAtlas(host: HTMLElement, key: string, value: string): () =>
       (!blind ? '<h2>' + esc(t.title) + '</h2>' : '') +
       '<section data-sheet></section><div data-review></div><button class="button" data-pass>解説を見て進む</button>';
     const section = root.querySelector<HTMLElement>('[data-sheet]')!;
+    section.dataset.mixedTask = id;
     rememberActivity(id, String(seed));
     const endRecord = recordGeometry(section, id, String(seed), false);
     function next(solved: boolean) {

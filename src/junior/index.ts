@@ -84,7 +84,7 @@ export function mountJunior(
       ? '<a class="button" href="#space-lab">立体をまわして調べる</a>'
       : '';
     const controls = solved
-      ? '<a class="button button-primary" href="' + juniorHref(id, next) + '">ちがう図でもう一度</a>'
+      ? '<a class="button button-primary" data-journey-next href="' + juniorHref(id, next) + '">ちがう図でもう一度</a>'
       : '<form class="jr-answer">' +
         (p.choices
           ? '<fieldset><legend>答えをえらぶ</legend>' +

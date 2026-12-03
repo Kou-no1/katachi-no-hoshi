@@ -68,6 +68,33 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
       )
       .join('');
   }
+  function updateInstructions() {
+    const action = host.querySelector<HTMLElement>('[data-answer-guide]');
+    if (!action) return;
+    const isNumber = problem.kind === 'number';
+    const ready = isNumber ? number.trim().length > 0 : chosen.length > 0;
+    const diagramChoice = !!q('.el-board').querySelector('[data-choice]');
+    let text: string;
+    if (ready) {
+      text = problem.kind === 'multi'
+        ? chosen.length + 'こ えらんだよ。ぜんぶ えらんだら「こたえあわせ」を おそう。'
+        : '「こたえあわせ」を おそう。';
+    } else if (isNumber) {
+      text = '図を 見て、答えの わくに 数を 入れよう。';
+    } else {
+      const pointsOnly = problem.options.every(option => problem.diagram.points.some(p => p.id === option.id));
+      const where = diagramChoice ? (pointsOnly ? '図の点か、答えのボタンで' : '図の中か、答えのボタンで') : '答えのボタンで';
+      text = where + (problem.kind === 'multi' ? ' あてはまるものを ぜんぶ えらぼう。' : ' ひとつ えらぼう。');
+    }
+    if (action.dataset.message !== text) {
+      action.textContent = text;
+      action.dataset.message = text;
+    }
+    q<HTMLButtonElement>('[data-act=submit]').disabled = !ready;
+    const zoomGuide = q<HTMLElement>('[data-zoom-guide]');
+    zoomGuide.textContent = diagramChoice && !ready ? '図から 答えを えらべるよ。' :
+      '「とじる」を おして、もとの 問題に もどろう。';
+  }
   function render() {
     const p = current(),
       isExample = mode === 'example';
@@ -77,9 +104,9 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
         '<button class="button button-primary" data-act="check-mode">べつの 図で ためす</button>';
     } else if (solved) {
       controls =
-        '<a class="button button-primary" href="' +
+        '<a class="button button-primary" data-journey-next href="' +
         elementaryHref(id, next) +
-        '">つぎの 類題へ</a><button class="button" data-act="retry">同じ 図を もういちど</button>';
+        '">つぎの 図へ</a><button class="button" data-act="retry">同じ 図を もういちど</button>';
     } else {
       controls =
         (p.kind === 'number'
@@ -89,7 +116,7 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
             svgEscape(p.unit) +
             '</span>'
           : choiceButtons()) +
-        '<button class="button button-primary" data-act="submit">たしかめる</button><button class="button" data-act="hint">ヒント</button>';
+        '<button class="button button-primary" data-act="submit">こたえあわせ</button><button class="button" data-act="hint">ヒント</button>';
     }
     host.innerHTML =
       '<article class="el-page"><p class="el-grade">' +
@@ -101,7 +128,9 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
       '</h1>' +
       '<p class="el-prompt">' +
       svgEscape(p.prompt) +
-      '</p><div class="el-play"><div><div class="el-board">' +
+      '</p>' +
+      (!isExample && !solved ? '<p class="el-answer-guide" data-answer-guide aria-live="polite"></p>' : '') +
+      '<div class="el-play"><div><div class="el-board">' +
       drawing(p, chosen, isExample || solved, !isExample && !solved) +
       '</div><button class="button" data-act="zoom">図を 大きく</button></div><aside class="el-controls">' +
       controls +
@@ -123,9 +152,10 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
       '<details><summary>図を ことばで よむ</summary><p>' +
       svgEscape(p.diagram.description) +
       '</p></details>' +
-      '<dialog class="el-zoom"><div data-large></div><button class="button" data-act="close">とじる</button></dialog></article>';
+      '<dialog class="el-zoom" aria-label="大きい図"><div data-large></div><p data-zoom-guide></p><button class="button" data-act="close">とじる</button></dialog></article>';
     if (!isExample && !solved && p.kind === 'number')
       q<HTMLInputElement>('[data-number]').value = number;
+    updateInstructions();
   }
   function enterCheck(recentExample: boolean) {
     mode = 'check';
@@ -154,6 +184,7 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
       .forEach((el) => el.setAttribute('aria-pressed', String(chosen.includes(el.dataset.choice!))));
     if (q<HTMLDialogElement>('dialog').open)
       q('[data-large]').innerHTML = drawing(problem, chosen, false, true);
+    updateInstructions();
   }
   function submit() {
     if (mode !== 'check' || solved) return;
@@ -180,7 +211,14 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
     'input',
     (e) => {
       const el = e.target as HTMLInputElement;
-      if (el.matches('[data-number]')) number = el.value;
+      if (el.matches('[data-number]')) {
+        number = el.value;
+        if (wrong) {
+          wrong = false;
+          q('.el-result').textContent = '';
+        }
+        updateInstructions();
+      }
     },
     { signal: abort.signal }
   );
@@ -241,6 +279,7 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
           ctx.onRead?.(
             [
               current().prompt,
+              host.querySelector<HTMLElement>('[data-answer-guide]')?.dataset.message ?? '',
               current().diagram.description,
               mode === 'example' ? example.explanation : hints ? problem.hint : '',
             ].join(' ')

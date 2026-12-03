@@ -1,0 +1,73 @@
+/* Scale from the reader's browser default. Keep the worksheet's print type independent. */
+@media screen {
+  :root {
+    --reading-base: 100%;
+    --reading-scale: 1;
+    font-size: calc(var(--reading-base) * var(--reading-scale));
+  }
+  :root[data-text-size='large'] { --reading-scale: 1.25; }
+  #app rt { font-size: max(.625rem, .62em); }
+  #app .button,
+  #app .task-description,
+  #app .feedback,
+  #app .hint,
+  #app .material-action,
+  #app .number-input,
+  #app .stage-toolbar h2 { font-size: 1rem; }
+  #app .small-text,
+  #app .field-label,
+  #app .pre-figure-label,
+  #app .material-facts,
+  #app .practice-badge { font-size: .9rem; }
+  #app .task-kicker,
+  #app .badge,
+  #app .material-grade,
+  #app .material-stamp,
+  #app .site-footer { font-size: .82rem; }
+  #app .task-title { font-size: 1.4rem; }
+  #app .panel-title,
+  #app .pre-unit strong { font-size: 1.075rem; }
+  #app .material-copy strong { font-size: 1.18rem; }
+  #app .material-action,
+  #app .task-description,
+  #app .small-text,
+  #app .feedback,
+  #app .hint { line-height: 1.75; }
+  #app .stage-controller .button,
+  #app .el-controls .button { min-inline-size: 0; overflow-wrap: anywhere; }
+
+  .reader-size {
+    min-inline-size: 0;
+    margin: 0;
+    padding: .2rem 0 .5rem;
+    border: 0;
+    border-block-end: 1px solid var(--atlas-rule);
+  }
+  .reader-size legend { padding: 0; font-size: 1rem; font-weight: 700; }
+  .reader-size > div { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
+  .reader-size .button { padding-inline: .4rem; }
+  #app .reader-size [aria-pressed='true'] {
+    color: var(--atlas-paper);
+    background: var(--atlas-navy);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+}
+@media screen and (min-width: 43rem) {
+  :root { --reading-base: 112.5%; }
+}
+@media screen and (min-width: 64rem) {
+  :root { --reading-base: 125%; }
+}
+@media screen and (max-width: 30rem) {
+  :root[data-text-size='large'] .material-grid { grid-template-columns: minmax(0, 1fr); }
+  /* Give the two menu buttons their own row; the settings popover stays anchored at the right edge. */
+  :root[data-text-size='large'] .atlas-header.site-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 .5rem;
+  }
+  :root[data-text-size='large'] .atlas-header .brand { grid-column: 1 / -1; }
+  :root[data-text-size='large'] .atlas-header .sky-directory { margin-inline-start: 0; }
+  :root[data-text-size='large'] .atlas-header .sky-settings { justify-self: end; }
+}

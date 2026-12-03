@@ -61,6 +61,9 @@ export function stepHref(step: DailyStep, daily = true) {
   if (daily) href += (href.includes('?') ? '&' : '?') + 'daily=1';
   return href;
 }
+export function currentDailyStep(plan: DailyPlan) {
+  return plan.steps.find(s => s.status === 'opened') ?? plan.steps.find(s => s.status === 'ready');
+}
 export function stepTitle(step: DailyStep) {
   return (step.role === 'movie' ? movies.get(step.id)?.title : byEligibleId.get(step.id)?.title) ?? '';
 }

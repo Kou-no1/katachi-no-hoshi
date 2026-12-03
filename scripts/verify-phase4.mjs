@@ -179,7 +179,8 @@ try {
   await page.locator('[data-hint]').click();
   await page.locator('input[name=response]').fill('sqrt(20)');
   await page.locator('.hs-sheet button[type=submit]').click();
-  await page.locator('[data-next] a').waitFor({ state: 'visible' });
+  await page.locator('.clear-notice:not([hidden]) [data-clear-next]').waitFor();
+  assert.equal(await page.locator('#clear-title').textContent(), 'クリア！');
   assert.ok(await page.locator('[data-feedback] math').count());
   await go('task/hsc-proof?seed=3', '.hs-sheet');
   await page
@@ -187,7 +188,8 @@ try {
     .fill('中点の位置ベクトルの差は AB の半分で、向きが同じ。');
   await page.locator('.hs-sheet button[type=submit]').click();
   await page.locator('[data-feedback] button').click();
-  await page.locator('[data-next] a').waitFor({ state: 'visible' });
+  await page.locator('.clear-notice:not([hidden]) [data-clear-next]').waitFor();
+  assert.match(await page.locator('#clear-title').textContent(), /ふりかえり/);
   for (const href of links) {
     const [kind, id] = href.slice(1).split('?')[0].split('/');
     if (

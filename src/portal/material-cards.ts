@@ -1,6 +1,6 @@
 import { svgEscape as esc } from '../geometry/diagram';
 import { portalProgress } from '../progress';
-import { stampLevel } from '../progress/evidence';
+import { earnedStamps } from './learner-growth';
 import type { PortalTask } from './catalog';
 import type { PreviewKind } from './card-art';
 import type { MovieId } from '../movies/catalog';
@@ -207,21 +207,43 @@ const stampShapes = [
   '<path d="m2 14 6-11 8 10Z"/><circle cx="2" cy="14" r="1.3"/><circle cx="8" cy="3" r="1.3"/><circle cx="16" cy="13" r="1.3"/>',
 ];
 export function cardGrid(cards: readonly MaterialCard[], opts: { id?: string } = {}): string {
-  const history = portalProgress.history();
-  const byId = new Map<string, number>();
-  function stamp(id: string) {
-    if (!byId.has(id)) byId.set(id, stampLevel(history, id));
-    return byId.get(id)!;
-  }
+  const stamps = earnedStamps(portalProgress.history());
   return (
     '<div class="material-grid"' +
     (opts.id ? ' id="' + esc(opts.id) + '"' : '') +
     '>' +
     cards
       .map((c) => {
-        const level = c.taskIds?.length ? Math.max(...c.taskIds.map(stamp)) : stamp(c.taskId);
+        const series = c.taskIds?.length ? [...new Set(c.taskIds)] : undefined;
+        const level = stamps.get(c.taskId) ?? 0;
+        const number = series
+          ? series.filter((id) => stamps.has(id)).length + '/' + series.length
+          : level + '/3';
+        const isMovie = c.href.startsWith('#movie/') || c.href.startsWith('#lessons');
+        const caption = series ? (isMovie ? 'おだい' : 'できた') : isMovie ? 'おだい' : 'スタンプ';
         const label =
-          (c.taskIds?.length ? 'この中でいちばん育ったスタンプ' : '学習スタンプ') + ' ' + level + '/3';
+          (series ? 'できたおだい' : 'れんしゅうスタンプ') +
+          ' ' +
+          number +
+          (isMovie ? '（動画に出てくるおだい）' : '');
+        const badge =
+          '<span class="material-stamp" ' +
+          (series ? 'data-series-progress="' + number : 'data-stamp-level="' + level) +
+          '" role="img" aria-label="' +
+          esc(label) +
+          '" title="' +
+          esc(label) +
+          '"><span aria-hidden="true">' +
+          caption +
+          '</span>' +
+          (series
+            ? ''
+            : '<svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6">' +
+              stampShapes[level] +
+              '</svg>') +
+          '<span aria-hidden="true">' +
+          number +
+          '</span></span>';
         const source = c.filmPreview
           ? 'movie-thumbs/' + c.filmPreview + '.png'
           : 'card-previews/' + c.preview + '.svg';
@@ -243,17 +265,9 @@ export function cardGrid(cards: readonly MaterialCard[], opts: { id?: string } =
           '"><span class="material-frame"></span></span>' +
           '<span class="material-grade">' +
           esc(c.grade) +
-          '</span><span class="material-stamp" data-stamp-level="' +
-          level +
-          '" role="img" aria-label="' +
-          esc(label) +
-          '" title="' +
-          esc(label) +
-          '"><svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6">' +
-          stampShapes[level] +
-          '</svg><span aria-hidden="true">' +
-          level +
-          '/3</span></span></span>' +
+          '</span>' +
+          badge +
+          '</span>' +
           '<span class="material-copy"><strong>' +
           esc(c.title) +
           '</strong><span class="material-action">' +

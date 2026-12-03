@@ -1,0 +1,69 @@
+.learner-growth {
+  border-block: 1px solid var(--atlas-rule);
+  padding-block: 1rem;
+  color: var(--atlas-navy);
+}
+.portal-page .learner-growth h2,
+.portal-page .learner-growth h3 {
+  margin: 0 0 0.5rem;
+}
+.portal-page .learner-growth h3 {
+  font-size: 1.1rem;
+}
+.learner-growth dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 2.5rem;
+  margin: 0.6rem 0 1rem;
+}
+.learner-growth dl div {
+  border-inline-start: 3px solid var(--atlas-gold);
+  padding-inline-start: 0.75rem;
+}
+.learner-growth dt {
+  font-weight: 650;
+}
+.learner-growth dd {
+  font-size: 1.7rem;
+  font-weight: 750;
+  line-height: 1.25;
+  margin: 0.12rem 0;
+}
+.learner-growth dd small {
+  font-size: 1rem;
+  margin-inline-start: 0.2em;
+}
+.learner-growth ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.learner-growth li {
+  border-block-start: 1px solid var(--atlas-rule);
+}
+.learner-growth a {
+  color: var(--atlas-navy);
+  display: flex;
+  min-height: var(--atlas-tap);
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0.2rem;
+  text-decoration: none;
+}
+.learner-growth a strong,
+.learner-growth a small {
+  display: block;
+}
+.learner-growth a strong {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.learner-growth a small {
+  color: var(--atlas-muted);
+  font-size: 0.95rem;
+}
+.learner-growth p {
+  margin: 0.5rem 0 0;
+}

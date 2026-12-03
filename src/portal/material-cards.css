@@ -118,6 +118,11 @@ body[data-page='home'] #backlinks:empty {
   font-weight: 540;
   line-height: 1.65;
 }
+.mission-count {
+  display: block;
+  font-size: 1em;
+  font-weight: 400;
+}
 .daily-track {
   color: var(--atlas-gold);
   width: 100%;

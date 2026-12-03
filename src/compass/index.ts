@@ -29,7 +29,7 @@ export function mountCompass(root:HTMLElement,id:string,seed:number,check:boolea
     +button('check','たしかめる',solved?'disabled':'')+'</aside></div><p>'+help+'</p><p class="cm-status" role="status" tabindex="-1" data-cm-status>'+feedback+'</p>'
     +'<div class="cm-tools">'+button('undo','元に戻す',cursor?'':'disabled')+button('redo','やり直す',cursor<actions.length?'':'disabled')+button('hint','ヒント '+Math.min(hint+1,3),hint===3?'disabled':'')+button('easy',easy?'数学の言葉':'やさしい言葉','aria-pressed="'+easy+'"')+'</div>'
     +(hint?'<p class="cm-note">ヒント '+hint+'　'+material.steps[hint-1]+'</p>':'')
-    +'<div class="cm-tools">'+button('compare',comparing?'参考作図を閉じる':'参考作図と比べる')+' <a href="'+url(p.seed,true)+'">プリント</a> <a href="'+url((p.seed+1)%8)+'">別の図でためす</a> <a href="#task/'+id+'?seed='+p.seed+'">関連する問題</a></div>'
+    +'<div class="cm-tools">'+button('compare',comparing?'参考作図を閉じる':'参考作図と比べる')+' <a href="'+url(p.seed,true)+'">プリント</a> <a data-journey-next href="'+url((p.seed+1)%8)+'">別の図でためす</a> <a href="#task/'+id+'?seed='+p.seed+'">関連する問題</a></div>'
     +(comparing?'<section class="cm-reference"><h2>参考作図</h2>'+figure(p,drawing(p,reference(p)),[],false)+'<ol>'+material.steps.map(s=>'<li>'+s+'</li>').join('')+'</ol><p>'+material.reason+'</p></section>':'')
     +'</article>';
     root.querySelector<HTMLSelectElement>('[data-cm-tool]')!.value=tool;

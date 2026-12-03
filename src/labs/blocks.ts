@@ -87,12 +87,13 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
       </section>
       <aside class="lab-sidebar">
         <section class="panel">
-          <div class="task-kicker">MISSION / 積み木たんけん</div>
+          <p class="task-kicker" id="blocks-progress"></p>
           <h2 class="task-title" id="blocks-building-name"></h2>
           <div class="blocks-mode-picker"><button type="button" class="button button-soft" data-mode="count">① いくつある？</button><button type="button" class="button button-soft" data-mode="view">② 見え方を予想</button></div>
           <div id="blocks-question"></div>
           <button type="button" class="button button-primary blocks-check" id="blocks-check">たしかめる</button>
           <p class="feedback" id="blocks-feedback" aria-live="polite" aria-atomic="true"></p>
+          <button type="button" class="button button-primary" id="blocks-next-part" hidden></button>
           <div class="blocks-hint"><button type="button" class="button button-soft" id="blocks-hint-toggle" aria-expanded="false">ヒントを見る</button><div id="blocks-hint-content" hidden></div></div>
         </section>
         <p class="small-text">「右よこ」は右側から。「上」は前が下になる向きだよ。見えないところにも、積み木があるかも！</p>
@@ -221,7 +222,13 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
       const { choices, frame } = silhouetteChoices(projectBlocks(current().blocks, questionView), buildingIndex + VIEWS.indexOf(questionView));
       get('#blocks-question').innerHTML = `<p class="task-description">${VIEW_NAMES[questionView]}から見ると、どの形かな？<br>先に予想して、あとで向きを変えよう。</p><div class="blocks-task-view" aria-label="予想する向き">${VIEWS.map((name) => `<button type="button" class="button button-soft ${name === questionView ? 'blocks-selected' : ''}" data-question-view="${name}" aria-pressed="${name === questionView}">${VIEW_NAMES[name]}から</button>`).join('')}</div><div class="blocks-choices">${choices.map((cells, index) => `<button type="button" class="blocks-choice" data-choice="${index}" aria-label="${['ア', 'イ', 'ウ'][index]}の形" aria-pressed="${selectedChoice === index}">${projectionSvg(cells, frame)}<span class="blocks-choice-label">${['ア', 'イ', 'ウ'][index]}</span></button>`).join('')}</div>`;
     }
-    get('#blocks-check').textContent = 'たしかめる';
+    get('#blocks-progress').textContent = 'この たてもの：' + (Number(countSolved) + Number(viewSolved)) + ' / 2 できた';
+    const nextPart = get<HTMLButtonElement>('#blocks-next-part');
+    const partDone = mode === 'count' ? countSolved : viewSolved;
+    nextPart.hidden = !partDone || (countSolved && viewSolved);
+    nextPart.textContent = mode === 'count' ? 'つぎは 見え方を えらぶ' : 'つぎは 数を えらぶ';
+    get<HTMLButtonElement>('#blocks-check').disabled = (mode === 'count' ? answer : selectedChoice) === null;
+    get('#blocks-check').textContent = 'こたえあわせ';
   };
   const renderHint = () => {
     const content = get('#blocks-hint-content');
@@ -245,6 +252,7 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
   };
   const changeBuilding = (index: number) => {
     buildingIndex = index;
+    mode = 'count';
     countSolved = false;
     viewSolved = false;
     context.onTaskOpen?.('blocks-' + current().id);
@@ -256,7 +264,7 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
     buildScene();
     renderQuestion();
     renderHint();
-    feedback('向きを変えながら、たんけんしてみよう。');
+    feedback('つみきを 数えて、答えの 数を おしてね。');
   };
 
   container.addEventListener('click', (event) => {
@@ -264,7 +272,12 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
     if (!button || !container.contains(button)) return;
     if (button.dataset.building !== undefined) changeBuilding(Number(button.dataset.building));
     else if (button.dataset.camera) setView(button.dataset.camera as View);
-    else if (button.dataset.mode) {
+    else if (button.id === 'blocks-next-part') {
+      const other = mode === 'count' ? 'view' : 'count';
+      const nextMode = get<HTMLButtonElement>('[data-mode="' + other + '"]');
+      nextMode.click();
+      get<HTMLElement>(other === 'view' ? '[data-choice]' : '[data-answer]').focus();
+    } else if (button.dataset.mode) {
       mode = button.dataset.mode as 'count' | 'view';
       answer = selectedChoice = null;
       hintOpen = false;
@@ -272,10 +285,10 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
       if (mode === 'view') setView('diagonal');
       renderQuestion(); renderHint(); feedback('');
     } else if (button.dataset.answer) {
-      answer = Number(button.dataset.answer); renderQuestion(); feedback('選べたら「たしかめる」を押そう。');
+      answer = Number(button.dataset.answer); renderQuestion(); feedback('「こたえあわせ」を おしてね。');
       get<HTMLButtonElement>(`[data-answer="${answer}"]`).focus();
     } else if (button.dataset.choice !== undefined) {
-      selectedChoice = Number(button.dataset.choice); renderQuestion(); feedback('選べたら「たしかめる」を押そう。');
+      selectedChoice = Number(button.dataset.choice); renderQuestion(); feedback('「こたえあわせ」を おしてね。');
       get<HTMLButtonElement>(`[data-choice="${selectedChoice}"]`).focus();
     } else if (button.dataset.questionView) {
       questionView = button.dataset.questionView as BlockView;
@@ -290,7 +303,8 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
         if (answer !== countBlocks(current().blocks)) { feedback('もう一度たんけんしよう。１だんずつ見るヒントも使えるよ。'); return; }
         countSolved = true;
         const complete = maybeAward();
-        feedback(complete ? 'たんけん成功！ 建物の星をもらったよ。別の建物にも挑戦しよう。' : '正解！ 見えない積み木も数えられたね。「② 見え方を予想」にも挑戦しよう。', true);
+        renderQuestion();
+        feedback(complete ? 'クリア！ 数と 見え方、どちらも できたよ。' : '数は せいかい！ あと ひとつ、見え方を えらぼう。', true);
         showLayer(null);
       } else {
         if (selectedChoice === null) { feedback('どの形かな？ ア・イ・ウから選んでね。'); return; }
@@ -298,7 +312,8 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
         if (selectedChoice !== correct) { feedback('向きを変えて、積み木の重なりを見てみよう。もう一度選べるよ。'); return; }
         viewSolved = true;
         const complete = maybeAward();
-        feedback(complete ? 'たんけん成功！ 建物の星をもらったよ。別の向きでも予想してみよう。' : '正解！ 向きを変えると、重なって見える積み木が変わるね。', true);
+        renderQuestion();
+        feedback(complete ? 'クリア！ 数と 見え方、どちらも できたよ。' : '見え方は せいかい！ あと ひとつ、数を えらぼう。', true);
         showLayer(null); setView(questionView);
       }
     }

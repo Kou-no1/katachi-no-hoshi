@@ -1,4 +1,5 @@
 import { cardGrid, HOME_CARDS, type MaterialCard } from './material-cards';
+import { learnerGrowth } from './learner-growth';
 import { MOVIE_BY_ID } from '../movies/catalog';
 import {
   COURSES,
@@ -15,7 +16,7 @@ import { resumeActivity, resumeSeed } from './resume';
 import { portalProgress } from '../progress';
 import { dueFigures, type Episode } from '../progress/evidence';
 import { loadDaily, localDay, movieViews, type DailyStep } from '../daily/session';
-import { makePlan, reconcile, stepHref, stepTitle } from '../daily/planner';
+import { currentDailyStep, makePlan, reconcile, stepHref, stepTitle } from '../daily/planner';
 import { svgEscape as esc } from '../geometry/diagram';
 import { readingSegments } from '../shared/furigana';
 import { suggestedPractice } from './mistakes';
@@ -76,16 +77,16 @@ function mission(rows: readonly Episode[], prefs: Preferences) {
       ? reconcile(saved, rows, views)
       : makePlan(rows, views, now, prefs);
   const done = plan.steps.filter((s) => s.status === 'done').length,
-    pending = plan.steps.find((s) => s.status === 'ready' || s.status === 'opened');
+    pending = currentDailyStep(plan);
+  const startLabel = pending?.status === 'opened' ? 'つづきを やる' : pending?.role === 'movie' ? 'どうがを みる' : 'おだいを やる';
   return (
     '<section class="mission-strip"><div><h1>今日の図形ミッション</h1><p>' +
-    (done
-      ? 'きょうの記録　' + done + ' / ' + plan.steps.length
-      : '5〜10分 ・ ' + plan.steps.length + 'つの活動') +
+    (pending ? esc(stepTitle(pending)) + '<small class="mission-count">' : '<small class="mission-count">') +
+    plan.steps.length + 'こ のうち ' + done + 'こ できた</small>' +
     '</p></div>' +
     dailyTrack(plan.steps) +
-    '<a class="mission-link" href="#daily"><span>' +
-    (pending ? 'ミッションへ' : '記録を見る') +
+    '<a class="mission-link" href="' + (pending ? '#daily/start' : '#daily') + '"><span>' +
+    (pending ? startLabel : '記録を見る') +
     '</span><span aria-hidden="true">→</span></a></section>'
   );
 }
@@ -224,8 +225,9 @@ export function cardHome(prefs: Preferences) {
     mission(rows, prefs) +
     '<section class="atlas-resume"><h2>前回のつづき</h2>' +
     resume +
+    (rows.length ? entry('#records','わたしの あしあとを見る') : '') +
     '</section>' +
-    '<section class="atlas-section" aria-labelledby="home-choices"><div class="atlas-section-head"><h2 id="home-choices">なにをしてみたい？</h2><button type="button" class="motion-button" data-card-motion>カードの動き</button></div>' +
+    '<section class="atlas-section" aria-labelledby="home-choices"><div class="atlas-section-head"><h2 id="home-choices">えを おして えらぼう</h2><button type="button" class="motion-button" data-card-motion>カードの動き</button></div>' +
     cardGrid(picked, { id: 'home-materials' }) +
     '</section>' +
     section(
@@ -254,7 +256,10 @@ export function cardHome(prefs: Preferences) {
         entry('#proof', '証明トレーニング') +
         entry('#mixed', '総合問題・実力チェック')
     ) +
-    '<section class="atlas-section"><h2>学習星図・学習記録</h2><nav class="atlas-more">' +
+    '<section class="atlas-section"><h2>学習星図・学習記録</h2>' +
+    learnerGrowth(rows, 'home') +
+    '<nav class="atlas-more">' +
+    entry('#daily', 'きょうのおだいを みる') +
     entry('#routes', '図形の学習星図') +
     entry('#records', '学習記録') +
     entry('#check', '８つの力をためす') +

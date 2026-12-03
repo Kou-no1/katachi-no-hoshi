@@ -1,6 +1,6 @@
 import { cardHome } from './home-cards';
 import { researchLinks, researchUnit } from './research';
-import { stampLevel } from '../progress/evidence';
+import { growthSummary, learnerGrowth, revisitHref } from './learner-growth';
 import { LEARNING_LABS, labCompletedCount } from '../curriculum';
 import { SILHOUETTES, WORDS } from '../hirosa/catalog';
 import { pictureThumbnail } from '../hirosa/thumbnail';
@@ -167,15 +167,10 @@ function records() {
   const s = portalProgress.summary(ids);
   const stars = readProgress().completed;
   const history = portalProgress.history();
-  const finished = [
-    ...new Set(
-      history
-        .filter((e) => e.correct || e.practiceFinished || e.source === 'completion')
-        .map((e) => e.taskId)
-    ),
-  ];
+  const { completed, stamps } = growthSummary(history);
   return (
-    '<h1>学習記録</h1><a class="button" href="#dashboard">くわしい記録とバックアップ</a><p>このブラウザでたしかめた問題</p><div class="portal-metrics">' +
+    '<h1>学習記録</h1>' + learnerGrowth(history, 'records') +
+    '<h2>ときかたの記録</h2><p>このブラウザでたしかめた問題</p><div class="portal-metrics">' +
     [
       ['見た問題', s.seen],
       ['初回に独力で正解', s.independent],
@@ -186,19 +181,20 @@ function records() {
       .join('') +
     '</div>' +
     '<details class="portal-list"><summary>れんしゅうスタンプ</summary>' +
-    (finished
+    (completed
       .map(
-        (id) =>
+        (row) =>
           '<a class="portal-item" href="' +
-          (id === 'obs-quarter' ? '#observatory' : taskHref(id)) +
+          esc(revisitHref(row)) +
           '">' +
-          esc(id === 'obs-quarter' ? '星図の観測台' : (TASK_BY_ID.get(id)?.title ?? id)) +
+          esc(row.taskId === 'obs-quarter' ? '星図の観測台' : TASK_BY_ID.get(row.taskId)!.title) +
           '　' +
-          stampLevel(history, id) +
+          stamps.get(row.taskId) +
           '／3かい</a>'
       )
       .join('') || '<p>問題ができると、ここにスタンプがつくよ。</p>') +
     '</details>' +
+    '<p><a class="button" href="#dashboard">くわしい記録とバックアップ</a></p>' +
     '<h2>図形の力ごとの記録</h2>' +
     Object.entries(SKILLS)
       .map(([skill, label]) => {

@@ -42,15 +42,15 @@ export function mountHirosa(container: HTMLElement, context: HirosaContext): () 
       .join('');
     const prompt =
       picture.level === 1
-        ? 'てんせんと おなじ かたちの ブロックを おこう。'
-        : 'ブロックで えを すきまなく うめよう。';
+        ? 'ブロックを ひとつ えらんで、おなじ かたちの てんせんに おこう。'
+        : 'ブロックを ひとつ えらんで、えの あいている ところに おこう。';
     container.innerHTML = `<article class="hirosa panel"><div class="hirosa-header"><div><p class="task-kicker">ひろさのたね · ぴったり</p>
       <h2 class="task-title">${picture.name}</h2><p class="task-description">${prompt}</p></div>
       <label>えを えらぶ <select data-picture>${options}</select></label></div>
       <div class="hirosa-play"><div class="hirosa-board"></div><aside aria-label="ブロックのそうさ">
       <strong>ブロック</strong><div class="hirosa-tray"></div><button class="button" data-hint>おてほん</button>
       <button class="button" data-read>よんで</button></aside></div>
-      <p class="hirosa-feedback" role="status" aria-live="polite">みぎから ブロックを えらぼう。</p>
+      <p class="hirosa-feedback" role="status" aria-live="polite">あと ${total} マスで ${picture.name}が できるよ。</p>
       <div class="button-row"><button class="button" data-reset>やりなおし</button><button class="button" data-chime aria-pressed="${chime.enabled}">おと：${chime.enabled ? 'オン' : 'オフ'}</button>
       <button class="button button-primary" data-next hidden>つぎの えへ</button></div>
       <details><summary>おきかた</summary><p>ブロックを えの うえに はこぼう。タップで おくときは、ブロックの いちばん うえの れつの、ひだりはしの マスを おきたい ところを えらんでね。</p>

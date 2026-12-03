@@ -23,7 +23,7 @@ export function mountSenior(host: HTMLElement, id: string, seed: number, _check:
     esc(family.topic) +
     '<h1>' +
     esc(family.title) +
-    '</h1></header><section data-sheet></section><details class="portal-list" data-lab><summary>図と数式を動かして調べる</summary><div data-lab-host></div></details><div class="hs-links" data-next hidden><a class="button" href="' +
+    '</h1></header><section data-sheet></section><details class="portal-list" data-lab><summary>図と数式を動かして調べる</summary><div data-lab-host></div></details><div class="hs-links" data-next hidden><a class="button" data-journey-next href="' +
     taskHref(id) +
     '?seed=' +
     ((seed + 1) % 8) +

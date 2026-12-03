@@ -659,7 +659,7 @@
           view.innerHTML =
             '<p class="kicker">' +
             SkyGeometry.metadata(current.index).name +
-            '</p><h1 tabindex="-1">おてほんに かさねよう</h1><p>まんなかの てんを じくに、みぎへ まわそう。</p><div class="stage"><div class="window"><svg data-sky></svg></div><div class="controls"><span class="counter">みぎに <b data-count></b> かい</span><button data-go="turn">まわす</button><button data-go="undo">もどす</button><button class="primary" data-go="check">たしかめる</button></div></div><div class="legend"><span><i class="sample"></i>うごかす かたち</span><span><i class="sample dash"></i>おてほん</span></div><p role="status" class="status" data-note></p><div class="actions"><button data-go="hint">ヒント</button><button data-go="home">もくじへ</button></div>';
+            '</p><h1 tabindex="-1">おてほんに かさねよう</h1><p>「まわす」を おしてね。てんせんに かさなったら「たしかめる」を おそう。</p><div class="stage"><div class="window"><svg data-sky></svg></div><div class="controls"><span class="counter">みぎに <b data-count></b> かい</span><button data-go="turn">まわす</button><button data-go="undo">もどす</button><button class="primary" data-go="check">たしかめる</button></div></div><div class="legend"><span><i class="sample"></i>うごかす かたち</span><span><i class="sample dash"></i>おてほん</span></div><p role="status" class="status" data-note></p><div class="actions"><button data-go="hint">ヒント</button><button data-go="home">もくじへ</button></div>';
           update();
           if (current.help)
             view.querySelector('[data-note]').textContent = 'しろい まるを、わっかに あわせよう。';
@@ -698,6 +698,7 @@
         }
         if (action === 'home') {
           page = 'home';
+          tell('home');
           store();
           render();
           focusTitle();
@@ -755,10 +756,14 @@
           !embedded ||
           event.origin !== location.origin ||
           event.source !== parent ||
-          event.data?.source !== 'portal' ||
-          event.data.type !== 'count'
+          event.data?.source !== 'portal'
         )
           return;
+        if (event.data.type === 'next' && page === 'result' && current?.done && event.data.attempt === current.id) {
+          start();
+          return;
+        }
+        if (event.data.type !== 'count') return;
         const n = event.data.count;
         if (Number.isInteger(n) && n >= 0 && n <= 3) {
           portalCount = n;

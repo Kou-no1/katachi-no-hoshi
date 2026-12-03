@@ -323,7 +323,7 @@ export function mountAuxiliary(root: HTMLElement, id: string, seed: number, chec
         (self ? '参考解答と見比べました' : 'できた！') +
         '</h2><p>' +
         esc(problem.explanation) +
-        '</p><a class="button button-primary" href="' +
+        '</p><a class="button button-primary" data-journey-next href="' +
         nextHref +
         '">別の図でもう一度</a>' +
         btn('again', '同じ図でもう一度');

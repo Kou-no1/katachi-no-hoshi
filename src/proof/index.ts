@@ -362,7 +362,7 @@ export function mountProof(
           (level === 7 ? '<p>自由記述は参考解答と自分で比較した記録になります。</p>' : '') +
           '</section>'
         : '') +
-      '<nav class="proof-actions" aria-label="関連する学習"><a class="button" href="' +
+      '<nav class="proof-actions" aria-label="関連する学習"><a class="button" data-journey-next href="' +
       href((seed + 1) % 8) +
       '">別の図でもういちど</a><a class="button" href="#task/' +
       id +

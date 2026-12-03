@@ -1,3 +1,28 @@
+.daily-page .daily-count {
+  margin-block-end: .3rem;
+}
+.daily-meter {
+  display: block;
+  width: min(100%, 32rem);
+  height: .75rem;
+  accent-color: var(--atlas-navy);
+}
+.daily-now {
+  margin-block: 1.25rem;
+  padding: .75rem 1rem;
+  border-inline-start: .3rem solid var(--atlas-gold);
+  background: var(--atlas-paper);
+}
+.daily-now p, .daily-page .daily-now h2 {
+  margin: 0 0 .5rem;
+}
+.daily-plan > summary {
+  min-height: var(--atlas-tap);
+  padding-block: .65rem;
+  cursor: pointer;
+  font-weight: bold;
+}
+.daily-plan li > span { display: block; margin-block-start: .4rem; }
 .daily-steps {
   padding-inline-start: 1.8rem;
 }

@@ -17,11 +17,11 @@ interface LessonContext {
   onSupport?: (id: string, hintLevel: number) => void;
   startAtTest?: boolean;
   onRead: (text: string) => void;
-  onNavigate: (id: string) => void;
+  onNavigate: (id: string, startAtQuestion?: boolean) => void;
 }
 type Step = 'intro' | 'predict' | 'move' | 'reason' | 'test' | 'done';
 const names: Record<Step, string> = {
-  intro: 'みる',
+  intro: 'まず、図を みよう',
   predict: '予想する',
   move: '動かす',
   reason: 'わけを 考える',
@@ -74,6 +74,17 @@ const motionCaptions: Record<ThemeId, [string, string, string]> = {
     'となりの めんどうしは、おりめを はなれない。',
     'はこになった めんの むきと、むかいの めんを くらべよう。',
   ],
+};
+const firstLook: Record<ThemeId, [string, string]> = {
+  P08: ['まんなかの O と、まわる 点を さがそう。', '点の ばしょを えらぶ'],
+  P09: ['おりめの てんせんと、うつす 点を さがそう。', 'うつる ばしょを えらぶ'],
+  P10: ['やじるしを みて、ひとの むきを たしかめよう。', '手の むきを えらぶ'],
+  P13: ['ちずの すうじを みよう。すうじは、かさねた つみきの かずだよ。', 'みえかたを えらぶ'],
+  E08: ['四つの へんと 角を みよう。小さな 四角は 直角の しるしだよ。', '形の なまえを えらぶ'],
+  E09: ['ぶんどきの 0° と、そこを とおる へんを さがそう。', '角度を えらぶ'],
+  E10: ['もとの 線 X は、どちらを むいているかな。', '線を えらぶ'],
+  E11: ['ひらいた 箱の 面に ついた もじを みよう。', '面を えらぶ'],
+  E12: ['L じの 形の なかに ある マスを かぞえよう。', '広さを えらぶ'],
 };
 function button(action: string, text: string, primary = false) {
   return (
@@ -196,14 +207,12 @@ export function mountLesson(container: HTMLElement, taskId: string, ctx: LessonC
     let instructions: string, side: string, bottom: string;
     switch (step) {
       case 'intro':
-        instructions = theme.introduction;
-        side = button('read', 'よんで');
+        instructions = firstLook[theme.id][0];
+        side = button('predict', firstLook[theme.id][1], true) + button('read', 'よみあげ');
         bottom =
-          '<p>' +
-          theme.realActivity +
-          '</p>' +
-          button('predict', '予想してみる', true) +
-          button('test', 'べつの 図に すすむ');
+          '<details><summary>やりかたを もっと みる</summary><p>' + theme.introduction +
+          '</p><p>' + theme.realActivity + '</p></details>' +
+          button('test', 'れんしゅうを とばして 問題へ');
         break;
       case 'predict':
         instructions = practiceQ.prompt;
@@ -235,7 +244,7 @@ export function mountLesson(container: HTMLElement, taskId: string, ctx: LessonC
         instructions = q.prompt;
         side = optionButtons(q.choices, choice);
         bottom =
-          '<p>ここからは べつの 図。あてはまる こたえを ひとつ えらぼう。</p>' +
+          '<p>こたえを ひとつ えらんで、「こたえあわせ」を おそう。</p>' +
           (task!.model.kind === 'quad' ||
           task!.model.kind === 'area' ||
           (task!.model.kind === 'angle' && task!.model.query === 'sum')
@@ -245,7 +254,7 @@ export function mountLesson(container: HTMLElement, taskId: string, ctx: LessonC
           '<option value="">えらばない</option><option value="sure">わかった</option><option value="unsure">すこし ふあん</option><option value="difficult">まだ むずかしい</option></select></label>' +
           (hintLevel ? '<p class="hint">' + q.hints[hintLevel - 1] + '</p>' : '') +
           button('hint', hintLevel === 1 ? 'もうひとつ ヒント' : 'ヒント') +
-          button('check', 'たしかめる', true) +
+          button('check', 'こたえあわせ', true) +
           button('read', 'よんで');
         break;
       case 'done':
@@ -259,7 +268,7 @@ export function mountLesson(container: HTMLElement, taskId: string, ctx: LessonC
           button('practice', 'れんしゅうに もどる');
         break;
     }
-    if (step === 'move' || step === 'predict' || step === 'intro') {
+    if (step === 'move' || step === 'predict') {
       if (practice.kind === 'quad' || practice.kind === 'area')
         instructions += ' ' + practiceQ.description;
     }
@@ -416,7 +425,7 @@ export function mountLesson(container: HTMLElement, taskId: string, ctx: LessonC
           ctx.onNavigate(taskId);
           break;
         case 'next':
-          if (next) ctx.onNavigate(next.id);
+          if (next) ctx.onNavigate(next.id, true);
           break;
         case 'prereq':
           if (prereq) ctx.onNavigate(prereq.id);

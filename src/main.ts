@@ -14,6 +14,9 @@ import { canonicalSeed } from './elementary/catalog';
 import { markMovieWatched, resetDailyRecords } from './daily/session';
 import { mountIndex, sections } from './portal/home';
 import { observeMaterialCards } from './portal/card-motion';
+import { mountClearNotice } from './portal/clear-notice';
+import { mountTextSize } from './shared/text-size';
+import { challengeNotice, openDailyActivity } from './portal/next-challenge';
 import { setCardView } from './portal/material-cards';
 import { TASK_BY_ID, taskHref } from './portal/catalog';
 import type { GameContext, LabId, MountLab } from './types';
@@ -44,9 +47,16 @@ wide.addEventListener('change', syncMenu);
 directory.addEventListener('click', (event) => {
   if (!wide.matches && (event.target as Element).closest('a')) directory.open = false;
 });
+const settings = app.querySelector<HTMLElement>('.sky-settings .header-actions')!;
+mountTextSize(settings);
+const clearNotice = mountClearNotice(app, settings);
 observeFurigana(app);
 const host = document.querySelector<HTMLElement>('#lab-content')!;
 const refreshCards = observeMaterialCards(host, app);
+// In-place navigation can replace an exercise without a hashchange (e.g. the next mixed question).
+host.addEventListener('click', event => {
+  if ((event.target as Element).closest('[data-pass],[data-start],[data-act="retry"],[data-act="example"],[data-play="restart"],[data-act="check-mode"]')) clearNotice.reset();
+}, {capture:true});
 host.addEventListener('click', async (event) => {
   const mode = (event.target as Element).closest<HTMLElement>('[data-card-view]')?.dataset.cardView;
   if (mode !== 'list' && mode !== 'cards') return;
@@ -60,6 +70,7 @@ let sound = false;
 let progress = readProgress();
 let cleanup: (() => void) | undefined;
 let sequence = 0;
+let activeJourney = new AbortController();
 let toastTimer = 0;
 const modules: Record<LabId, () => Promise<MountLab>> = {
   preschool: () => import('./labs/preschool').then((m) => m.mountPreschool),
@@ -110,8 +121,8 @@ function recordAnswer(
 ) {
   portalProgress.answer(id, correct, supported, answer, { hintLevel, confidence });
 }
-function navigate(id: string) {
-  const target = TASK_BY_ID.has(id) ? taskHref(id) : '#unit/' + encodeURIComponent(id);
+function navigate(id: string, startAtQuestion = false) {
+  const target = TASK_BY_ID.has(id) ? taskHref(id) + (startAtQuestion ? '?view=check' : '') : '#unit/' + encodeURIComponent(id);
   if (location.hash === target) void route();
   else location.hash = target;
 }
@@ -120,6 +131,9 @@ function goHomeLink() {
 }
 async function route() {
   const request = ++sequence;
+  clearNotice.reset();
+  activeJourney.abort();
+  activeJourney = new AbortController();
   cleanup?.();
   cleanup = undefined;
   host.replaceChildren();
@@ -198,8 +212,56 @@ async function route() {
   }
   host.textContent = '教材をひらいているよ…';
   const onRead = (text: string) => speak(text, true);
+  let lastClear = '';
+  let generation = 0;
+  function resetChallenge() {
+    generation++;
+    lastClear = '';
+    clearNotice.reset();
+  }
+  function celebrate(id: string, heading = 'クリア！') {
+    if (request !== sequence || lastClear === id || params.get('print') === '1') return;
+    lastClear = id;
+    const version = generation, address = location.hash;
+    // A player finishes rendering the answer and writing evidence before we select its next action.
+    queueMicrotask(() => {
+      if (version === generation && request === sequence && location.hash === address)
+        clearNotice.show(challengeNotice(host, id, key, params, heading));
+    });
+  }
+  if (params.get('daily') === '1') openDailyActivity(value, location.hash);
+  host.addEventListener('geometry-retry', resetChallenge, { signal: activeJourney.signal });
+  if (key === 'proof') {
+    host.addEventListener('click', e => {
+      if ((e.target as Element).closest('[data-act="next"]')) resetChallenge();
+    }, { capture: true, signal: activeJourney.signal });
+    host.addEventListener('change', e => {
+      if ((e.target as Element).matches('[data-stage]')) resetChallenge();
+    }, { signal: activeJourney.signal });
+  }
+  host.addEventListener('geometry-step', e => {
+    const mark = (e as CustomEvent).detail;
+    const id = key === 'mixed' ? host.querySelector<HTMLElement>('[data-mixed-task]')?.dataset.mixedTask : task?.id;
+    if (id && mark?.kind === 'answer' && mark.correct === true) celebrate(id);
+    if (id && mark?.kind === 'self') celebrate(id, 'ふりかえりが できた！');
+  }, {signal: activeJourney.signal});
+  // An exercise's own Next button must stay in the daily plan too.
+  if (params.get('daily') === '1') host.addEventListener('click', event => {
+    const target = (event.target as Element).closest('a,button');
+    if (params.get('daily') !== '1' || !lastClear || !target?.matches('[data-ls="next"],[data-play="next"],.el-controls a.button-primary,[data-journey-next]')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    challengeNotice(host, lastClear, key, params).advance();
+  }, { capture: true, signal: activeJourney.signal });
+  const checked: typeof recordAnswer = (id, correct, supported, answer, hintLevel, confidence) => {
+    if (request !== sequence) return;
+    recordAnswer(id, correct, supported, answer, hintLevel, confidence);
+    if (correct) celebrate(id);
+  };
   const activeOpen = (id: string, seed?: string) => {
     if (request !== sequence) return;
+    resetChallenge();
+    if (task && id !== task.id) params.delete('daily');
     rememberActivity(id, task?.lab === 'elementary' ? seed : undefined);
     currentTaskId = id;
     recordOpen(id, seed);
@@ -223,7 +285,11 @@ async function route() {
       const { mountObservatory } = await import('./portal/observatory');
       if (request !== sequence) return;
       host.replaceChildren();
-      cleanup = mountObservatory(host);
+      cleanup = mountObservatory(host, advance => {
+        if (request === sequence) clearNotice.show({
+          heading: 'クリア！', detail: 'おてほんと 同じ むきに できたよ。', next: 'つぎの かたちへ', advance
+        });
+      }, resetChallenge);
     } else if (key === 'space-lab') {
       const { mountSpatial } = await import('./spatial');
       if (request !== sequence) return;
@@ -267,7 +333,10 @@ async function route() {
       }
       const { mountMovie } = await import('./movies/player');
       if (request !== sequence) return;
-      cleanup = mountMovie(host, value, { onRead, onWatch: markMovieWatched });
+      cleanup = mountMovie(host, value, { onRead, onWatch: id => {
+        markMovieWatched(id);
+        if (params.get('daily') === '1') celebrate(id, 'どうがを 見おわったよ！');
+      } });
     } else if (key === 'print') {
       if (TASK_BY_ID.get(value)?.lab !== 'elementary') {
         host.innerHTML = '<p>このプリントは見つかりません。</p><a href="#problems">問題集へ</a>';
@@ -286,7 +355,7 @@ async function route() {
         startAtTest: directCheck,
         onRead,
         onOpen: activeOpen,
-        onResult: recordAnswer,
+        onResult: checked,
         onSupport: (id, level) => portalProgress.support(id, level),
         onExample: (id) => portalProgress.example(id, 'example'),
       });
@@ -296,7 +365,7 @@ async function route() {
       cleanup = mountHirosa(host, {
         taskId: task!.id,
         onOpen: activeOpen,
-        onResult: recordAnswer,
+        onResult: checked,
         onRead,
         onSupport: (id) => portalProgress.support(id),
       });
@@ -305,7 +374,7 @@ async function route() {
       if (request !== sequence) return;
       cleanup = mountLesson(host, task!.id, {
         onOpen: activeOpen,
-        onResult: recordAnswer,
+        onResult: checked,
         onNavigate: navigate,
         onRead,
         startAtTest: directCheck,
@@ -325,11 +394,10 @@ async function route() {
         getCompleted: () => ({ ...progress.completed }),
         onComplete(id, label) {
           if (lab !== 'preschool') portalProgress.complete(id);
+          celebrate(id);
           if (progress.completed[id]) return;
           progress.completed[id] = label;
-          toast(
-            saveProgress(progress) ? '✦ 星を１つ見つけたよ。' : '✦ この画面を閉じるまで星を記録するよ。'
-          );
+          if (!saveProgress(progress)) toast('この画面を閉じるまで星を記録するよ。');
           speak('星を１つ見つけたよ。');
         },
       };

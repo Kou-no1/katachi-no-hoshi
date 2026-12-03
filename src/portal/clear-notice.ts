@@ -1,0 +1,115 @@
+import './clear-notice.css';
+
+export interface ClearNotice {
+  heading: string;
+  detail: string;
+  next: string;
+  advance: () => void;
+  end?: boolean;
+}
+
+const preference = 'katachi-planet:auto-advance:v1';
+const readingSeconds = 8;
+
+export function mountClearNotice(app: HTMLElement, settings: HTMLElement) {
+  let automatic = true;
+  try {
+    automatic = localStorage.getItem(preference) !== 'off';
+  } catch {
+    /* Session preference. */
+  }
+  const control = document.createElement('button');
+  control.type = 'button';
+  control.className = 'button';
+  control.dataset.autoAdvance = '';
+  settings.append(control);
+  const panel = document.createElement('section');
+  panel.className = 'clear-notice';
+  panel.hidden = true;
+  panel.setAttribute('aria-labelledby', 'clear-title');
+  panel.innerHTML =
+    '<div class="clear-message" role="status"><h2 id="clear-title"></h2><p data-clear-detail></p></div><div class="clear-actions"><button type="button" class="button button-primary" data-clear-next></button><button type="button" class="button" data-clear-pause></button></div><p class="clear-time" aria-live="off"></p>';
+  app.append(panel);
+  const title = panel.querySelector('h2')!;
+  const detail = panel.querySelector<HTMLElement>('[data-clear-detail]')!;
+  detail.id = 'clear-detail';
+  const next = panel.querySelector<HTMLButtonElement>('[data-clear-next]')!;
+  next.setAttribute('aria-describedby', 'clear-title clear-detail');
+  const pause = panel.querySelector<HTMLButtonElement>('[data-clear-pause]')!;
+  const timing = panel.querySelector<HTMLElement>('.clear-time')!;
+  let state: ClearNotice | undefined;
+  let timer = 0,
+    seconds = readingSeconds;
+  let address = '';
+  function cancel() {
+    window.clearTimeout(timer);
+    timer = 0;
+  }
+  function reset() {
+    cancel();
+    state = undefined;
+    panel.hidden = true;
+  }
+  function advance() {
+    const item = state;
+    reset();
+    if (item && location.hash === address) item.advance();
+  }
+  function sync() {
+    cancel();
+    control.textContent = 'つぎへ自動ですすむ：' + (automatic ? 'オン' : 'オフ');
+    control.setAttribute('aria-pressed', String(automatic));
+    if (!state) return;
+    pause.hidden = !!state.end;
+    pause.textContent = automatic ? 'とめて、図を見る' : '自動ですすむ';
+    timing.textContent = state.end
+      ? ''
+      : automatic
+        ? 'あと ' + seconds + ' 秒で すすむよ。'
+        : 'つづけるときは、上のボタンを おしてね。';
+    if (!state.end && automatic && !document.hidden) timer = window.setTimeout(tick, 1000);
+  }
+  function tick() {
+    if (!state || location.hash !== address) return reset();
+    if (document.hidden) return sync();
+    if (--seconds <= 0) advance();
+    else {
+      timing.textContent = 'あと ' + seconds + ' 秒で すすむよ。';
+      timer = window.setTimeout(tick, 1000);
+    }
+  }
+  function setAuto(value: boolean) {
+    automatic = value;
+    seconds = readingSeconds;
+    try {
+      localStorage.setItem(preference, value ? 'on' : 'off');
+    } catch {
+      /* Keep current visit. */
+    }
+    sync();
+  }
+  control.onclick = pause.onclick = () => setAuto(!automatic);
+  next.onclick = advance;
+  document.addEventListener('visibilitychange', sync);
+  document.addEventListener('keydown', (event) => {
+    if (state && event.key === 'Escape') {
+      reset();
+    }
+  });
+  sync();
+  return {
+    reset,
+    show(item: ClearNotice) {
+      reset();
+      state = item;
+      address = location.hash;
+      seconds = readingSeconds;
+      title.textContent = item.heading;
+      detail.textContent = item.detail;
+      next.textContent = item.next;
+      panel.hidden = false;
+      sync();
+      next.focus({ preventScroll: true });
+    },
+  };
+}

@@ -190,7 +190,7 @@ async function checkFocus(page) {
 }
 async function oldStamps(page) {
   await open(page, 'home');
-  const card = page.locator(cards).first(),
+  const card = page.locator('[data-material="angle"]'),
     id = await card.getAttribute('data-task');
   const marker = page
     .locator(cards + '[data-task="' + id + '"]')
@@ -235,6 +235,12 @@ async function oldStamps(page) {
     assert.equal(await marker.getAttribute('data-stamp-level'), String(level));
     assert.match(await marker.getAttribute('aria-label'), new RegExp(level + '/3'));
   }
+  await open(page, 'courses');
+  const grade = page.locator('.material-card[href="#courses/' + encodeURIComponent('小4') + '"]');
+  const coverage = grade.locator('[data-series-progress]');
+  assert.match(await coverage.getAttribute('data-series-progress'), /^1\/[1-9]\d*$/);
+  assert.match(await coverage.getAttribute('aria-label'), /できたおだい/);
+  assert.equal(await grade.locator('[data-stamp-level]').count(), 0, 'repeated practice counts once in the grade');
 }
 async function motion(page) {
   await open(page, 'home');

@@ -2,12 +2,13 @@ import { portalProgress } from '../progress';
 import { stampLevel } from '../progress/evidence';
 import { rememberActivity } from './resume';
 export const OBSERVATORY_ID = 'obs-quarter';
-export function mountObservatory(host: HTMLElement) {
+export function mountObservatory(host: HTMLElement, onWin?: (advance: () => void) => void, onReset?: () => void) {
   const frame = document.createElement('iframe');
   frame.className = 'astro-frame';
   frame.title = '星図の観測台';
   frame.src = import.meta.env.BASE_URL + 'observatory.html';
   let active = '';
+  let won = false;
   const controller = new AbortController();
   function sendCount() {
     frame.contentWindow?.postMessage(
@@ -30,6 +31,11 @@ export function mountObservatory(host: HTMLElement) {
           frame.style.height = Math.max(240, Math.min(3200, msg.height)) + 'px';
         return;
       }
+      if (msg.type === 'home' || msg.type === 'ready') {
+        active = '';
+        won = false;
+        onReset?.();
+      }
       const valid =
         typeof msg.attempt === 'string' &&
         /^[\w-]{1,80}$/.test(msg.attempt) &&
@@ -37,6 +43,8 @@ export function mountObservatory(host: HTMLElement) {
         msg.index >= 0 &&
         msg.index < 6;
       if ((msg.type === 'open' || (msg.type === 'ready' && msg.playing)) && valid) {
+        won = false;
+        onReset?.();
         active = msg.attempt;
         rememberActivity(OBSERVATORY_ID);
         portalProgress.reopen(OBSERVATORY_ID, 'obs.' + active, {
@@ -49,19 +57,31 @@ export function mountObservatory(host: HTMLElement) {
         sendCount();
         return;
       }
-      if (!valid || msg.attempt !== active) return;
+      if (!valid || msg.attempt !== active || won) return;
       if (msg.type === 'hint') portalProgress.support(OBSERVATORY_ID, 1);
       if (msg.type === 'answer' && typeof msg.correct === 'boolean') {
         portalProgress.answer(OBSERVATORY_ID, msg.correct, msg.help === true, String(msg.turns));
         sendCount();
+        if (msg.correct) {
+          won = true;
+          const attempt = active;
+          onWin?.(() => {
+            if (controller.signal.aborted || active !== attempt || !won) return;
+            frame.contentWindow?.postMessage({ source: 'portal', type: 'next', attempt }, location.origin);
+          });
+        }
       }
     },
     { signal: controller.signal },
   );
   const app = host.closest('#app');
   const syncReadings = () => {
-    frame.contentDocument?.documentElement.classList.toggle('ruby-off', app?.classList.contains('ruby-off') ?? false);
+    const root = frame.contentDocument?.documentElement;
+    if (!root) return;
+    root.classList.toggle('ruby-off', app?.classList.contains('ruby-off') ?? false);
+    root.style.fontSize = getComputedStyle(document.documentElement).fontSize;
   };
+  window.addEventListener('resize', syncReadings, { signal: controller.signal });
   app?.addEventListener('reading-preference', syncReadings, { signal: controller.signal });
   frame.addEventListener('load', syncReadings, { signal: controller.signal });
   host.append(frame);
