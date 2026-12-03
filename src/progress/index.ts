@@ -12,6 +12,7 @@ import {
   validId,
   type Backup,
   type Confidence,
+  type GeometryKind,
   type Episode,
 } from './evidence';
 export { SKILL_STATE_LABELS } from './evidence';
@@ -246,6 +247,36 @@ export class PortalProgress {
     this.save(e);
     this.active.set(id, e.key);
   }
+  reopen(id: string, key: string, options: Options) {
+    this.read();
+    if (!validId(key)) return;
+    const existing = this.entries.get(key);
+    if (existing && (existing.taskId !== id || existing.seed !== options.seed)) return;
+    if (!existing) this.save({ ...initialEpisode(id, this.clock(), options), key });
+    this.active.set(id, key);
+  }
+  geometryStep(id: string, kind: GeometryKind, value: string, correct?: boolean, level?: number) {
+    this.read();
+    const key = this.active.get(id),
+      episode = key && this.entries.get(key);
+    if (!episode || episode.mode === 'example' || (episode.correct === true && kind !== 'self')) return;
+    this.save({
+      ...episode,
+      ...(kind === 'self' ? { practiceFinished: true } : {}),
+      geometry: {
+        ...episode.geometry,
+        [kind]: {
+          attempts: (episode.geometry?.[kind]?.attempts ?? 0) + 1,
+          firstCorrect:
+            episode.geometry?.[kind]?.firstCorrect ?? episode.geometry?.[kind]?.correct ?? correct,
+          value: value.slice(0, 300),
+          correct,
+          level,
+        },
+      },
+      updatedAt: episode.correct ? episode.updatedAt : Math.max(episode.updatedAt, this.clock()),
+    });
+  }
   support(id: string, hintLevel = 0) {
     this.read();
     const key = this.active.get(id),
@@ -286,6 +317,14 @@ export class PortalProgress {
   }
   complete(id: string) {
     this.read();
+    const key = this.active.get(id),
+      episode = key && this.entries.get(key);
+    if (episode && !episode.practiceFinished && episode.mode !== 'example')
+      this.save({
+        ...episode,
+        practiceFinished: true,
+        updatedAt: Math.max(episode.updatedAt, this.clock()),
+      });
     if (!this.entries.has('star:' + id)) this.save(completion(id, this.clock()));
   }
   lastTaskId(): string | undefined {
@@ -391,6 +430,38 @@ export class PortalProgress {
             : prev;
         merged.set(e.key, {
           ...newest,
+          ...(prev.source === 'completion'
+            ? {
+                openedAt: Math.min(prev.openedAt, e.openedAt),
+                updatedAt: Math.min(prev.updatedAt, e.updatedAt),
+              }
+            : {}),
+          ...(prev.practiceFinished || e.practiceFinished ? { practiceFinished: true } : {}),
+          ...(prev.geometry || e.geometry
+            ? {
+                geometry: Object.fromEntries(
+                  [
+                    ...new Set([...Object.keys(prev.geometry ?? {}), ...Object.keys(e.geometry ?? {})]),
+                  ].map((key) => {
+                    const k = key as GeometryKind,
+                      a = prev.geometry?.[k],
+                      b = e.geometry?.[k];
+                    return [
+                      k,
+                      !a
+                        ? b
+                        : !b
+                          ? a
+                          : a.attempts > b.attempts
+                            ? a
+                            : b.attempts > a.attempts
+                              ? b
+                              : (newest.geometry?.[k] ?? a),
+                    ];
+                  })
+                ),
+              }
+            : {}),
           supported: prev.supported || e.supported,
           hintLevel: Math.max(prev.hintLevel, e.hintLevel),
           eligible: prev.eligible && e.eligible,

@@ -74,17 +74,17 @@
   </main>
   <script type="module">
     import { MOVIES } from '/src/movies/catalog.ts';
-    import { CHAPTERS, SCRIPTS, chapterAt } from '/src/movies/timeline.ts';
+    import { chaptersFor, SCRIPTS, chapterAt } from '/src/movies/timeline.ts';
     import { movieDiagram } from '/src/movies/frames.ts';
     import { observeFurigana } from '/src/shared/furigana.ts';
     observeFurigana(document.querySelector('header'));
-    window.movieData = { movies: MOVIES, chapters: CHAPTERS, scripts: SCRIPTS };
+    window.movieData = { movies: MOVIES, chapters: Object.fromEntries(MOVIES.map(m=>[m.id,chaptersFor(m.duration)])), scripts: SCRIPTS };
     window.drawFrame = (id, second, thumb = false) => {
       const movie = MOVIES.find((m) => m.id === id),
-        chapter = chapterAt(second);
+        chapters = chaptersFor(movie.duration), chapter = chapterAt(second, chapters);
       document.body.classList.toggle('thumb', thumb);
       document.querySelector('h1').textContent = movie.title;
-      document.querySelector('header span').textContent = 'カタチのほし　・　' + CHAPTERS[chapter].name;
+      document.querySelector('header span').textContent = 'カタチのほし　・　' + chapters[chapter].name;
       document.querySelector('figure').innerHTML = movieDiagram(id, second);
       document.querySelector('footer').textContent = SCRIPTS[id][chapter];
       const sub = document.querySelector('footer'),

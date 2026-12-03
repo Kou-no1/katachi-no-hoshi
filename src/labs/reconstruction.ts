@@ -141,9 +141,9 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
       say(`${wrongViews.map((direction) => VIEW_NAMES[direction]).join('・')}の図がまだちがうよ。見る向きを変えて、形を見くらべよう。`);
       return;
     }
+    context.onComplete(`reconstruction-${current().id}`, `${current().label}を図からつくった`);
     if (!awarded.has(current().id)) {
       awarded.add(current().id);
-      context.onComplete(`reconstruction-${current().id}`, `${current().label}を図からつくった`);
       renderPicker();
     }
     get('#reconstruction-next').hidden = taskIndex === RECONSTRUCTION_TASKS.length - 1;

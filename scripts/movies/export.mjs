@@ -1,6 +1,7 @@
 /** Render geometry at exact times and encode H.264. Run from any working directory. */
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { once } from 'node:events';
 import { spawn } from 'node:child_process';
@@ -12,7 +13,16 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const encoder = process.env.FFMPEG || 'ffmpeg';
 const selected = process.argv.slice(2);
-const defaultFilms = ['turn', 'area-perimeter', 'cube-net'];
+const defaultFilms = [
+  'turn',
+  'area-perimeter',
+  'cube-net',
+  'parallel-angles',
+  'bisect-segment',
+  'prove-congruence',
+  'inscribed-angle',
+  'solid-triangle',
+];
 const fullHD = { width: 1920, height: 1080 },
   thumbSize = { width: 300, height: 225 },
   fps = 30;
@@ -22,6 +32,7 @@ const server = await createServer({
   logLevel: 'error',
   server: { host: '127.0.0.1', port: 0, hmr: false },
 });
+const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'katachi-narration-'));
 let browser;
 function stamp(seconds, separator) {
   return (
@@ -43,7 +54,7 @@ try {
   const page = await browser.newPage({ viewport: fullHD });
   await page.goto(url);
   await page.waitForFunction(() => !!window.drawFrame);
-  const { movies, chapters, scripts } = await page.evaluate(() => window.movieData);
+  const { movies, chapters: timelines, scripts } = await page.evaluate(() => window.movieData);
   const dir = path.join(root, 'media', 'movies'),
     thumbDir = path.join(root, 'public', 'movie-thumbs');
   await fs.mkdir(dir, { recursive: true });
@@ -52,12 +63,37 @@ try {
   for (const id of filmIds) if (!movies.some((m) => m.id === id)) throw Error('Unknown movie ' + id);
   await page.setViewportSize(thumbSize);
   for (const movie of movies) {
-    await page.evaluate(({ id }) => window.drawFrame(id, 30, true), movie);
+    await page.evaluate(({ id, time }) => window.drawFrame(id, time, true), {
+      id: movie.id,
+      time: movie.duration === 48 ? 30 : timelines[movie.id][4].time + 1,
+    });
     await page.screenshot({ path: path.join(thumbDir, movie.id + '.png') });
   }
   await page.setViewportSize(fullHD);
   for (const id of filmIds) {
-    const duration = movies.find((m) => m.id === id).duration;
+    const movie = movies.find((m) => m.id === id);
+    const { duration } = movie,
+      chapters = timelines[id];
+    const wav = path.join(temp, id + '.wav');
+    if (movie.narrated) {
+      const voice = spawn(
+        process.env.MOVIE_PYTHON || 'python',
+        [path.join(root, 'scripts', 'movies', 'narrate.py'), wav],
+        { stdio: ['pipe', 'inherit', 'inherit'] }
+      );
+      const closed = once(voice, 'close');
+      voice.stdin.end(
+        JSON.stringify({
+          duration,
+          cues: chapters.map((ch, i) => ({
+            start: ch.time,
+            end: chapters[i + 1]?.time ?? duration,
+            text: scripts[id][i],
+          })),
+        })
+      );
+      if ((await closed)[0] !== 0) throw Error('Japanese narration failed for ' + id);
+    }
     const output = path.join(dir, id);
     const entries = (separator) =>
       chapters
@@ -76,7 +112,10 @@ try {
         .join('\n');
     await fs.writeFile(output + '.srt', entries(','));
     await fs.writeFile(output + '.vtt', 'WEBVTT\n\n' + entries('.'));
-    await page.evaluate((id) => window.drawFrame(id, 30), id);
+    await page.evaluate(
+      ([id, time]) => window.drawFrame(id, time),
+      [id, movie.duration === 48 ? 30 : chapters[4].time + 1]
+    );
     await page.screenshot({ path: output + '.png' });
     const proc = spawn(
       encoder,
@@ -93,7 +132,20 @@ try {
         'mjpeg',
         '-i',
         'pipe:0',
-        '-an',
+        ...(movie.narrated
+          ? [
+              '-i',
+              wav,
+              '-c:a',
+              'aac',
+              '-b:a',
+              '72k',
+              '-metadata:s:a:0',
+              'language=jpn',
+              '-metadata',
+              'comment=Voice: HTS Voice Mei, MMDAgent Project Team, Copyright 2009-2013 Nagoya Institute of Technology Department of Computer Science. CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ . Original Japanese text synthesized with Open JTalk.',
+            ]
+          : ['-an']),
         '-c:v',
         'libx264',
         '-preset',
@@ -118,8 +170,8 @@ try {
       for (let frame = 0; frame < duration * fps; frame++) {
         const t = frame / fps,
           chapter = chapters.findLastIndex((ch) => t >= ch.time);
-        // Only movement between 18 and 28 seconds changes within a chapter.
-        const key = t > 18 && t < 28 ? 'motion' + frame : 'hold' + chapter;
+        // Only the operation chapter changes between cue boundaries.
+        const key = t > chapters[3].time && t < chapters[4].time ? 'motion' + frame : 'hold' + chapter;
         if (key !== last) {
           await page.evaluate(([id, time]) => window.drawFrame(id, time), [id, t]);
           image = await page.screenshot({ type: 'jpeg', quality: 92 });
@@ -138,4 +190,5 @@ try {
 } finally {
   await browser?.close();
   await server.close();
+  await fs.rm(temp, { recursive: true, force: true });
 }

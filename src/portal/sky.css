@@ -1,0 +1,201 @@
+.portal-page .sky-cover :focus-visible {
+  outline-color: var(--sky-moon);
+}
+:root {
+  --sky-night: #152439;
+  --sky-moon: #f6f3e9;
+  --sky-blue: #b9cddd;
+  --sky-gold: #ffd080;
+  --sky-rule: #52677d;
+  --sky-zero: 0;
+  --sky-border: 1px;
+  --sky-focus: 3px;
+  --sky-r: 3px;
+  --sky-xs: 4px;
+  --sky-s: 8px;
+  --sky-m: 16px;
+  --sky-l: 24px;
+  --sky-xl: 40px;
+  --sky-tap: 44px;
+  --sky-small: 1rem;
+  --sky-text: 1.125rem;
+  --sky-title: clamp(2rem, 5vw, 3.875rem);
+}
+.sky-settings {
+  position: relative;
+  z-index: 4;
+}
+.sky-settings > summary,
+.sky-directory > summary {
+  min-height: var(--sky-tap);
+  padding: var(--sky-s) var(--sky-m);
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--sky-night);
+}
+.sky-settings .header-actions {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  background: var(--sky-moon);
+  color: var(--sky-night);
+  border: var(--sky-border) solid var(--sky-rule);
+  padding: var(--sky-s);
+  width: max-content;
+  max-width: 85vw;
+}
+.sky-directory > summary {
+  border-bottom: var(--sky-border) solid var(--sky-rule);
+  padding-inline: 0;
+}
+@media (min-width: 701px) {
+  .sky-directory > summary {
+    display: none;
+  }
+}
+.site-header .brand,
+.portal-nav a,
+.portal-page .research-links a {
+  color: var(--sky-night);
+}
+.portal-nav a[aria-current='page'] {
+  border-color: var(--sky-night);
+}
+.site-header .button[aria-pressed='true'] {
+  color: var(--sky-night);
+  background: var(--sky-blue);
+}
+.sky-brand {
+  width: var(--sky-xl);
+  height: var(--sky-xl);
+  color: var(--sky-moon);
+  background: var(--sky-night);
+  border-radius: var(--sky-r);
+}
+.sky-cover {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  align-items: center;
+  gap: var(--sky-m);
+  padding: var(--sky-xl);
+  color: var(--sky-moon);
+  background: var(--sky-night);
+}
+.portal-page .sky-cover h1 {
+  margin: var(--sky-zero);
+  font-size: var(--sky-title);
+  line-height: 1.55;
+}
+.portal-page .sky-cover p {
+  color: var(--sky-blue);
+  font-size: var(--sky-text);
+  line-height: 1.75;
+  max-width: 40em;
+  margin-block: var(--sky-s) var(--sky-l);
+}
+.sky-cover svg {
+  width: 100%;
+  max-height: 14rem;
+}
+.portal-page .sky-primary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--sky-tap);
+  padding: var(--sky-s) var(--sky-l);
+  border-radius: var(--sky-r);
+  background: var(--sky-gold);
+  color: var(--sky-night);
+  font-weight: 700;
+}
+.research-links {
+  margin-block: var(--sky-m);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sky-zero) var(--sky-l);
+}
+.research-links a {
+  display: flex;
+  align-items: center;
+  border-bottom: var(--sky-border) solid var(--sky-rule);
+  min-height: var(--sky-tap);
+  padding: var(--sky-s);
+  font-size: var(--sky-text);
+  line-height: 1.75;
+}
+.astro-frame {
+  border: var(--sky-zero);
+  display: block;
+  width: 100%;
+  height: 29rem;
+  background: var(--sky-night);
+}
+.practice-badge {
+  font-size: var(--sky-small);
+  color: var(--sky-night);
+  font-weight: 650;
+}
+body[data-page='home'] .home-features > a {
+  border-radius: var(--sky-zero);
+  box-shadow: none;
+  border: var(--sky-zero);
+  border-block-end: var(--sky-border) solid var(--sky-rule);
+  background: transparent;
+}
+body[data-page='home'] .portal-indices a {
+  border-radius: var(--sky-zero);
+  box-shadow: none;
+}
+.portal-nav a,
+.research-links a,
+.site-footer a,
+#backlinks a {
+  min-height: var(--sky-tap);
+}
+.portal-nav a {
+  font-size: var(--sky-small);
+}
+.portal-page p {
+  font-size: var(--sky-text);
+}
+#lab-content :focus-visible,
+.sky-cover :focus-visible {
+  outline: var(--sky-focus) solid currentColor;
+  outline-offset: var(--sky-xs);
+}
+@media (max-width: 600px) {
+  .sky-cover {
+    padding: var(--sky-m);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sky-zero);
+  }
+  .sky-cover svg {
+    max-height: 8rem;
+  }
+  .research-links {
+    grid-template-columns: 1fr;
+  }
+  .lab-nav .lab-card strong {
+    font-size: var(--sky-text);
+  }
+  .lab-nav .lab-card small,
+  .lab-nav .lab-card .lab-caption,
+  .lab-nav .lab-counter {
+    font-size: var(--sky-small);
+  }
+  .lab-nav {
+    grid-template-columns: 1fr;
+  }
+  .film .film-controls {
+    gap: var(--sky-s);
+  }
+  .film .film-controls button,
+  .film .film-caption {
+    font-size: var(--sky-small);
+  }
+}
+@media print {
+  .practice-badge,
+  .research-links {
+    display: none;
+  }
+}

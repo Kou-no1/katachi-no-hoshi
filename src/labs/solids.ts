@@ -90,7 +90,7 @@ function fallbackSvg(mode: Mode, task: Task, angle: number, view: View, revealed
 export function mountSolids(container: HTMLElement, context: GameContext): () => void {
   let mode: Mode = 'revolve'; let taskIndex = 0; let angle = 0; let view: View = 'diagonal';
   let selected: string | null = null; let revealed = false; let disposed = false; let animation = 0;
-  const awarded = new Set<string>(); const abort = new AbortController();
+  const abort = new AbortController();
   const group = new THREE.Group(); let stage: ReturnType<typeof createThreeStage> | null = null;
   const resources: (THREE.BufferGeometry | THREE.Material)[] = [];
   container.innerHTML = `<div class="solids-mode-picker" aria-label="研究をえらぶ"><button type="button" class="button button-soft" data-solids-mode="revolve" aria-pressed="true">① 回転体</button><button type="button" class="button button-soft" data-solids-mode="section" aria-pressed="false">② 切断</button></div>
@@ -240,7 +240,7 @@ export function mountSolids(container: HTMLElement, context: GameContext): () =>
       $('#solids-feedback').textContent = message; context.onNarrate?.(message);
       if (mode === 'revolve') animateTo(360); else revealSection();
       const id = `solids-${mode}-${task().id}`;
-      if (correct && !awarded.has(id)) { awarded.add(id); context.onComplete(id, task().title); }
+      if (correct) context.onComplete(id, task().title);
     }
   }, { signal: abort.signal });
   slider.addEventListener('input', () => { cancelAnimationFrame(animation); setAngle(Number(slider.value)); }, { signal: abort.signal });

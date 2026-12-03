@@ -1,4 +1,4 @@
-import type { Episode } from '../progress/evidence';
+import { independentlySolved, type Episode } from '../progress/evidence';
 import { localDay, type MovieVisit } from './session';
 export function learningReport(records: readonly Episode[], films: readonly MovieVisit[], now: number) {
   const eligible = records.filter(
@@ -23,7 +23,7 @@ export function learningReport(records: readonly Episode[], films: readonly Movi
     repeat = new Set<string>(),
     later = new Set<string>();
   for (const e of eligible) {
-    if (e.checks !== 1 || !e.firstCorrect || e.supported) continue;
+    if (!independentlySolved(e)) continue;
     const k = identity(e),
       earliest = first.get(k)!;
     if (tied.has(k)) continue;
@@ -57,7 +57,7 @@ export function learningReport(records: readonly Episode[], films: readonly Movi
   const misses = new Map<string, Episode>();
   const recentSuccess = new Map<string, number>();
   for (const e of eligible)
-    if (e.correct && e.firstCorrect && !e.supported) {
+    if (independentlySolved(e)) {
       recentSuccess.set(identity(e), Math.max(e.updatedAt, recentSuccess.get(identity(e)) ?? 0));
     }
   for (const e of eligible

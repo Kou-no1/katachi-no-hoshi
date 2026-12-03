@@ -1,0 +1,190 @@
+.proof-lab {
+  --proof-ink: #17283e;
+  --proof-paper: #fffdf6;
+  --proof-muted: #435770;
+  --proof-sky: #152439;
+  --proof-moon: #f6f3e9;
+  --proof-amber: #ffd080;
+  --proof-line: #798797;
+  --proof-gap: 0.75rem;
+  --proof-pad: 1rem;
+  --proof-body: 1.125rem;
+  --proof-title: clamp(1.65rem, 4vw, 2.4rem);
+  --proof-radius: 3px;
+  --proof-tap: 2.75rem;
+  color: var(--proof-ink);
+  font-size: var(--proof-body);
+  line-height: 1.75;
+}
+.proof-lab h1 {
+  font-size: var(--proof-title);
+}
+.proof-lab p,
+.proof-lab li {
+  max-inline-size: 40em;
+  overflow-wrap: anywhere;
+}
+.proof-lab h1,
+.proof-lab h2,
+.proof-lab h3,
+.proof-lab p {
+  margin-block: 0.4em;
+}
+.proof-top,
+.proof-actions,
+.proof-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--proof-gap);
+}
+.proof-top {
+  justify-content: space-between;
+}
+.proof-actions {
+  margin-block: var(--proof-gap);
+}
+.proof-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: var(--proof-pad);
+  align-items: start;
+  margin-block: var(--proof-pad);
+}
+.proof-layout > * {
+  min-inline-size: 0;
+}
+.proof-figure {
+  position: sticky;
+  top: var(--proof-gap);
+}
+.proof-lab [data-diagram] {
+  background: var(--proof-paper);
+  border-block: 1px solid var(--proof-line);
+}
+.proof-lab svg {
+  display: block;
+  width: 100%;
+  max-block-size: 23rem;
+}
+.proof-work {
+  padding-inline-start: var(--proof-pad);
+  border-inline-start: 1px solid var(--proof-line);
+}
+.proof-lab fieldset {
+  border: 1px solid var(--proof-line);
+  padding: 0.5rem var(--proof-gap);
+  margin: var(--proof-gap) 0;
+  min-inline-size: 0;
+}
+.proof-lab label,
+.proof-lab summary {
+  display: flex;
+  gap: 0.45rem;
+  min-block-size: var(--proof-tap);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.proof-lab label:has(select),
+.proof-lab label:has(textarea),
+.proof-pair label {
+  display: grid;
+  gap: 0.25rem;
+}
+.proof-lab input[type='checkbox'],
+.proof-lab input[type='radio'] {
+  flex: none;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+}
+.proof-lab :is(a.button, button, select, textarea, input:not([type])) {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--proof-tap);
+  border: 1px solid var(--proof-muted);
+  border-radius: var(--proof-radius);
+  padding: 0.3rem 0.65rem;
+  color: var(--proof-ink);
+  background: var(--proof-paper);
+  font: inherit;
+}
+.proof-lab a.button {
+  display: inline-flex;
+  align-items: center;
+}
+.proof-lab :is(.button-primary, [aria-pressed='true']) {
+  color: var(--proof-moon);
+  background: var(--proof-sky);
+}
+.proof-lab :is(button, a, select, summary, textarea, input, [data-choice]):focus-visible {
+  outline: 3px solid #9e4e22;
+  outline-offset: 2px;
+}
+.proof-order {
+  padding-inline-start: 1.55rem;
+}
+.proof-order li {
+  padding-block: var(--proof-gap);
+  border-bottom: 1px solid var(--proof-line);
+}
+.proof-order button {
+  margin-inline-end: 0.4rem;
+}
+.proof-inspect,
+.proof-feedback {
+  color: var(--proof-muted);
+}
+.proof-reference,
+.proof-lab details {
+  border-block-start: 1px solid var(--proof-line);
+  padding-block: var(--proof-gap);
+}
+.proof-lab .proof-writing {
+  min-block-size: 8rem;
+  border-bottom: 1px solid var(--proof-line);
+}
+@media (max-width: 44rem) {
+  .proof-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .proof-figure {
+    position: static;
+  }
+  .proof-work {
+    border-inline-start: none;
+    border-block-start: 1px solid var(--proof-line);
+    padding-inline-start: 0;
+    padding-block-start: var(--proof-gap);
+  }
+  .proof-lab svg {
+    max-block-size: 13rem;
+  }
+}
+@media print {
+  body:has(.proof-print)
+    :is(
+      .site-header,
+      .site-footer,
+      .portal-nav,
+      #backlinks,
+      .adult-notes,
+      #language-note,
+      .skip-link,
+      .no-print
+    ) {
+    display: none !important;
+  }
+  .proof-print svg {
+    max-height: 62mm;
+    width: 100%;
+  }
+  .proof-print .proof-sheet {
+    break-before: page;
+  }
+  .proof-print {
+    font-size: 11pt;
+  }
+  .proof-print .proof-writing {
+    min-height: 50mm;
+  }
+}

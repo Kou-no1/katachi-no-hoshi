@@ -1,0 +1,80 @@
+.space-lab {
+  font-size: var(--sky-text);
+  line-height: 1.75;
+  color: var(--sky-night);
+}
+.space-lab p {
+  max-width: 40em;
+}
+.space-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7.25rem, 30%);
+  gap: var(--sky-s);
+}
+.space-layout aside {
+  display: grid;
+  align-content: start;
+  gap: var(--sky-s);
+  min-width: 0;
+}
+.space-layout details,
+.space-layout label {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.space-layout summary,
+.space-layout label {
+  min-height: var(--sky-tap);
+}
+.space-layout input:not([type='checkbox']),
+.space-layout select {
+  max-width: 100%;
+  min-height: var(--sky-tap);
+  width: 100%;
+}
+.space-main,
+.space-flat svg,
+.axis-figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--sky-night);
+  color: var(--sky-moon);
+}
+.space-main {
+  touch-action: none;
+}
+.space-flat svg {
+  max-width: 20rem;
+}
+.space-lab svg .edge {
+  stroke: var(--sky-blue);
+  stroke-width: 2;
+}
+.space-lab svg .slice {
+  fill: var(--sky-blue);
+  fill-opacity: 0.2;
+  stroke: var(--sky-moon);
+  stroke-width: 2;
+}
+.space-lab svg .inside {
+  stroke: var(--sky-moon);
+  fill: none;
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+}
+.space-lab svg .added {
+  stroke: var(--sky-moon);
+  stroke-width: 4;
+}
+.space-lab svg text {
+  font: bold 15px system-ui;
+  fill: var(--sky-moon);
+  stroke: var(--sky-night);
+  paint-order: stroke;
+  stroke-width: 3px;
+}
+.space-lab .button {
+  margin: var(--sky-xs);
+  min-height: var(--sky-tap);
+}

@@ -63,8 +63,8 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
   let hintOpen = false;
   let answer: number | null = null;
   let selectedChoice: number | null = null;
-  const solvedCounts = new Set<string>();
-  const solvedViews = new Set<string>();
+  let countSolved = false;
+  let viewSolved = false;
   const awarded = new Set<string>();
   const abort = new AbortController();
   let stage: ReturnType<typeof createThreeStage> | null = null;
@@ -235,7 +235,7 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
   };
   const maybeAward = () => {
     const building = current();
-    if (solvedCounts.has(building.id) && solvedViews.has(building.id) && !awarded.has(building.id)) {
+    if (countSolved && viewSolved) {
       awarded.add(building.id);
       context.onComplete(`blocks-${building.id}`, `${building.name}のたんけん`);
       updatePicker();
@@ -245,6 +245,8 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
   };
   const changeBuilding = (index: number) => {
     buildingIndex = index;
+    countSolved = false;
+    viewSolved = false;
     context.onTaskOpen?.('blocks-' + current().id);
     answer = selectedChoice = null;
     hintOpen = false;
@@ -286,7 +288,7 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
       if (mode === 'count') {
         if (answer === null) { feedback('何個かな？ 数をひとつ選んでね。'); return; }
         if (answer !== countBlocks(current().blocks)) { feedback('もう一度たんけんしよう。１だんずつ見るヒントも使えるよ。'); return; }
-        solvedCounts.add(current().id);
+        countSolved = true;
         const complete = maybeAward();
         feedback(complete ? 'たんけん成功！ 建物の星をもらったよ。別の建物にも挑戦しよう。' : '正解！ 見えない積み木も数えられたね。「② 見え方を予想」にも挑戦しよう。', true);
         showLayer(null);
@@ -294,7 +296,7 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
         if (selectedChoice === null) { feedback('どの形かな？ ア・イ・ウから選んでね。'); return; }
         const correct = silhouetteChoices(projectBlocks(current().blocks, questionView), buildingIndex + VIEWS.indexOf(questionView)).correctIndex;
         if (selectedChoice !== correct) { feedback('向きを変えて、積み木の重なりを見てみよう。もう一度選べるよ。'); return; }
-        solvedViews.add(current().id);
+        viewSolved = true;
         const complete = maybeAward();
         feedback(complete ? 'たんけん成功！ 建物の星をもらったよ。別の向きでも予想してみよう。' : '正解！ 向きを変えると、重なって見える積み木が変わるね。', true);
         showLayer(null); setView(questionView);

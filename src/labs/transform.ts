@@ -22,7 +22,7 @@ function gridLines(columns: number, rows: number, origin: Point, unit: number): 
 
 export function mountTransform(container: HTMLElement, context: GameContext): () => void {
   const events = new AbortController();
-  const earned = new Set<string>();
+
   let mode: TransformMode = 'symmetry';
   let challengeIndex = 0;
   let selectedCells = new Set<string>();
@@ -274,10 +274,7 @@ export function mountTransform(container: HTMLElement, context: GameContext): ()
       discovery.textContent = explanation;
       discovery.hidden = false;
       const id = `transform-${mode}-${currentChallenge().id}`;
-      if (!earned.has(id)) {
-        earned.add(id);
-        context.onComplete(id, currentChallenge().label);
-      }
+      context.onComplete(id, currentChallenge().label);
     } else {
       say(mode === 'symmetry' ? 'もう少し！ 線からの距離と、マスの高さを見くらべよう。色のない場所も見てね。'
         : mode === 'scale' ? 'もう少し！ 緑の辺と、点線の辺が合う倍率を探してみよう。'

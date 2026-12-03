@@ -1,3 +1,5 @@
+import { researchLinks, researchUnit } from './research';
+import { stampLevel } from '../progress/evidence';
 import { LEARNING_LABS, labCompletedCount } from '../curriculum';
 import { SILHOUETTES, WORDS } from '../hirosa/catalog';
 import { pictureThumbnail } from '../hirosa/thumbnail';
@@ -19,7 +21,7 @@ import { suggestedPractice } from './mistakes';
 import { readingSegments } from '../shared/furigana';
 import { SUBSKILL_LABELS, SUBSKILL_TASKS, type Subskill } from './subskills';
 import { resumeActivity, resumeSeed } from './resume';
-import { elementaryHref } from '../elementary/catalog';
+import { stepHref } from '../daily/planner';
 import { movieCards, movieLibrary, moviesForUnit } from './movies';
 import { MOVIES } from '../movies/catalog';
 import { readProgress } from '../storage';
@@ -157,20 +159,21 @@ function home() {
       )
       .join('');
   return (
-    '<section class="portal-today"><div class="today-copy"><h1>今日の学習</h1><p>' +
-    '５〜10分</p><h2>動画と問題で学ぶ</h2><a class="button button-primary" href="#daily">今日のメニューへ　→</a>' +
+    '<section class="sky-cover"><div><h1>星図の観測台</h1><p>かたちを まわして、てんせんの おてほんに かさねよう。</p><a class="sky-primary" href="#observatory">もんだいを ひらく</a></div><svg viewBox="0 0 300 165" aria-hidden="true" fill="none" stroke="currentColor"><path d="M144 105 95 25 170 48Z" fill="currentColor" fill-opacity=".08" stroke-width="3"/><circle cx="95" cy="25" r="5" fill="currentColor"/><path d="M144 105 224 56 201 131Z" stroke-width="3" stroke-dasharray="6 6"/><circle cx="224" cy="56" r="6" stroke-width="2"/><path d="M132 105h24m-12-12v24" stroke-width="2"/></svg></section>' +
     (last
-      ? '<p class="resume-link"><a href="' +
-        (last.lab === 'elementary'
-          ? elementaryHref(last.id, resumeSeed(last.id) ?? 0)
+      ? '<a class="portal-item" href="' +
+        (['elementary', 'auxiliary', 'junior'].includes(last.lab)
+          ? stepHref(
+              { id: last.id, seed: resumeSeed(last.id) ?? '0', role: 'retry', status: 'ready' },
+              false
+            )
           : taskHref(last.id)) +
         '">つづきから　' +
         esc(last.title) +
-        '</a></p>'
+        '　→</a>'
       : '') +
-    '</div><div class="today-figure">' +
-    diagram(next.unit) +
-    '</div></section>' +
+    '<a class="portal-item" href="#daily"><span>今日の学習</span><span>5〜10分　→</span></a>' +
+    researchLinks +
     '<div class="home-features"><a class="film-link" href="#lessons"><div><small>動く図形図鑑</small><h3>図形の動画</h3><p>予想して、動きを見てみよう。</p></div><img width="144" height="81" loading="lazy" alt="" src="' +
     import.meta.env.BASE_URL +
     'movie-thumbs/cube-net.png"></a>' +
@@ -186,9 +189,9 @@ function home() {
       ? review
           .map(({ taskId, seed }) => {
             const t = TASK_BY_ID.get(taskId)!;
-            return t.lab === 'elementary'
+            return ['elementary', 'auxiliary', 'junior'].includes(t.lab)
               ? '<a class="portal-item" href="' +
-                  elementaryHref(taskId, seed) +
+                  stepHref({ id: taskId, seed, role: 'retry', status: 'ready' }, false) +
                   '"><span>' +
                   esc(t.title) +
                   '</span><span>↗</span></a>'
@@ -239,6 +242,7 @@ function animalIndex() {
 }
 function unit(id: string) {
   if (id === 'hirosa') return animalIndex();
+  if (/^(j[1-3]|aux-(?:[1-9]|10))$/.test(id)) return researchUnit(id, TASKS);
   const theme = LESSON_THEMES.find((u) => u.id === id);
   const school = TASKS.filter((t) => t.lab === 'elementary' && t.unit === id);
   const films = moviesForUnit(id);
@@ -285,6 +289,14 @@ function unit(id: string) {
 function records() {
   const s = portalProgress.summary(ids);
   const stars = readProgress().completed;
+  const history = portalProgress.history();
+  const finished = [
+    ...new Set(
+      history
+        .filter((e) => e.correct || e.practiceFinished || e.source === 'completion')
+        .map((e) => e.taskId)
+    ),
+  ];
   return (
     '<h1>学習記録</h1><a class="button" href="#dashboard">くわしい記録とバックアップ</a><p>このブラウザでたしかめた問題</p><div class="portal-metrics">' +
     [
@@ -296,6 +308,20 @@ function records() {
       .map(([k, v]) => '<div><strong>' + v + '</strong><span>' + k + '</span></div>')
       .join('') +
     '</div>' +
+    '<details class="portal-list"><summary>れんしゅうスタンプ</summary>' +
+    (finished
+      .map(
+        (id) =>
+          '<a class="portal-item" href="' +
+          (id === 'obs-quarter' ? '#observatory' : taskHref(id)) +
+          '">' +
+          esc(id === 'obs-quarter' ? '星図の観測台' : (TASK_BY_ID.get(id)?.title ?? id)) +
+          '　' +
+          stampLevel(history, id) +
+          '／3かい</a>'
+      )
+      .join('') || '<p>問題ができると、ここにスタンプがつくよ。</p>') +
+    '</details>' +
     '<h2>図形の力ごとの記録</h2>' +
     Object.entries(SKILLS)
       .map(([skill, label]) => {
@@ -359,6 +385,8 @@ function lessons(filter: string) {
 function labs() {
   return (
     '<h1>自由実験室</h1><a class="portal-item" href="#net-atlas">箱になる11の展開図をしらべる　→</a>' +
+    researchLinks +
+    '<a class="portal-item" href="#observatory">星図の観測台　→</a>' +
     studio() +
     '<nav class="lab-nav">' +
     LEARNING_LABS.map(

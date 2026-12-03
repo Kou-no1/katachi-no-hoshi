@@ -1,3 +1,4 @@
+import { reasoningReport } from '../portal/geometry-records';
 import { portalProgress, SKILL_STATE_LABELS } from '../progress';
 import { SKILLS, TASK_BY_ID, TASKS } from '../portal/catalog';
 import { SUBSKILL_TASKS, SUBSKILL_LABELS } from '../portal/subskills';
@@ -184,7 +185,7 @@ export function mountDashboard(host: HTMLElement): () => void {
       )
       .join('') +
     '</tbody></table>' +
-    '<h2>もういちど ためしたい 問題</h2>' +
+    reasoningReport(rows) + '<h2>もういちど ためしたい 問題</h2>' +
     (report.misses
       .filter((e) => TASK_BY_ID.has(e.taskId))
       .map(

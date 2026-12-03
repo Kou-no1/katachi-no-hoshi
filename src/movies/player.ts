@@ -1,5 +1,5 @@
 import { MOVIE_BY_ID, type Movie } from './catalog';
-import { CHAPTERS, SCRIPTS, chapterAt, motionAt } from './timeline';
+import { chaptersFor, SCRIPTS, chapterAt, motionAt } from './timeline';
 import { movieDiagram } from './frames';
 import './player.css';
 
@@ -10,7 +10,7 @@ interface MovieContext {
 const stamp = (time: number) =>
   Math.floor(time / 60) + ':' + String(Math.floor(time % 60)).padStart(2, '0');
 const lessonURL = (movie: Movie) =>
-  '#task/' + movie.taskId + (movie.taskId.startsWith('lesson-') ? '?view=check' : '');
+  '#task/' + movie.taskId + '?view=check';
 const fallbackBase =
   'https://raw.githubusercontent.com/Kou-no1/katachi-no-hoshi/feature/geometry-portal-foundation/media/movies/';
 async function mediaBase(signal: AbortSignal) {
@@ -58,13 +58,17 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
   const abort = new AbortController(),
     signal = abort.signal;
   const script = SCRIPTS[movie.id];
+  const chapters = chaptersFor(movie.duration);
+  const predictionTime = chapters[2].time, moveStart = chapters[3].time, moveEnd = chapters[4].time;
+  const at = (time: number) => chapterAt(time, chapters);
+  const motionFraction = (time: number) => motionAt(time, chapters);
   const canSpeak = 'speechSynthesis' in window;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const taught = new Set<number>();
   const get = <T extends HTMLElement>(selector: string) => container.querySelector<T>(selector)!;
   const watch = (name: string, text: string) =>
     '<button type="button" class="button" data-film="' + name + '">' + text + '</button>';
-  const chapterOptions = CHAPTERS.map(
+  const chapterOptions = chapters.map(
     (c, i) => '<option value="' + i + '">' + stamp(c.time) + '　' + c.name + '</option>'
   ).join('');
   const related = movie.prerequisites
@@ -73,13 +77,15 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
   container.innerHTML =
     '<article class="film panel"><header><p class="task-kicker">' +
     movie.grade +
-    ' · 48 びょう</p><h1>' +
+    ' · ' + movie.duration + ' びょう</p><h1>' +
     movie.title +
     '</h1><p>' +
     movie.goal +
     '</p></header>' +
-    '<div class="film-play"><div class="film-stage"><div class="film-diagram"></div><p class="film-caption"></p></div><aside class="film-controls" aria-label="どうがの そうさ">' +
+    '<div class="film-play"><div class="film-stage"><div class="film-diagram"></div></div><aside class="film-controls" aria-label="どうがの そうさ">' +
     watch('play', 'さいせい') +
+    watch('zoom', 'ずを おおきく') +
+    '<details class="film-settings"' + (matchMedia('(min-width: 601px)').matches ? ' open' : '') + '><summary>せってい</summary><div>' +
     watch('reset', 'はじめへ') +
     watch('back', 'まえの ばめん') +
     watch('next', 'つぎの ばめん') +
@@ -90,11 +96,10 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
     '</select></label>' +
     watch('captions', 'じまく：オン') +
     watch('voice', 'こえ：オフ') +
-    watch('zoom', 'ずを おおきく') +
     watch('screen', 'ぜんがめん') +
-    '</aside></div><div class="film-time"><label>さいせい いち<input type="range" data-seek min="0" max="' +
+    '</div></details></aside><p class="film-caption"></p></div><div class="film-time"><label>さいせい いち<input type="range" data-seek min="0" max="' +
     movie.duration +
-    '" step="0.1" value="0"></label><output data-clock>0:00 / 0:48</output></div>' +
+    '" step="0.1" value="0"></label><output data-clock></output></div>' +
     '<div class="film-links"><label>ばめん <select data-chapter>' +
     chapterOptions +
     '</select></label>' +
@@ -117,9 +122,9 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
           '<li><button data-jump="' +
           i +
           '">' +
-          stamp(CHAPTERS[i].time) +
+          stamp(chapters[i].time) +
           '　' +
-          CHAPTERS[i].name +
+          chapters[i].name +
           '</button> ' +
           c +
           '</li>'
@@ -127,7 +132,9 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
       .join('') +
     '</ol></details>' +
     (movie.mp4
-      ? '<details data-file-panel><summary>MP4で みる</summary><p>じまくつき・おとなし。ひらくと どうがを よみこむよ。</p><div data-files></div></details>'
+      ? '<details data-file-panel><summary>MP4で みる</summary><p>' +
+        (movie.narrated ? 'にほんごの こえと じまくが ついているよ。<small lang="en">Voice: HTS Voice Mei · MMDAgent Project Team · © 2009–2013 Nagoya Institute of Technology. <a href="https://creativecommons.org/licenses/by/3.0/" rel="license">CC BY 3.0</a></small>' : 'じまくつき・おとなし。') +
+        '</p><div data-files></div></details>'
       : '') +
     '<dialog class="film-zoom"><div></div>' +
     watch('close', 'とじる') +
@@ -188,12 +195,12 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
     notes.textContent = 'さいごまで みたね。べつの ずで ためそう。';
   }
   function render() {
-    const index = chapterAt(time);
+    const index = at(time);
     let drawingTime = time;
-    if (free) drawingTime = 18 + Number(motion.value) / 10;
-    else if (reduced.matches && time >= 18 && time < 28)
-      drawingTime = 18 + Math.floor(motionAt(time) * 4) * 2.5;
-    const key = [chapterAt(drawingTime), Math.round(motionAt(drawingTime) * 300)].join('-');
+    if (free) drawingTime = moveStart + (moveEnd - moveStart) * Number(motion.value) / 100;
+    else if (reduced.matches && time >= moveStart && time < moveEnd)
+      drawingTime = moveStart + Math.floor(motionFraction(time) * 4) * (moveEnd - moveStart) / 4;
+    const key = [at(drawingTime), Math.round(motionFraction(drawingTime) * 300)].join('-');
     if (key !== lastDraw) {
       diagram.innerHTML = movieDiagram(movie!.id, drawingTime);
       lastDraw = key;
@@ -225,7 +232,7 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
     leaveFree();
     native?.pause();
     time = Math.min(movie!.duration, Math.max(0, seconds));
-    predicted = time >= 12;
+    predicted = time >= predictionTime;
     notes.textContent = '';
     render();
   }
@@ -234,8 +241,8 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
     const prev = time;
     time = Math.min(movie!.duration, time + ((now - lastTime) * speed) / 1000);
     lastTime = now;
-    if (!predicted && prev < 12 && time >= 12) {
-      time = 12;
+    if (!predicted && prev < predictionTime && time >= predictionTime) {
+      time = predictionTime;
       predicted = true;
       render();
       pause();
@@ -266,7 +273,7 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
     lastTime = performance.now();
     button('play').textContent = 'いちじ ていし';
     button('play').setAttribute('aria-pressed', 'true');
-    say(chapterAt(time));
+    say(at(time));
     request = requestAnimationFrame(tick);
   }
   container.addEventListener(
@@ -276,7 +283,7 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
       const target = e.target.closest<HTMLButtonElement>('button');
       if (!target) return;
       if (target.dataset.jump !== undefined) {
-        go(CHAPTERS[Number(target.dataset.jump)].time);
+        go(chapters[Number(target.dataset.jump)].time);
         return;
       }
       switch (target.dataset.film) {
@@ -287,10 +294,10 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
           go(0);
           break;
         case 'back':
-          go(CHAPTERS[Math.max(0, chapterAt(time) - 1)].time);
+          go(chapters[Math.max(0, at(time) - 1)].time);
           break;
         case 'next':
-          go(CHAPTERS[chapterAt(time) + 1]?.time ?? movie.duration);
+          go(chapters[at(time) + 1]?.time ?? movie.duration);
           break;
         case 'captions':
           subtitles = !subtitles;
@@ -303,7 +310,7 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
           voice = !voice;
           target.setAttribute('aria-pressed', String(voice));
           target.textContent = 'こえ：' + (voice ? 'オン' : 'オフ');
-          if (voice) say(chapterAt(time));
+          if (voice) say(at(time));
           break;
         case 'free':
           pause();
@@ -313,7 +320,7 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
             render();
           } else {
             free = true;
-            motion.value = String(motionAt(time) * 100);
+            motion.value = String(motionFraction(time) * 100);
             get('[data-free]').hidden = false;
             target.textContent = 'どうがに もどる';
             target.setAttribute('aria-pressed', 'true');
@@ -340,9 +347,9 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
             sheet.className = 'film-sheet';
             const moments = [
               { time: 0, caption: script[0] },
-              { time: 18, caption: script[2] },
-              { time: 24, caption: script[3] },
-              { time: 28, caption: script[4] },
+              { time: chapters[2].time, caption: script[2] },
+              { time: (moveStart + moveEnd) / 2, caption: script[3] },
+              { time: moveEnd, caption: script[4] },
             ];
             sheet.innerHTML =
               '<h1>' +
@@ -402,7 +409,7 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
   container.addEventListener(
     'change',
     (e) => {
-      if (e.target === chapter) go(CHAPTERS[Number(chapter.value)].time);
+      if (e.target === chapter) go(chapters[Number(chapter.value)].time);
       const sender = e.target as HTMLSelectElement;
       if (sender.matches('[data-speed]')) speed = Number(sender.value);
     },

@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#152439" />
+    <title>星図の観測台 | カタチのほし</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --sky: #152439;
+        --panel: #1c3048;
+        --ink: #f6f3e9;
+        --muted: #b9cddd;
+        --accent: #ffd080;
+        --rule: #52677d;
+        --zero: 0;
+        --hair: 1px;
+        --line: 2px;
+        --focus: 3px;
+        --s1: 4px;
+        --s2: 8px;
+        --s3: 12px;
+        --s4: 16px;
+        --s5: 24px;
+        --s6: 32px;
+        --s7: 48px;
+        --s8: 64px;
+        --hint-space: 1.75em;
+        --play-title: clamp(1.6rem, 3.5vw, 2.3rem);
+        --r: 3px;
+        --round: 50%;
+        --ruby: 0.66em;
+        --note: 1rem;
+        --control: 1.125rem;
+        --body: 1.25rem;
+        --question: clamp(1.5rem, 4.5vw, 2.25rem);
+        --display: clamp(2rem, 5.6vw, 4rem);
+        --leading: 1.75;
+        --headline: 1.55;
+        --tracking: 0.035em;
+        --tap: 48px;
+        --measure: 38em;
+        --shell: 64rem;
+        --rail: clamp(5.5rem, 21vw, 11rem);
+        --symbol: 3.5rem;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: var(--zero);
+        background: var(--sky);
+        color: var(--ink);
+        font:
+          500 var(--body)/var(--leading) system-ui,
+          'Yu Gothic',
+          Meiryo,
+          sans-serif;
+      }
+      main,
+      header {
+        width: min(100%, var(--shell));
+        margin-inline: auto;
+        padding: var(--s5);
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        border-bottom: var(--hair) solid var(--rule);
+        font-size: var(--control);
+        font-weight: 700;
+      }
+      header svg {
+        width: var(--s6);
+        height: var(--s6);
+      }
+      h1,
+      h2,
+      p,
+      figure {
+        margin: var(--zero);
+      }
+      h1 {
+        font-size: var(--display);
+        line-height: var(--headline);
+        letter-spacing: var(--tracking);
+      }
+      h2 {
+        font-size: var(--question);
+        line-height: var(--headline);
+      }
+      p {
+        max-width: min(40em, var(--measure));
+      }
+      rt {
+        font-size: var(--ruby);
+        letter-spacing: normal;
+      }
+      button,
+      a {
+        font:
+          600 var(--control)/1.45 system-ui,
+          sans-serif;
+        color: var(--ink);
+        text-underline-offset: var(--s1);
+        touch-action: manipulation;
+      }
+      button,
+      .link {
+        min-height: var(--tap);
+        min-width: var(--tap);
+        border: var(--hair) solid var(--muted);
+        background: var(--sky);
+        padding: var(--s2) var(--s4);
+        border-radius: var(--r);
+        cursor: pointer;
+      }
+      .primary {
+        color: var(--sky);
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      :focus-visible {
+        outline: var(--focus) solid var(--ink);
+        outline-offset: var(--s1);
+      }
+      .subtle,
+      .legend,
+      .kicker {
+        color: var(--muted);
+        font-size: var(--note);
+      }
+      .kicker {
+        margin-bottom: var(--s2);
+        font-weight: 650;
+      }
+      .intro {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+        gap: var(--s5);
+        align-items: center;
+        border-bottom: var(--hair) solid var(--rule);
+        padding-block: var(--s6);
+      }
+      .intro p {
+        margin-block: var(--s4) var(--s5);
+      }
+      .intro svg {
+        width: 100%;
+        max-height: 18rem;
+      }
+      .rec {
+        display: flex;
+        align-items: center;
+        gap: var(--s4);
+        padding-block: var(--s5);
+      }
+      .stamp {
+        width: var(--symbol);
+        height: var(--symbol);
+        flex: none;
+      }
+      .titlebar {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--s3);
+        align-items: start;
+      }
+      .titlebar button {
+        padding-inline: var(--s3);
+      }
+      .stage {
+        margin-top: var(--s4);
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--rail);
+        gap: var(--s3);
+        align-items: center;
+      }
+      .window {
+        background: var(--panel);
+        border-block: var(--hair) solid var(--rule);
+        min-width: 0;
+      }
+      .window svg {
+        display: block;
+        width: 100%;
+        max-height: 25rem;
+      }
+      .controls {
+        display: grid;
+        gap: var(--s2);
+      }
+      .controls button {
+        padding-inline: var(--s1);
+      }
+      .counter {
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
+        font-size: var(--note);
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s2) var(--s5);
+        margin-top: var(--s3);
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .sample {
+        display: inline-block;
+        width: var(--s6);
+        border-top: var(--line) solid var(--ink);
+      }
+      .sample.dash {
+        border-top-style: dashed;
+        border-color: var(--muted);
+      }
+      .status {
+        margin-top: var(--s3);
+        min-height: var(--hint-space);
+      }
+      .session h1 {
+        font-size: var(--play-title);
+      }
+      .controls button:disabled {
+        border-style: dashed;
+        color: var(--muted);
+        cursor: default;
+      }
+      .actions {
+        display: flex;
+        gap: var(--s3);
+        flex-wrap: wrap;
+        margin-top: var(--s5);
+      }
+      .result {
+        border-block: var(--hair) solid var(--rule);
+        padding-block: var(--s5);
+        margin-top: var(--s4);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .embedded header {
+        display: none;
+      }
+      @media (max-width: 38em) {
+        main,
+        header {
+          padding: var(--s4);
+        }
+        .intro {
+          grid-template-columns: 1fr;
+          padding-block: var(--s3);
+          gap: var(--s2);
+        }
+        .intro svg {
+          max-height: 10rem;
+        }
+        .intro p {
+          margin-block: var(--s2) var(--s4);
+        }
+        .stage {
+          gap: var(--s2);
+        }
+        .controls button {
+          font-size: var(--note);
+        }
+        .titlebar {
+          display: block;
+        }
+        .legend {
+          gap: var(--s2) var(--s3);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M4 31 14 8 35 26Z" />
+        <circle cx="14" cy="8" r="3" fill="currentColor" /></svg
+      >カタチのほし
+    </header>
+    <main id="view"></main>
+    <script>
+      'use strict';
+      const SkyGeometry = (() => {
+        // Coordinates are relative to the fixed pin. Each shape has a single
+        // vertex at the pin, and no rotational symmetry about it.
+        const figures = [
+          {
+            name: 'ながい さんかく',
+            targetTurns: 1,
+            mark: 1,
+            points: [
+              [0, 0],
+              [-52, -145],
+              [76, -91],
+            ],
+          },
+          {
+            name: 'かぎの かたち',
+            targetTurns: 2,
+            mark: 3,
+            points: [
+              [0, 0],
+              [-89, -47],
+              [-34, -151],
+              [9, -128],
+              [-23, -67],
+              [24, -42],
+            ],
+          },
+          {
+            name: 'ななめの しかく',
+            targetTurns: 3,
+            mark: 2,
+            points: [
+              [0, 0],
+              [-109, -65],
+              [-62, -145],
+              [38, -86],
+            ],
+          },
+          {
+            name: 'やじるし',
+            targetTurns: 1,
+            mark: 3,
+            points: [
+              [0, 0],
+              [-66, -67],
+              [-94, -39],
+              [-101, -140],
+              [0, -133],
+              [-29, -105],
+              [35, -39],
+            ],
+          },
+          {
+            name: 'かいだん',
+            targetTurns: 3,
+            mark: 4,
+            points: [
+              [0, 0],
+              [-96, 0],
+              [-96, -49],
+              [-53, -49],
+              [-53, -99],
+              [-10, -99],
+              [-10, -147],
+              [30, -147],
+              [30, -31],
+              [0, -31],
+            ],
+          },
+          {
+            name: 'ふねの かたち',
+            targetTurns: 2,
+            mark: 2,
+            points: [
+              [0, 0],
+              [-101, -87],
+              [-54, -144],
+              [88, -94],
+              [49, -28],
+            ],
+          },
+        ];
+        const quarter = (turns) => ((Math.trunc(turns) % 4) + 4) % 4;
+        const figureAt = (index) =>
+          figures[((index % figures.length) + figures.length) % figures.length];
+        const scenes = new WeakMap();
+        const ns = 'http://www.w3.org/2000/svg';
+
+        function element(tag, attributes) {
+          const node = document.createElementNS(ns, tag);
+          for (const [name, value] of Object.entries(attributes)) {
+            node.setAttribute(name, String(value));
+          }
+          return node;
+        }
+
+        function direction(point, turns) {
+          const names = [
+            'みぎ',
+            'みぎした',
+            'した',
+            'ひだりした',
+            'ひだり',
+            'ひだりうえ',
+            'うえ',
+            'みぎうえ',
+          ];
+          const octant = Math.round(Math.atan2(point[1], point[0]) / (Math.PI / 4));
+          return names[(octant + 2 * quarter(turns) + 8) % 8];
+        }
+
+        function build(svg, figure) {
+          const points = figure.points.map((point) => point.join(',')).join(' ');
+          const [x, y] = figure.points[figure.mark];
+          const wheel = element('g', {
+            transform: 'translate(240 175)',
+            'stroke-linejoin': 'round',
+            'stroke-linecap': 'round',
+          });
+          const goal = element('g', { transform: 'rotate(' + figure.targetTurns * 90 + ')' });
+          const target = element('polygon', {
+            points,
+            fill: 'none',
+            stroke: 'var(--muted)',
+            'stroke-width': 4,
+            'stroke-dasharray': '8 8',
+          });
+          goal.append(
+            target,
+            element('circle', {
+              cx: x,
+              cy: y,
+              r: 8,
+              stroke: 'var(--muted)',
+              'stroke-width': 3,
+              fill: 'var(--sky)',
+            }),
+          );
+
+          const moving = element('g', {});
+          moving.append(
+            element('polygon', {
+              points,
+              fill: 'var(--ink)',
+              'fill-opacity': 0.095,
+              stroke: 'var(--ink)',
+              'stroke-width': 4.5,
+            }),
+            element('circle', { cx: x, cy: y, r: 6.5, fill: 'var(--ink)' }),
+          );
+          // The cross and ring mark the actual mathematical centre of rotation.
+          const pin = element('g', { stroke: 'var(--ink)', fill: 'var(--sky)' });
+          pin.append(
+            element('circle', { cx: 0, cy: 0, r: 10, 'stroke-width': 2.5 }),
+            element('path', {
+              d: 'M -16 0 H -6 M 6 0 H 16 M 0 -16 V -6 M 0 6 V 16',
+              'stroke-width': 2.5,
+            }),
+            element('circle', { cx: 0, cy: 0, r: 2.75, fill: 'var(--ink)', stroke: 'none' }),
+          );
+          wheel.append(goal, moving, pin);
+          svg.setAttribute('viewBox', '62 -3 356 356');
+          svg.setAttribute('role', 'img');
+          svg.replaceChildren(wheel);
+          const scene = { figure, moving, target, turns: null, motion: null };
+          scenes.set(svg, scene);
+          return scene;
+        }
+
+        function draw(svg, index, turns, { preview = false, reduced = false } = {}) {
+          const figure = figureAt(index);
+          let scene = scenes.get(svg);
+          if (!scene || scene.figure !== figure || !svg.contains(scene.moving))
+            scene = build(svg, figure);
+          const orientation = quarter(turns);
+          const delta = scene.turns === null ? 0 : quarter(orientation - scene.turns);
+          if (scene.motion) scene.motion.cancel();
+          scene.moving.setAttribute('transform', 'rotate(' + orientation * 90 + ')');
+          const reduceMotion = reduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (!preview && !reduceMotion && (delta === 1 || delta === 3) && scene.moving.animate) {
+            const end = orientation * 90;
+            const start = end - (delta === 1 ? 90 : -90);
+            scene.motion = scene.moving.animate(
+              [{ transform: 'rotate(' + start + 'deg)' }, { transform: 'rotate(' + end + 'deg)' }],
+              { duration: 170, easing: 'ease-out' },
+            );
+          }
+          scene.turns = orientation;
+          scene.target.setAttribute('stroke-width', orientation === figure.targetTurns ? '9' : '4');
+          const mark = figure.points[figure.mark];
+          svg.setAttribute(
+            'aria-label',
+            figure.name +
+              '。まんなかの てんを じくに まわす。' +
+              'しろい まるは ' +
+              direction(mark, orientation) +
+              '。おてほんの わっかは ' +
+              direction(mark, figure.targetTurns) +
+              '。',
+          );
+        }
+
+        return {
+          count: figures.length,
+          metadata(index) {
+            const { name, targetTurns } = figureAt(index);
+            return { name, targetTurns };
+          },
+          check(index, turns) {
+            return quarter(turns) === figureAt(index).targetTurns;
+          },
+          draw,
+        };
+      })();
+      const view = document.getElementById('view');
+      const embedded = window.parent !== window;
+      if (embedded) document.body.classList.add('embedded');
+      const namespace = 'katachi-observatory:v1:',
+        activeKey = namespace + 'session';
+      const stateLabels = ['まだ おしていない', 'てんを うった', 'てんを つないだ', 'さんかくが できた'];
+      let memoryCount = 0,
+        portalCount = 0,
+        current = null,
+        page = 'home';
+      const tell = (type, extra = {}) => {
+        if (embedded) parent.postMessage({ source: 'observatory', type, ...extra }, location.origin);
+      };
+      function stamp(count) {
+        const n = Math.min(3, count);
+        const circles = [
+          [11, 39],
+          [30, 8],
+          [50, 39],
+        ].map(
+          ([x, y], i) =>
+            '<circle cx="' +
+            x +
+            '" cy="' +
+            y +
+            '" r="4" fill="' +
+            (n > i ? 'currentColor' : 'none') +
+            '" stroke="currentColor" stroke-width="2"/>',
+        );
+        return (
+          '<svg class="stamp" viewBox="0 0 62 49" aria-hidden="true">' +
+          (n > 1
+            ? '<path d="M11 39 30 8' +
+              (n > 2 ? ' 50 39Z' : '') +
+              '" fill="none" stroke="currentColor" stroke-width="2"/>'
+            : '') +
+          circles.join('') +
+          '</svg>'
+        );
+      }
+      function count() {
+        if (embedded) return portalCount;
+        try {
+          return Math.max(
+            memoryCount,
+            Math.min(
+              3,
+              Object.keys(localStorage).filter((k) => k.startsWith(namespace + 'done:')).length,
+            ),
+          );
+        } catch {
+          return memoryCount;
+        }
+      }
+      function store() {
+        try {
+          sessionStorage.setItem(
+            activeKey + (embedded ? 'portal' : ''),
+            JSON.stringify({ page, current, memoryCount }),
+          );
+        } catch {
+          /* keep current turn in memory */
+        }
+      }
+      try {
+        const s = JSON.parse(sessionStorage.getItem(activeKey + (embedded ? 'portal' : '')) || 'null');
+        if (
+          s?.current &&
+          /^[\w-]{1,80}$/.test(s.current.id) &&
+          Number.isInteger(s.current.index) &&
+          s.current.index >= 0 &&
+          s.current.index < SkyGeometry.count &&
+          Number.isSafeInteger(s.current.turns) &&
+          s.current.turns >= 0 &&
+          typeof s.current.done === 'boolean' &&
+          typeof s.current.help === 'boolean' &&
+          ['home', 'play', 'result'].includes(s.page)
+        ) {
+          current = s.current;
+          page = s.page;
+          if (!embedded && Number.isInteger(s.memoryCount) && s.memoryCount >= 0 && s.memoryCount <= 3)
+            memoryCount = s.memoryCount;
+        }
+      } catch {
+        /* begin at home */
+      }
+      function focusTitle() {
+        view.querySelector('h1').focus({ preventScroll: true });
+      }
+      function showStamp() {
+        return (
+          '<div class="rec">' +
+          stamp(count()) +
+          '<div><strong>れんしゅう ' +
+          count() +
+          '／3かい</strong><p class="subtle">' +
+          stateLabels[count()] +
+          '</p></div></div>'
+        );
+      }
+      function start() {
+        const index = current ? (current.index + 1) % SkyGeometry.count : 0;
+        current = {
+          id:
+            globalThis.crypto?.randomUUID?.() ||
+            Date.now().toString(36) + '-' + Math.random().toString(36).slice(2),
+          index,
+          turns: 0,
+          help: false,
+          done: false,
+        };
+        page = 'play';
+        store();
+        tell('open', { attempt: current.id, index });
+        render();
+        focusTitle();
+      }
+      function draw(preview = false) {
+        SkyGeometry.draw(
+          view.querySelector('[data-sky]'),
+          preview ? 0 : current.index,
+          preview ? 0 : current.turns,
+          { preview },
+        );
+      }
+      function render() {
+        view.classList.toggle('session', page === 'play');
+        if (page === 'home') {
+          view.innerHTML =
+            '<div class="intro"><div><h1 tabindex="-1"><ruby>星図<rt>せいず</rt></ruby>の<ruby>観測台<rt>かんそくだい</rt></ruby></h1><p>かたちを まわして、てんせんの おてほんに かさねよう。</p><button class="primary" data-go="begin">' +
+            (current && !current.done ? 'つづきから' : 'もんだいを ひらく') +
+            '</button></div><svg data-sky></svg></div>' +
+            showStamp();
+          draw(true);
+        } else if (page === 'play') {
+          view.innerHTML =
+            '<p class="kicker">' +
+            SkyGeometry.metadata(current.index).name +
+            '</p><h1 tabindex="-1">おてほんに かさねよう</h1><p>まんなかの てんを じくに、みぎへ まわそう。</p><div class="stage"><div class="window"><svg data-sky></svg></div><div class="controls"><span class="counter">みぎに <b data-count></b> かい</span><button data-go="turn">まわす</button><button data-go="undo">もどす</button><button class="primary" data-go="check">たしかめる</button></div></div><div class="legend"><span><i class="sample"></i>うごかす かたち</span><span><i class="sample dash"></i>おてほん</span></div><p role="status" class="status" data-note></p><div class="actions"><button data-go="hint">ヒント</button><button data-go="home">もくじへ</button></div>';
+          update();
+          if (current.help)
+            view.querySelector('[data-note]').textContent = 'しろい まるを、わっかに あわせよう。';
+        } else {
+          view.innerHTML =
+            '<h1 tabindex="-1">ぴったり かさなった！</h1><p>' +
+            SkyGeometry.metadata(current.index).name +
+            'を みぎに ' +
+            current.turns +
+            ' かい まわした むきだよ。</p><div class="result">' +
+            showStamp() +
+            '</div><div class="actions"><button class="primary" data-go="next">ちがう ずで もういちど</button><button data-go="home">もくじへ</button></div>';
+        }
+        tell('height', { height: document.documentElement.scrollHeight });
+      }
+      function update() {
+        draw();
+        view.querySelector('[data-count]').textContent = current.turns;
+        view.querySelector('[data-go=undo]').disabled = current.turns === 0;
+      }
+      view.addEventListener('click', (event) => {
+        const b = event.target.closest('button[data-go]');
+        if (!b) return;
+        const action = b.dataset.go;
+        if (action === 'begin' && current && !current.done) {
+          tell('open', { attempt: current.id, index: current.index });
+          page = 'play';
+          store();
+          render();
+          focusTitle();
+          return;
+        }
+        if (action === 'begin' || action === 'next') {
+          start();
+          return;
+        }
+        if (action === 'home') {
+          page = 'home';
+          store();
+          render();
+          focusTitle();
+          return;
+        }
+        if (page !== 'play') return;
+        const note = view.querySelector('[data-note]');
+        if (action === 'turn' || action === 'undo') {
+          current.turns = Math.max(0, current.turns + (action === 'turn' ? 1 : -1));
+          update();
+          note.textContent = '';
+        }
+        if (action === 'hint') {
+          current.help = true;
+          note.textContent = 'しろい まるを、わっかに あわせよう。';
+          tell('hint', { attempt: current.id, index: current.index });
+        }
+        if (action === 'check' && !current.done) {
+          const correct = SkyGeometry.check(current.index, current.turns);
+          tell('answer', {
+            attempt: current.id,
+            index: current.index,
+            correct,
+            help: current.help,
+            turns: current.turns,
+          });
+          if (!correct) {
+            note.textContent = 'まだ ずれているよ。しろい まると わっかを みくらべよう。';
+          } else {
+            const previous = count();
+            current.done = true;
+            if (embedded) portalCount = Math.min(3, previous + 1);
+            else {
+              let nextCount = previous;
+              try {
+                const key = namespace + 'done:' + current.id;
+                if (previous < 3 && localStorage.getItem(key) === null) {
+                  localStorage.setItem(key, '1');
+                  nextCount++;
+                }
+              } catch {
+                nextCount = Math.min(3, previous + 1);
+              }
+              memoryCount = nextCount;
+            }
+            page = 'result';
+            render();
+            focusTitle();
+          }
+        }
+        store();
+      });
+      window.addEventListener('message', (event) => {
+        if (
+          !embedded ||
+          event.origin !== location.origin ||
+          event.source !== parent ||
+          event.data?.source !== 'portal' ||
+          event.data.type !== 'count'
+        )
+          return;
+        const n = event.data.count;
+        if (Number.isInteger(n) && n >= 0 && n <= 3) {
+          portalCount = n;
+          const display = view.querySelector('.rec');
+          if (display) display.outerHTML = showStamp();
+        }
+      });
+      render();
+      if (embedded) {
+        tell('ready', { attempt: current?.id, index: current?.index, playing: page === 'play' });
+        new ResizeObserver(() => tell('height', { height: view.offsetHeight + 2 })).observe(view);
+      }
+    </script>
+  </body>
+</html>

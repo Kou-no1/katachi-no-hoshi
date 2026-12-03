@@ -1,3 +1,4 @@
+import { SECONDARY_SCRIPTS } from './secondary';
 import { FOUNDATION_SCRIPTS } from './foundations';
 import type { MovieId } from './catalog';
 
@@ -8,7 +9,7 @@ export const CHAPTERS = [
 ] as const;
 type Script = [string,string,string,string,string,string,string];
 export const SCRIPTS: Record<MovieId,Script> = {
- ...FOUNDATION_SCRIPTS,
+ ...FOUNDATION_SCRIPTS, ...SECONDARY_SCRIPTS,
  'right-hand':['むかいあう ひとの みぎては どちら？','やじるしは ひとの かおの むき。あなたの ほうを むいているよ。','ひとの みぎてが のびる もじを ゆびで さそう。','まわりの もじも いっしょに、ずを はんかいてん。','おなじ むきで みると、みぎては G に のびた。','ひとと もじを いっしょに まわしたので、ゆびさす もじは おなじ。','みぎ・ひだりは、だれから みた むきかを きめよう。'],
  'turn':['●を O の まわりに まわすと、どこに つく？','●は A。A から もじが とけいまわりに 45°ずつ ならぶ。','90°、180°、270°の とき、●は どの もじ？','O を うごかさず、とけいまわりに おいかけよう。','90°で C、180°で E、270°で G。','90°ずつ まわるたびに、もじを ふたつぶん すすむ。','まんなか・むき・まわす かどを そろえて かんがえよう。'],
  'flip':['まわすのと うらがえすのは おなじ？','みぎに でっぱった はた。●と △の ならびに ちゅうもく。','はたを うらがえした とき、みぎの でっぱりは どちら？','ひだりは まわす。みぎは たての じくで うらがえす。','はたの むきと、●から △への ならびを くらべよう。','まわすと めじるしの まわりかたを たもつ。うらがえすと ぎゃくに なる。','ひとつの めじるしだけでなく、ふたつの いちを たどろう。'],
@@ -30,7 +31,12 @@ export const SCRIPTS: Record<MovieId,Script> = {
  'circle-area':['まるい えんの ひろさを、しかくに ちかづけて かんがえよう。','おなじ おうぎがたに 16こ わける。はんけいは r。','ひとつおきに むきを かえて ならべると、どう みえる？','おうぎがたを うえした こうごに ならべかえる。','16こでは へりに なみが のこる。まだ ちょうほうけい では ない。','もっと ほそく わけると、たては はんけい、よこは えんしゅうの はんぶんに ちかづく。','ひろさは r × (えんしゅう ÷ 2)。えんしゅう = 2 × π × r なので π × r × r。'],
  'volume':['そこが おなじ はこを、たかく したら たいせきは？','1 cm³ の つみきを よこ 3、たて 2。そこに 6こ。','おなじ そうを 3だんに したら、いくつ はいる？','したから 1だんずつ つんで、3だんまで みよう。','どの だんにも 3 × 2 = 6こ の つみき。','6が 3だんで 18こ。1 cm³ が 18こで 18 cm³。','ちゅうの たいせきは ていめんせき × たかさ。6 cm² × 3 cm = 18 cm³。'],
 };
-export function chapterAt(seconds:number) {
-  return CHAPTERS.reduce<number>((index,chapter,i)=>seconds>=chapter.time?i:index,0);
+export function chaptersFor(duration: number) {
+  return CHAPTERS.map(c => ({ name:c.name, time:Math.round(c.time * duration / 48) }));
 }
-export function motionAt(seconds:number) { return Math.max(0, Math.min(1,(seconds-18)/10)); }
+export function chapterAt(seconds: number, chapters: readonly {time:number}[] = CHAPTERS) {
+  return chapters.reduce((index,chapter,i)=>seconds>=chapter.time?i:index,0);
+}
+export function motionAt(seconds: number, chapters: readonly {time:number}[] = CHAPTERS) {
+  return Math.max(0, Math.min(1,(seconds-chapters[3].time)/(chapters[4].time-chapters[3].time)));
+}

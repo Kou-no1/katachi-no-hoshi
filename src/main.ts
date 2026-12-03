@@ -1,5 +1,9 @@
 import './style.css';
 import './portal/portal.css';
+import './portal/sky.css';
+import { researchIndex, COMPASS_IDS, PROOF_IDS } from './portal/research';
+import { recordGeometry } from './portal/geometry-records';
+import { stampLevel } from './progress/evidence';
 import { readProgress, saveProgress } from './storage';
 import { resetLearningRecords } from './learning/records';
 import { baseText, observeFurigana } from './shared/furigana';
@@ -15,17 +19,29 @@ import type { GameContext, LabId, MountLab } from './types';
 const app = document.querySelector<HTMLElement>('#app')!;
 app.innerHTML = `
   <a class="skip-link" href="#lab-content">学習へすすむ</a>
-  <header class="wrap site-header"><a href="#home" class="brand"><span class="brand-mark" aria-hidden="true">✦</span>カタチのほし</a>
-    <div class="header-actions"><button class="button" id="ruby" aria-pressed="true">ふりがな</button><button class="button" id="sound" aria-pressed="false">よみあげ：オフ</button></div></header>
-  <nav class="portal-nav wrap" aria-label="教材をえらぶ">${Object.entries(sections)
+  <header class="wrap site-header"><a href="#home" class="brand"><svg class="sky-brand" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 31 15 7 35 25Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="7" r="3" fill="currentColor"/></svg>カタチのほし</a>
+    <details class="sky-settings"><summary>せってい</summary><div class="header-actions"><button class="button" id="ruby" aria-pressed="true">ふりがな</button><button class="button" id="sound" aria-pressed="false">よみあげ：オフ</button></div></details></header>
+  <details class="sky-directory"><summary class="wrap">きょうざいの もくじ</summary><nav class="portal-nav wrap" aria-label="教材をえらぶ">${Object.entries(
+    sections
+  )
     .map(([k, v]) => '<a href="#' + k + '" data-section="' + k + '">' + v + '</a>')
-    .join('')}</nav>
+    .join('')}</nav></details>
   <main class="wrap portal-main"><div id="backlinks"></div><section id="lab-content" tabindex="-1" aria-label="図形の学習"></section>
     <div id="language-note"></div><details class="adult-notes"><summary>おうちの方・先生へ</summary><p>「どこを見てわかった？」と聞いてみてください。ヒント、実物、紙にかいた図も使えます。学習記録と作品はこのブラウザに保存されます。</p>
     <button class="button" id="reset-progress">星と学習記録をリセット</button></details></main>
   <footer class="wrap site-footer"><a href="#home">✦ カタチのほし</a><a href="#records">学習記録</a></footer>
   <div id="toast" class="toast" role="status" hidden></div>
   <dialog class="reset-dialog"><h2>記録をリセットしますか？</h2><p>星と学習記録を消します。作った作品と基地は残ります。</p><form method="dialog" class="button-row"><button class="button" value="cancel">やめる</button><button class="button" value="reset">リセットする</button></form></dialog>`;
+const directory = app.querySelector<HTMLDetailsElement>('.sky-directory')!;
+const wide = matchMedia('(min-width: 701px)');
+const syncMenu = () => {
+  directory.open = wide.matches;
+};
+syncMenu();
+wide.addEventListener('change', syncMenu);
+directory.addEventListener('click', (event) => {
+  if (!wide.matches && (event.target as Element).closest('a')) directory.open = false;
+});
 observeFurigana(app);
 const host = document.querySelector<HTMLElement>('#lab-content')!;
 const header = document.querySelector<HTMLElement>('#backlinks')!;
@@ -111,7 +127,9 @@ async function route() {
     value = '';
   }
   if (!key) key = 'home';
-  const task = key === 'task' ? TASK_BY_ID.get(value) : undefined;
+  document.body.dataset.page = key;
+  const task = ['task', 'proof', 'compass'].includes(key) ? TASK_BY_ID.get(value) : undefined;
+  let currentTaskId = task?.id;
   let section =
     key === 'unit' ? (value === 'hirosa' ? 'labs' : 'lessons') : key === 'check' ? 'skills' : key;
   if (task) section = task.lab === 'hirosa' ? 'labs' : task.lab === 'lesson' ? 'lessons' : 'problems';
@@ -119,7 +137,11 @@ async function route() {
   if (key === 'daily') section = 'home';
   if (key === 'dashboard') section = 'records';
   if (key === 'print') section = 'problems';
-  if (key === 'net-atlas' || Object.hasOwn(modules, key)) section = 'labs';
+  if (
+    ['net-atlas', 'auxiliary', 'proof', 'compass', 'space-lab', 'observatory'].includes(key) ||
+    Object.hasOwn(modules, key)
+  )
+    section = 'labs';
   document.querySelectorAll<HTMLAnchorElement>('[data-section]').forEach((a) => {
     if (a.dataset.section === section) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -136,13 +158,28 @@ async function route() {
   if (key === 'print' && TASK_BY_ID.get(value)?.lab === 'elementary')
     header.innerHTML += '<a href="' + taskHref(value) + '">問題へ</a>';
   if (params.get('daily') === '1') header.innerHTML += '<a href="#daily">今日の学習へ</a>';
+  if ((key === 'auxiliary' || key === 'proof' || key === 'compass') && !value) {
+    host.innerHTML = '<article class="portal-page">' + researchIndex(key) + '</article>';
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (
+    (key === 'proof' && !PROOF_IDS.includes(value)) ||
+    (key === 'compass' && !COMPASS_IDS.includes(value))
+  ) {
+    host.innerHTML = '<p>この教材は見つかりません。</p>' + goHomeLink();
+    return;
+  }
   if (Object.hasOwn(sections, key) || key === 'unit' || key === 'check') {
     cleanup = mountIndex(host, key, value);
     window.scrollTo(0, 0);
     return;
   }
   const lab = task?.lab ?? (Object.hasOwn(modules, key) ? (key as LabId) : undefined);
-  if (!lab && !['daily', 'dashboard', 'movie', 'print', 'net-atlas'].includes(key)) {
+  if (
+    !lab &&
+    !['daily', 'dashboard', 'movie', 'print', 'net-atlas', 'observatory', 'space-lab'].includes(key)
+  ) {
     host.innerHTML = '<p>この教材は見つかりません。</p>' + goHomeLink();
     return;
   }
@@ -151,6 +188,7 @@ async function route() {
   const activeOpen = (id: string, seed?: string) => {
     if (request !== sequence) return;
     rememberActivity(id, task?.lab === 'elementary' ? seed : undefined);
+    currentTaskId = id;
     recordOpen(id, seed);
     if (task?.lab === 'elementary' && seed !== undefined) {
       params.set('seed', seed);
@@ -164,6 +202,41 @@ async function route() {
       const daily = await import('./daily');
       if (request !== sequence) return;
       cleanup = key === 'daily' ? daily.mountDaily(host) : daily.mountDashboard(host);
+    } else if (key === 'observatory') {
+      const { mountObservatory } = await import('./portal/observatory');
+      if (request !== sequence) return;
+      host.replaceChildren();
+      cleanup = mountObservatory(host);
+    } else if (key === 'space-lab') {
+      const { mountSpatial } = await import('./spatial');
+      if (request !== sequence) return;
+      cleanup = mountSpatial(host) ?? undefined;
+    } else if ((lab === 'auxiliary' || lab === 'junior') && task) {
+      const rawSeed = Number(params.get('seed'));
+      const seed = Number.isSafeInteger(rawSeed) ? ((rawSeed % 8) + 8) % 8 : 0;
+      const speciality = key === 'compass' || key === 'proof';
+      const mount =
+        key === 'compass'
+          ? (await import('./compass')).mountCompass
+          : key === 'proof'
+            ? (await import('./proof')).mountProof
+            : lab === 'auxiliary'
+              ? (await import('./auxiliary')).mountAuxiliary
+              : (await import('./junior')).mountJunior;
+      if (request !== sequence) return;
+      const recordedSeed = speciality ? key + ':' + seed : String(seed);
+      if (params.get('print') !== '1') rememberActivity(task.id, recordedSeed);
+      const stop = recordGeometry(host, task.id, recordedSeed, params.get('print') === '1');
+      try {
+        const unmount = mount(host, task.id, seed, directCheck);
+        cleanup = () => {
+          stop();
+          unmount?.();
+        };
+      } catch (error) {
+        stop();
+        throw error;
+      }
     } else if (key === 'net-atlas') {
       const { mountNetAtlas } = await import('./labs/net-atlas');
       if (request !== sequence) return;
@@ -221,8 +294,8 @@ async function route() {
         startAtTest: directCheck,
         onSupport: (id, level) => portalProgress.support(id, level),
       });
-    } else if (lab && lab !== 'elementary') {
-      const mount = await modules[lab]();
+    } else if (lab && Object.hasOwn(modules, lab)) {
+      const mount = await modules[lab as LabId]();
       if (request !== sequence) return;
       const context: GameContext = {
         initialTaskId: task?.id,
@@ -244,6 +317,26 @@ async function route() {
         },
       };
       cleanup = mount(host, context);
+    }
+    if (task && params.get('print') !== '1') {
+      const badge = document.createElement('span');
+      badge.className = 'practice-badge';
+      header.append(badge);
+      const update = () => {
+        if (request !== sequence) return;
+        const n = stampLevel(portalProgress.history(), currentTaskId ?? task.id);
+        badge.textContent = ['○ ○ ○', '● ○ ○', '●─● ○', '△'][n] + '　れんしゅう ' + n + '／3かい';
+      };
+      update();
+      const refresh = () => queueMicrotask(update);
+      host.addEventListener('click', refresh);
+      host.addEventListener('geometry-step', refresh);
+      const old = cleanup;
+      cleanup = () => {
+        host.removeEventListener('click', refresh);
+        host.removeEventListener('geometry-step', refresh);
+        old?.();
+      };
     }
     if (task?.lab === 'lesson') rememberActivity(task.id);
     if (key === 'movie' || key === 'net-atlas' || task)

@@ -12,7 +12,7 @@ export function mountPuzzle(container: HTMLElement, context: GameContext): () =>
   let poses: PiecePose[] = [];
   let showHint = false;
   let placementArmed = false;
-  const awarded = new Set<string>();
+
   let pointer: { id: number; pieceIndex: number | null; start: Point; offset: Point; dragged: boolean; placeOnTap: boolean } | null = null;
 
   container.innerHTML = `
@@ -168,10 +168,7 @@ export function mountPuzzle(container: HTMLElement, context: GameContext): () =>
       const evaluation = evaluatePuzzle(challenge(), poses);
       if (evaluation.success) {
         say(challengeIndex === 0 ? 'ぴったり！ ２つの三角で四角ができたね。' : 'ぴったり！ 回しても、ピースの形は同じだね。', true);
-        if (!awarded.has(challenge().id)) {
-          awarded.add(challenge().id);
-          context.onComplete(`puzzle-${challenge().id}`, challenge().label);
-        }
+        context.onComplete(`puzzle-${challenge().id}`, challenge().label);
       } else if (evaluation.overlapArea > 0.01) {
         say('ピースが重なっているよ。長い辺を合わせてみよう。');
       } else {

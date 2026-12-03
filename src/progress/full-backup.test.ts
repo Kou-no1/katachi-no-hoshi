@@ -3,6 +3,7 @@ import { saveProgress } from '../storage';
 import { exportFullBackup, parseFullBackup, restoreFullBackup, type FullBackup } from './full-backup';
 import { FULL_JOURNAL, keys, recoverInterruptedRestore } from './restore-transaction';
 import { PortalProgress } from './index';
+import { parseBackup, stampLevel } from './evidence';
 
 class Memory implements Storage {
   values = new Map<string, string>();
@@ -60,7 +61,7 @@ describe('complete learner backup', () => {
       p = new PortalProgress(
         store,
         () => 200,
-        () => []
+        () => [],
       );
     p.open('puzzle-turn');
     p.answer('puzzle-turn', true, false, '1');
@@ -75,8 +76,8 @@ describe('complete learner backup', () => {
       new PortalProgress(
         store,
         () => 200,
-        () => []
-      ).history()
+        () => [],
+      ).history(),
     ).toHaveLength(1);
     for (const item of ['works', 'base', 'album', 'entry', 'stars', 'movies'] as const)
       expect(JSON.parse(store.getItem(keys[item])!)).toEqual(backup[item]);
@@ -84,6 +85,41 @@ describe('complete learner backup', () => {
     expect(store.getItem(keys.ruby)).toBe('on');
     expect(JSON.parse(store.getItem(keys.resumeSeed)!)).toEqual(backup.resumeSeed);
     expect(store.getItem(keys.terms)).toBe('standard');
+  });
+  it('restores the saved specialty route, observations, legacy stars and two actual repeats after reload', async () => {
+    const target = new Memory(),
+      source = new Memory();
+    let at = 1;
+    const p = new PortalProgress(
+      source,
+      () => at,
+      () => [],
+    );
+    p.complete('box-1');
+    for (const time of [10, 20]) {
+      at = time;
+      p.open('box-1');
+      p.complete('box-1');
+    }
+    p.open('jr-proof', { seed: 'proof:3' });
+    p.geometryStep('jr-proof', 'theorem', 'ASA', true);
+    p.answer('jr-proof', true, false, '結論');
+    p.geometryStep('jr-proof', 'self', '見直した');
+    const b = fixture();
+    b.progress = parseBackup(p.exportJSON());
+    b.resume = 'jr-proof';
+    b.resumeSeed = { id: 'jr-proof', seed: 'proof:3' };
+    b.plan = {
+      version: 1,
+      day: 0,
+      steps: [{ id: 'jr-proof', seed: 'proof:3', role: 'check', status: 'done' }],
+    };
+    await restoreFullBackup(parseFullBackup(JSON.stringify(b)), target);
+    const reloaded = new PortalProgress(target).history();
+    expect(stampLevel(reloaded, 'box-1')).toBe(3);
+    expect(reloaded.find((e) => e.taskId === 'jr-proof')?.geometry?.self?.value).toBe('見直した');
+    expect(JSON.parse(target.getItem(keys.plan)!)).toEqual(b.plan);
+    expect(JSON.parse(target.getItem(keys.resumeSeed)!)).toEqual(b.resumeSeed);
   });
   it('rejects invalid geometry, duplicate episodes, broken albums, and unexpected application types before mutation', async () => {
     const mutations: ((b: FullBackup) => void)[] = [

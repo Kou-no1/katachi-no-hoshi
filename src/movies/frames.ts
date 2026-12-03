@@ -1,9 +1,11 @@
+import { SECONDARY,isSecondary } from './secondary';
+import { secondaryDrawing } from './secondary-frames';
 import { foundationDrawing } from './foundation-frames';
 import { isFoundation } from './foundations';
 import { sceneSvg } from '../lessons/scenes';
 import { EXAMPLES } from '../lessons/catalog';
 import type { MovieId } from './catalog';
-import { chapterAt, motionAt, SCRIPTS } from './timeline';
+import { chapterAt, chaptersFor, motionAt, SCRIPTS } from './timeline';
 
 const ink = '#254e49',
   mint = '#80bba4',
@@ -449,6 +451,11 @@ function layers(t: number) {
   return blocks + label(150, 197, levels + ' だん · ' + 6 * levels + ' cm³');
 }
 export function movieDiagram(id: MovieId, seconds: number) {
+  if (isSecondary(id)) {
+    const chapters = chaptersFor(SECONDARY[id].duration);
+    const index = chapterAt(seconds, chapters);
+    return svg(secondaryDrawing(id, motionAt(seconds, chapters), index), SCRIPTS[id][index]);
+  }
   const t = motionAt(seconds),
     description = SCRIPTS[id][chapterAt(seconds)];
   if (isFoundation(id)) return svg(foundationDrawing(id, t), description);

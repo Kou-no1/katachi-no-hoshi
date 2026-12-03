@@ -1,4 +1,6 @@
 import { ELEMENTARY_TASKS } from '../elementary/catalog';
+import { AUX_TASKS } from '../auxiliary/catalog';
+import { JUNIOR_TASKS } from '../junior/catalog';
 import { LEARNING_TASKS, LEARNING_UNITS } from '../learning/catalog';
 import { LEGACY_MISSIONS } from '../learning/legacy';
 import { LEARNING_LABS } from '../curriculum';
@@ -46,7 +48,7 @@ export type PortalTask = {
   unitTitle: string;
   skills: string[];
   grades: string[];
-  lab: LabId | 'lesson' | 'hirosa' | 'elementary';
+  lab: LabId | 'lesson' | 'hirosa' | 'elementary' | 'auxiliary' | 'junior';
   level?: string;
 };
 const preSkills: Record<string, string> = {
@@ -140,6 +142,53 @@ export const ELEMENTARY_UNITS: Record<string, string> = {
   E16: '面積リフォーム',
   E17: 'ブロック倉庫',
 };
+const spatialTopics = new Set([
+  'jr-projection',
+  'jr-prism',
+  'jr-pyramid',
+  'jr-sphere',
+  'jr-line-plane',
+  'jr-revolution',
+  'jr-space-distance',
+]);
+function juniorSkills(id: string) {
+  if (spatialTopics.has(id)) return ['SPACE', 'MEASURE'];
+  if (id === 'jr-move') return ['ROTATE', 'POSITION'];
+  if (
+    [
+      'jr-correspondence',
+      'jr-congruence',
+      'jr-proof',
+      'jr-similar',
+      'jr-similarity-criteria',
+      'jr-right-congruence',
+    ].includes(id)
+  )
+    return ['SHAPE', 'REASON'];
+  return ['MEASURE', 'REASON'];
+}
+export const NEW_TASKS: PortalTask[] = [
+  ...AUX_TASKS.map((t) => ({
+    id: t.id,
+    title: t.title,
+    unit: 'aux-' + t.level,
+    unitTitle: '補助線 Lv.' + t.level + ' ' + t.topic,
+    grades: [t.grade],
+    skills: t.level <= 3 ? ['COMPOSE', 'REASON'] : ['MEASURE', 'REASON'],
+    lab: 'auxiliary' as const,
+    level: t.level <= 4 ? 'basic' : 'applied',
+  })),
+  ...JUNIOR_TASKS.map((t) => ({
+    id: t.id,
+    title: t.title,
+    unit: 'j' + t.grade.slice(-1),
+    unitTitle: t.grade + '・' + t.topic,
+    grades: [t.grade],
+    skills: juniorSkills(t.id),
+    lab: 'junior' as const,
+    level: 'basic',
+  })),
+];
 export const TASKS: PortalTask[] = [
   ...ELEMENTARY_TASKS.map((t) => ({
     id: t.id,
@@ -198,6 +247,7 @@ export const TASKS: PortalTask[] = [
     lab: 'hirosa' as const,
   })),
 ];
+TASKS.push(...NEW_TASKS);
 export const TASK_BY_ID = new Map(TASKS.map((t) => [t.id, t]));
 export function inTheme(id: string): PortalTask[] {
   const related: readonly string[] = (LESSON_REUSE as Record<string, readonly string[]>)[id] ?? [];

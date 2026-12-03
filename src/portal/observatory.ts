@@ -1,0 +1,61 @@
+import { portalProgress } from '../progress';
+import { stampLevel } from '../progress/evidence';
+export const OBSERVATORY_ID = 'obs-quarter';
+export function mountObservatory(host: HTMLElement) {
+  const frame = document.createElement('iframe');
+  frame.className = 'astro-frame';
+  frame.title = '星図の観測台';
+  frame.src = import.meta.env.BASE_URL + 'observatory.html';
+  let active = '';
+  const controller = new AbortController();
+  function sendCount() {
+    frame.contentWindow?.postMessage(
+      { source: 'portal', type: 'count', count: stampLevel(portalProgress.history(), OBSERVATORY_ID) },
+      location.origin,
+    );
+  }
+  window.addEventListener(
+    'message',
+    (event) => {
+      if (
+        event.source !== frame.contentWindow ||
+        event.origin !== location.origin ||
+        event.data?.source !== 'observatory'
+      )
+        return;
+      const msg = event.data;
+      if (msg.type === 'height') {
+        if (Number.isFinite(msg.height))
+          frame.style.height = Math.max(240, Math.min(3200, msg.height)) + 'px';
+        return;
+      }
+      const valid =
+        typeof msg.attempt === 'string' &&
+        /^[\w-]{1,80}$/.test(msg.attempt) &&
+        Number.isInteger(msg.index) &&
+        msg.index >= 0 &&
+        msg.index < 6;
+      if ((msg.type === 'open' || (msg.type === 'ready' && msg.playing)) && valid) {
+        active = msg.attempt;
+        portalProgress.reopen(OBSERVATORY_ID, 'obs.' + active, {
+          seed: String(msg.index),
+          eligible: true,
+          level: 'basic',
+        });
+      }
+      if (msg.type === 'ready') {
+        sendCount();
+        return;
+      }
+      if (!valid || msg.attempt !== active) return;
+      if (msg.type === 'hint') portalProgress.support(OBSERVATORY_ID, 1);
+      if (msg.type === 'answer' && typeof msg.correct === 'boolean') {
+        portalProgress.answer(OBSERVATORY_ID, msg.correct, msg.help === true, String(msg.turns));
+        sendCount();
+      }
+    },
+    { signal: controller.signal },
+  );
+  host.append(frame);
+  return () => controller.abort();
+}

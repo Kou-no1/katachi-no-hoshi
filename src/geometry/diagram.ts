@@ -28,6 +28,8 @@ export interface DiagramAngle {
 export interface DiagramRegion {
   id: string;
   points: string[];
+  /** Curvilinear faces retain their circular arcs instead of being approximated with chords. */
+  boundary?: { from: string; to: string; arc?: { radius: number; large: boolean; clockwise: boolean } }[];
   fill?: 'paper' | 'green' | 'gold' | 'blank';
   outline?: boolean;
 }
@@ -46,6 +48,10 @@ export interface DrawOptions {
   highlighted?: readonly string[];
   selectable?: readonly string[];
   extraSegments?: readonly DiagramEdge[];
+  /** Select a noded part of an edge without painting a second copy of the parent line. */
+  interactionSegments?: readonly DiagramEdge[];
+  /** Entity IDs stay stable while labels can use geometric names in the current language. */
+  entityLabels?: Readonly<Record<string, string>>;
   grid?: boolean;
 }
 export const blankDiagram = (description: string): Diagram => ({
@@ -78,7 +84,7 @@ export function diagramSvg(model: Diagram, options: DrawOptions = {}): string {
   const group = (id: string, geometry: string, accessibleLabel?: string) => {
     const selectedAttrs = allowed.has(id)
       ? ' role="button" tabindex="0" aria-label="' +
-        svgEscape(accessibleLabel ?? id) +
+        svgEscape(options.entityLabels?.[id] ?? accessibleLabel ?? id) +
         '" aria-pressed="' +
         selected.has(id) +
         '" data-choice="' +
@@ -120,18 +126,26 @@ export function diagramSvg(model: Diagram, options: DrawOptions = {}): string {
       .map((p) => round(p.x) + ',' + round(p.y))
       .join(' ');
     const stroke = r.outline === false ? 'none' : ink(r.id);
+    const boundary = r.boundary;
+    const outline = boundary?.length
+      ? '<path d="M' + point(boundary[0].from).x + ' ' + point(boundary[0].from).y +
+        boundary.map(piece => {
+          const q = point(piece.to), arc = piece.arc;
+          return (arc ? ' A' + round(arc.radius) + ' ' + round(arc.radius) + ' 0 ' +
+            Number(arc.large) + ' ' + Number(arc.clockwise) : ' L') + ' ' + round(q.x) + ' ' + round(q.y);
+        }).join('') + ' Z"'
+      : '<polygon points="' + coords + '"';
     shape.push(
       group(
         r.id,
-        '<polygon points="' +
-          coords +
-          '" fill="' +
+        outline +
+          ' fill="' +
           (active(r.id) ? '#f0bf90' : colors[r.fill ?? 'paper']) +
           '" stroke="' +
           stroke +
           '" stroke-width="' +
           (active(r.id) ? 5 : 2.4) +
-          '"/>'
+          '"' + (allowed.has(r.id) ? ' pointer-events="all"' : '') + '/>'
       )
     );
   }
@@ -181,6 +195,13 @@ export function diagramSvg(model: Diagram, options: DrawOptions = {}): string {
     if (e.label) marks += label(x + (e.labelOffset?.[0] ?? 0), y + (e.labelOffset?.[1] ?? -15), e.label);
     if (allowed.has(e.id)) marks += line(p, q, 'stroke="transparent" stroke-width="18"');
     shape.push(group(e.id, marks, e.id));
+  }
+  for (const e of options.interactionSegments ?? []) {
+    if (!allowed.has(e.id)) continue;
+    const a = point(e.a), b = point(e.b);
+    const geometry = (active(e.id) ? line(a,b,'stroke="' + ink(e.id) + '" stroke-width="5"') : '') +
+      line(a,b,'stroke="transparent" stroke-width="18"');
+    shape.push(group(e.id,geometry));
   }
   for (const a of model.angles) {
     const o = point(a.at),

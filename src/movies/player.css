@@ -29,7 +29,22 @@
   width: 100%;
   max-height: 440px;
 }
+.film-settings > div {
+  display: grid;
+  gap: 8px;
+}
+.film .film-settings {
+  margin: 0;
+}
+.film-settings summary {
+  padding: 8px 2px;
+}
+.film [data-file-panel] small {
+  display: block;
+}
 .film-caption {
+  grid-column: 1 / -1;
+  max-width: 40em;
   border-top: 1px solid #c7d5c7;
   padding: 12px 15px;
   margin: 0;
@@ -37,7 +52,7 @@
 }
 .film-controls {
   display: grid;
-  gap: 5px;
+  gap: 8px;
   align-content: start;
 }
 .film-controls button,
@@ -186,16 +201,16 @@
 }
 @media (max-width: 600px) {
   .film .film-play {
-    gap: 5px;
-    grid-template-columns: minmax(0, 1fr) minmax(76px, 27%);
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) minmax(88px, 28%);
   }
   .film-controls button {
-    padding: 3px 2px;
-    font-size: 0.76rem;
+    padding: 5px 3px;
+    font-size: 1rem;
   }
   .film-caption {
     padding: 8px;
-    font-size: 0.87rem;
+    font-size: 1.0625rem;
   }
   .film-time {
     gap: 4px;
@@ -208,7 +223,7 @@
     width: 96vw;
   }
   .film-controls {
-    gap: 3px;
+    gap: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

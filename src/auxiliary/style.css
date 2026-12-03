@@ -1,0 +1,238 @@
+.aux-lab {
+  --aux-ink: #172a3b;
+  --aux-muted: #425970;
+  --aux-paper: #fffdf6;
+  --aux-line: #87949b;
+  --aux-deep: #152439;
+  --aux-sky: #f6f3e9;
+  --aux-accent: #ffd080;
+  --aux-gap: 0.75rem;
+  --aux-body: 1.125rem;
+  --aux-tap: 2.75rem;
+  color: var(--aux-ink);
+  font-size: var(--aux-body);
+  line-height: 1.75;
+}
+.aux-lab h1,
+.aux-lab h2,
+.aux-lab p,
+.aux-lab ul {
+  margin-block: 0.5em;
+}
+.aux-lab h1 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+.aux-lab p,
+.aux-lab li {
+  max-inline-size: 40em;
+  overflow-wrap: anywhere;
+}
+.aux-lab .aux-prompt {
+  font-weight: 650;
+  font-size: 1.15em;
+}
+.aux-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(13rem, 1fr);
+  gap: var(--aux-gap);
+  align-items: start;
+}
+.aux-view {
+  position: sticky;
+  top: 0.5rem;
+}
+.aux-view p {
+  font-size: 1rem;
+}
+.aux-view [data-board],
+.aux-reference svg,
+.aux-answer-sheet svg,
+.aux-paper > svg {
+  background: var(--aux-paper);
+  border: 1px solid var(--aux-line);
+}
+.aux-lab svg {
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  height: auto;
+}
+.aux-lab aside {
+  min-width: 0;
+  display: grid;
+  gap: var(--aux-gap);
+}
+.aux-lab .button,
+.aux-lab select,
+.aux-lab input:not([type='radio']),
+.aux-lab summary {
+  min-width: var(--aux-tap);
+  min-height: var(--aux-tap);
+  font-size: 1rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.aux-lab .button[data-primary],
+.aux-lab .button.button-primary {
+  background: var(--aux-deep);
+  color: var(--aux-sky);
+  border-color: var(--aux-deep);
+}
+.aux-lab .button[aria-pressed='true'] {
+  background: var(--aux-sky);
+  outline: 2px solid var(--aux-deep);
+  font-weight: 700;
+}
+.aux-lab :focus-visible {
+  outline: 3px solid #6d3b13;
+  outline-offset: 2px;
+}
+.aux-lab g[role='button'] {
+  cursor: pointer;
+}
+.aux-lab g[role='button']:focus-visible {
+  outline: 3px solid #6d3b13;
+}
+.aux-actions,
+.aux-tools,
+.aux-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.aux-lab label {
+  display: block;
+  font-weight: 600;
+}
+.aux-lab input:not([type='radio']),
+.aux-lab select {
+  display: block;
+  width: 100%;
+  font: inherit;
+}
+.aux-lab fieldset {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--aux-line);
+  padding: 0.35rem 0;
+}
+.aux-lab .aux-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--aux-tap);
+  font-weight: 500;
+  line-height: 1.55;
+}
+.aux-lab .aux-option input {
+  flex-shrink: 0;
+}
+.aux-status {
+  font-weight: 650;
+}
+.aux-reference,
+.aux-paper {
+  border-top: 2px solid var(--aux-line);
+  margin-top: 1rem;
+}
+.aux-reference svg,
+.aux-paper svg {
+  max-width: 30rem;
+}
+.aux-zoom {
+  width: min(95vw, 54rem);
+  max-width: 96vw;
+  padding: 0.5rem;
+  border: 2px solid var(--aux-deep);
+  background: var(--aux-paper);
+}
+.aux-zoom::backdrop {
+  background: rgba(20, 31, 43, 0.78);
+}
+.aux-zoom [data-zoomed] {
+  overflow: auto;
+}
+.aux-zoom svg {
+  min-width: 24rem;
+}
+.aux-zoom button {
+  margin-top: 0.5rem;
+}
+.aux-writing {
+  height: 4rem;
+  border-bottom: 1px dotted var(--aux-line);
+}
+@media (max-width: 650px) {
+  .aux-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(8.3rem, 39%);
+    gap: 0.5rem;
+  }
+  .aux-lab aside,
+  .aux-lab .aux-option,
+  .aux-lab aside label {
+    font-size: 1rem;
+  }
+  .aux-actions,
+  .aux-tools,
+  .aux-modes {
+    gap: 0.5rem;
+  }
+  .aux-lab aside button {
+    width: 100%;
+  }
+  .aux-lab aside select {
+    width: 100%;
+    min-width: 0;
+  }
+  .aux-lab fieldset {
+    min-width: 0;
+  }
+}
+@media (max-width: 420px) {
+  .aux-layout[data-phase='predict'] aside {
+    display: contents;
+  }
+  .aux-layout[data-phase='predict'] aside fieldset {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .aux-layout[data-phase='predict'] aside [data-act='predict'] {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+  }
+  .aux-lab .aux-option {
+    flex-wrap: wrap;
+  }
+  .aux-option > span {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+@media print {
+  body:has(.aux-print) header,
+  body:has(.aux-print) nav,
+  body:has(.aux-print) #backlinks,
+  body:has(.aux-print) footer,
+  .aux-print .aux-tools {
+    display: none !important;
+  }
+  .aux-paper {
+    break-inside: avoid;
+    color: #111;
+    border: 0;
+    font-size: 12pt;
+    line-height: 1.7;
+  }
+  .aux-answer-sheet {
+    break-before: page;
+  }
+  .aux-paper svg {
+    max-width: 105mm;
+  }
+  .aux-writing {
+    height: 40mm;
+  }
+}

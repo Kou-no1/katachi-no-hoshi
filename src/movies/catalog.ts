@@ -1,14 +1,15 @@
+import { SECONDARY, SECONDARY_IDS } from './secondary';
 import { FOUNDATION_IDS, FOUNDATIONS, type FoundationId } from './foundations';
 /** Metadata is shared with the portal. The player and geometry are loaded on demand. */
 export const MOVIE_IDS = [
   'right-hand','turn','flip','views','protractor','lines','quadrilaterals','area-perimeter','cube-net',
   'triangles','radius','rectangle','parallelogram','triangle-area','trapezoid-rhombus','correspond',
-  'symmetries','scale','circle-area','volume', ...FOUNDATION_IDS,
+  'symmetries','scale','circle-area','volume', ...FOUNDATION_IDS, ...SECONDARY_IDS,
 ] as const;
 export type MovieId = typeof MOVIE_IDS[number];
 export interface Movie {
   id: MovieId; title: string; grade: string; unitId: string; prerequisites: MovieId[];
-  taskId: string; goal: string; duration: number; mp4: boolean;
+  taskId: string; goal: string; duration: number; mp4: boolean; narrated?: boolean;
 }
 const movie = (id: MovieId, title: string, grade: number, unitId: string, prerequisites: MovieId[], taskId: string, goal: string): Movie => ({
   id, title, grade: '小'+grade, unitId, prerequisites, taskId, goal, duration: 48,
@@ -42,6 +43,10 @@ export const MOVIES: Movie[] = [
   movie('volume','底面積と 高さから 体積へ',6,'E17',['rectangle','views'],'el-prism-volume','おなじ そこが なんだん かさなるか みよう。'),
   ...FOUNDATION_IDS.map(id=>{
     const f=FOUNDATIONS[id];return movie(id,f.title,f.grade,f.unit,foundationPrerequisites[id],f.task,f.goal);
+  }),
+  ...SECONDARY_IDS.map((id):Movie=>{
+    const {title,grade,unitId,taskId,goal,duration,narrated,prerequisites}=SECONDARY[id];
+    return {id,title,grade,unitId,taskId,goal,duration,mp4:narrated,narrated,prerequisites};
   }),
 ];
 export const MOVIE_BY_ID = new Map<string,Movie>(MOVIES.map(item=>[item.id,item]));

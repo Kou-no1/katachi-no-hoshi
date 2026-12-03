@@ -18,7 +18,7 @@ export function movieCards(movies: readonly Movie[]) {
   );
 }
 export function movieLibrary(grade: string) {
-  const grades = ['小1', '小2', '小3', '小4', '小5', '小6'];
+  const grades = ['小1', '小2', '小3', '小4', '小5', '小6', '中1', '中2', '中3'];
   const selected = grades.includes(grade) ? grade : '';
   const filters = ['', ...grades]
     .map(

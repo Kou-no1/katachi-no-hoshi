@@ -1,10 +1,32 @@
 import { ELEMENTARY_TASKS, elementaryHref } from '../elementary/catalog';
+import { JUNIOR_TASKS } from '../junior/catalog';
+import { AUX_TASKS } from '../auxiliary/catalog';
 import { MOVIES, type Movie } from '../movies/catalog';
 import { TASKS, TASK_BY_ID, taskHref } from '../portal/catalog';
-import { dueFigures, type Episode } from '../progress/evidence';
+import { dueFigures, independentlySolved, type Episode } from '../progress/evidence';
 import { localDay, type DailyPlan, type DailyStep, type MovieVisit, type Role } from './session';
 
-const families = new Map(ELEMENTARY_TASKS.map((t) => [t.id, t]));
+const families = new Map([...ELEMENTARY_TASKS, ...JUNIOR_TASKS, ...AUX_TASKS].map((t) => [t.id, t]));
+const juniorId = (id: string) => id.startsWith('jr-') || id.startsWith('aux-');
+function plannedSeed(id: string, n: number) {
+  if (id === 'jr-proof') return 'proof:' + n;
+  if (
+    id === 'jr-bisector' ||
+    id === 'jr-bisect-angle' ||
+    id === 'jr-perpendicular' ||
+    id === 'jr-tangent'
+  )
+    return 'compass:' + n;
+  return String(n);
+}
+function researchHref(step: DailyStep) {
+  const match = /^(proof|compass):([0-7])$/.exec(step.seed);
+  return (
+    (match ? '#' + match[1] + '/' + step.id : taskHref(step.id)) +
+    '?view=check&seed=' +
+    encodeURIComponent(match?.[2] ?? step.seed)
+  );
+}
 const movies = new Map<string, (typeof MOVIES)[number]>(MOVIES.map((m) => [m.id, m]));
 const eligible = TASKS.filter((t) => t.lab === 'lesson' || t.lab === 'preschool' || families.has(t.id));
 const byEligibleId = new Map(eligible.map((t) => [t.id, t]));
@@ -30,9 +52,11 @@ export function stepHref(step: DailyStep, daily = true) {
   let href =
     step.role === 'movie'
       ? '#movie/' + encodeURIComponent(step.id)
-      : families.has(step.id)
-        ? elementaryHref(step.id, step.seed)
-        : taskHref(step.id) + '?view=check';
+      : juniorId(step.id)
+        ? researchHref(step)
+        : families.has(step.id)
+          ? elementaryHref(step.id, step.seed)
+          : taskHref(step.id) + '?view=check';
   if (daily) href += (href.includes('?') ? '&' : '?') + 'daily=1';
   return href;
 }
@@ -55,11 +79,35 @@ export function makePlan(
     seen.get(row.taskId)!.add(row.seed);
   }
   const claimed = (id: string, seed: string) => steps.some((s) => s.id === id && s.seed === seed);
-  const available = (id: string) => {
+  const masteredTier = new Map<string, number>();
+  for (const e of history) {
+    if (e.source === 'portal' && independentlySolved(e) && /^[0-7]$/.test(e.seed)) {
+      masteredTier.set(
+        e.taskId,
+        Math.max(masteredTier.get(e.taskId) ?? -1, Math.floor(Number(e.seed) / 2))
+      );
+    }
+  }
+  const allowedSeeds = (id: string, role?: 'basic' | 'check', relatedSeed?: string) => {
+    const count = families.get(id)!.variantCount;
+    const previous = relatedSeed?.match(/^(?:(proof|compass):)?([0-7])$/);
+    const variant = (n: number) =>
+      previous ? (previous[1] ? previous[1] + ':' + n : String(n)) : plannedSeed(id, n);
+    const containsTiers = juniorId(id) && /^[0-7]$/.test(variant(0));
+    if (containsTiers) {
+      const tier = previous
+        ? Math.floor(Number(previous[2]) / 2)
+        : role === 'basic'
+          ? 0
+          : Math.min(3, Math.max(1, (masteredTier.get(id) ?? 0) + 1));
+      return [0, 1].map((i) => variant(tier * 2 + ((day + i) % 2)));
+    }
+    return Array.from({ length: count }, (_, i) => variant((day + i) % count));
+  };
+  const available = (id: string, role?: 'basic' | 'check', relatedSeed?: string) => {
     const task = families.get(id);
     if (!task) return seen.has(id) || claimed(id, '') ? undefined : '';
-    for (let i = 0; i < task.variantCount; i++) {
-      const seed = String((day + i) % task.variantCount);
+    for (const seed of allowedSeeds(id, role, relatedSeed)) {
       if (!seen.get(id)?.has(seed) && !claimed(id, seed)) return seed;
     }
   };
@@ -74,7 +122,7 @@ export function makePlan(
   const primary = due[0];
   if (primary) {
     const subject = TASK_BY_ID.get(primary.taskId)!;
-    const variant = available(primary.taskId);
+    const variant = available(primary.taskId, undefined, primary.seed);
     if (variant !== undefined) add('related', primary.taskId, variant);
     else {
       const relation = eligible.find(
@@ -93,7 +141,7 @@ export function makePlan(
     .filter((e) => e.checks && e.source === 'portal')
     .sort((a, b) => b.updatedAt - a.updatedAt);
   const latest = TASK_BY_ID.get(checked[0]?.taskId);
-  const grade = preference.grade || latest?.grades.find((g) => /^小[1-6]$/.test(g)) || '小1';
+  const grade = preference.grade || latest?.grades.find((g) => /^(小[1-6]|中[1-3])$/.test(g)) || '小1';
   const focus =
     preference.skill || (primary && TASK_BY_ID.get(primary.taskId)?.skills[0]) || latest?.skills[0];
   // Two different first-answer misses make a prerequisite worth offering.
@@ -113,7 +161,22 @@ export function makePlan(
     if (examples.size >= 2) {
       for (const parent of families.get(id)?.prerequisiteIds ?? []) prerequisites.add(parent);
     }
+  // Look for the same unfinished reasoning step in more than one problem.
+  // A failed pointer/construction operation alone is not a failed proof.
+  for (const [kind, parents] of [
+    ['discovery', ['el-corresponding-vertex', 'el-equal-sides', 'el-equal-angles']],
+    ['theorem', ['jr-congruence', 'jr-correspondence', 'jr-similarity-criteria']],
+  ] as const) {
+    const affected = new Set(
+      history
+        .filter((e) => e.geometry?.[kind]?.correct === false && now - e.updatedAt <= 14 * 86400000)
+        .map((e) => e.taskId)
+    );
+    if (affected.size >= 2)
+      for (const parent of parents) if (byEligibleId.has(parent)) prerequisites.add(parent);
+  }
   const pool = eligible
+    .filter((task) => !juniorId(task.id) || task.grades.includes(grade) || prerequisites.has(task.id))
     .map((task, i) => ({
       task,
       weight:
@@ -129,7 +192,7 @@ export function makePlan(
   function fill(role: 'basic' | 'check', count: number, ordered = pool) {
     for (const t of ordered) {
       if (!count) break;
-      const seed = available(t.id);
+      const seed = available(t.id, role);
       if (seed === undefined || steps.some((s) => s.id === t.id)) continue;
       if (role === 'basic' && t.level !== 'basic') continue;
       if (role === 'check' && t.level === 'experience') continue;
@@ -145,7 +208,8 @@ export function makePlan(
         t.level === 'experience'
       )
         continue;
-      const seed = [...(seen.get(t.id) ?? [])].find((candidate) => candidate !== 'example');
+      const candidates = families.has(t.id) ? allowedSeeds(t.id, role) : [''];
+      const seed = candidates.find((candidate) => seen.get(t.id)?.has(candidate));
       if (seed !== undefined && add(role, t.id, seed)) count--;
     }
   }
@@ -185,7 +249,7 @@ export function reconcile(plan: DailyPlan, history: readonly Episode[], views: r
               e.seed === step.seed &&
               e.source === 'portal' &&
               e.openedAt >= since &&
-              e.correct === true &&
+              (e.correct === true || (e.practiceFinished === true && !!e.geometry?.self)) &&
               e.version === (families.get(step.id)?.version ?? 1)
           );
     if (done) step.status = 'done';

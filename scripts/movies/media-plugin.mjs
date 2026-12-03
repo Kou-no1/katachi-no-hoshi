@@ -16,7 +16,7 @@ function addMiddleware(server) {
       res.end(JSON.stringify({ version: 1 }));
       return;
     }
-    const match = path.match(/\/media\/movies\/(turn|area-perimeter|cube-net)\.(mp4|vtt|srt|png)$/);
+    const match = path.match(/\/media\/movies\/([a-z0-9]+(?:-[a-z0-9]+)*)\.(mp4|vtt|srt|png)$/);
     if (!match) return next();
     const file = fileURLToPath(
       new URL('../../media/movies/' + match[1] + '.' + match[2], import.meta.url)

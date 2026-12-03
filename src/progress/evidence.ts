@@ -21,6 +21,43 @@ export interface Episode {
   supported: boolean;
   hintLevel: number;
   confidence?: Confidence;
+  practiceFinished?: boolean;
+  geometry?: Partial<Record<GeometryKind, GeometryMark>>;
+}
+export const GEOMETRY_KINDS = [
+  'line',
+  'discovery',
+  'theorem',
+  'hint',
+  'example',
+  'self',
+  'answer',
+] as const;
+export type GeometryKind = (typeof GEOMETRY_KINDS)[number];
+export type GeometryMark = {
+  attempts: number;
+  firstCorrect?: boolean;
+  correct?: boolean;
+  value: string;
+  level?: number;
+};
+export const independentlySolved = (e: Episode) =>
+  e.firstCorrect === true &&
+  e.checks === 1 &&
+  !e.supported &&
+  e.geometry?.discovery?.firstCorrect !== false &&
+  e.geometry?.theorem?.firstCorrect !== false;
+export function stampLevel(rows: readonly Episode[], id: string): number {
+  const attempts = rows.filter((e) => e.taskId === id);
+  const completed = attempts.filter(
+    (e) =>
+      e.source !== 'completion' && e.mode !== 'example' && (e.correct === true || e.practiceFinished)
+  );
+  const star = attempts.find((e) => e.source === 'completion');
+  // An undated migrated star covers an old v1 attempt. A dated star also
+  // covers any earlier completed attempt; genuinely later sessions add stamps.
+  const separateStar = star && !completed.some((e) => e.source === 'v1' || e.openedAt <= star.updatedAt);
+  return Math.min(3, new Set(completed.map((e) => e.key)).size + (separateStar ? 1 : 0));
 }
 export interface Backup {
   version: 2;
@@ -59,7 +96,7 @@ export function validEpisode(value: unknown): value is Episode {
     typeof e.supported !== 'boolean' ||
     !Number.isInteger(e.hintLevel) ||
     Number(e.hintLevel) < 0 ||
-    Number(e.hintLevel) > 2 ||
+    Number(e.hintLevel) > 3 ||
     (e.level !== undefined && !levels.includes(e.level)) ||
     (e.confidence !== undefined && !['sure', 'unsure', 'difficult'].includes(e.confidence))
   )
@@ -70,6 +107,27 @@ export function validEpisode(value: unknown): value is Episode {
   )
     return false;
   if (e.hintLevel && !e.supported) return false;
+  if (e.practiceFinished !== undefined && typeof e.practiceFinished !== 'boolean') return false;
+  if (
+    e.geometry !== undefined &&
+    (!e.geometry ||
+      typeof e.geometry !== 'object' ||
+      Array.isArray(e.geometry) ||
+      Object.entries(e.geometry).some(
+        ([k, m]) =>
+          !GEOMETRY_KINDS.includes(k as GeometryKind) ||
+          !m ||
+          typeof m !== 'object' ||
+          !Number.isSafeInteger(m.attempts) ||
+          m.attempts < 1 ||
+          typeof m.value !== 'string' ||
+          m.value.length > 300 ||
+          (m.correct !== undefined && typeof m.correct !== 'boolean') ||
+          (m.firstCorrect !== undefined && typeof m.firstCorrect !== 'boolean') ||
+          (m.level !== undefined && (!Number.isInteger(m.level) || m.level < 0 || m.level > 3))
+      ))
+  )
+    return false;
   if (e.source !== 'portal' && e.eligible) return false;
   if (
     e.source === 'completion' &&
@@ -152,7 +210,7 @@ export function analyse(episodes: readonly Episode[], ids?: readonly string[]) {
     )
     .map(([, e]) => e)
     .sort((a, b) => a.updatedAt - b.updatedAt);
-  const independent = (e: Episode) => e.firstCorrect === true && !e.supported && e.checks === 1;
+  const independent = independentlySolved;
   const checked = rows.filter((e) => e.checks > 0).sort((a, b) => a.updatedAt - b.updatedAt);
   const countIds = (list: Episode[]) => new Set(list.map((e) => e.taskId)).size;
   const reviewed = checked.filter((e) => {
@@ -160,9 +218,7 @@ export function analyse(episodes: readonly Episode[], ids?: readonly string[]) {
     return (
       !!firstDate &&
       day(firstDate) < day(e.openedAt) &&
-      e.correct &&
-      !e.supported &&
-      e.checks === 1 &&
+      independent(e) &&
       e.source === 'portal' &&
       e.eligible &&
       e.level !== 'experience'
@@ -214,7 +270,7 @@ export function dueFigures(episodes: readonly Episode[], now: number, ids?: read
     const key = figure(e);
     const prev = schedule.get(key),
       today = day(e.updatedAt);
-    if (!e.correct || e.supported || e.checks !== 1) {
+    if (!independentlySolved(e)) {
       schedule.set(key, { step: 0, due: today + 1, episode: e });
     } else if (!prev || today >= prev.due) {
       const step = prev ? Math.min(intervals.length - 1, prev.step + 1) : 0;
