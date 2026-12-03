@@ -692,7 +692,7 @@ function svgContents(scene: Scene, kind: LabKind, s: State, id: string) {
     const interactive = handle
       ? ` tabindex="0" role="button" data-handle="${handle}" aria-label="点 ${m.name} を移動。矢印キーで調整"`
       : '';
-    return `<g${interactive}>${handle ? `<circle class="sen-hit" cx="${x}" cy="${y}" r="19"/>` : ''}<circle class="sen-mark" cx="${x}" cy="${y}" r="${handle ? 4.7 : 2.5}"/><text x="${label[0]}" y="${label[1]}">${svgEscape(m.name)}</text></g>`;
+    return `<g${interactive}>${handle ? `<circle class="sen-hit" cx="${x}" cy="${y}" r="24"/>` : ''}<circle class="sen-mark" cx="${x}" cy="${y}" r="${handle ? 4.7 : 2.5}"/><text x="${label[0]}" y="${label[1]}">${svgEscape(m.name)}</text></g>`;
   });
   return `<defs>${markers.join('')}</defs>${axes.join('')}${lines.join('')}${dots.join('')}`;
 }
@@ -704,12 +704,17 @@ export function mountSeniorLab(host: HTMLElement, kind: LabKind): () => void {
     options = { signal: events.signal };
   let scene = spec.scene(state),
     animation = 0,
-    drag: { id: string; pointer: number; extent: number; convert: (p: XY) => XY } | undefined;
+    drag: { id: string; pointer: number; extent: number; offset: XY; convert: (p: XY) => XY } | undefined;
   host.innerHTML = `<section class="sen-lab" aria-labelledby="${id}-title"><h3 id="${id}-title">${spec.name}</h3><div class="sen-lab-layout"><div class="sen-lab-diagram"><svg viewBox="0 0 ${box} ${box}" role="group" aria-label="${spec.name} の操作図"></svg><div class="sen-lab-readings" aria-live="polite" aria-atomic="true"></div></div><div class="sen-lab-controls">${controlsMarkup(spec.controls, id)}${kind === 'complex' ? '<button type="button" data-play>回転と拡大を再生</button>' : ''}</div></div></section>`;
   const svg = host.querySelector('svg')!,
     readings = host.querySelector<HTMLElement>('.sen-lab-readings')!,
     play = host.querySelector<HTMLButtonElement>('[data-play]'),
     fields = Array.from(host.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-key]'));
+  const resize = new ResizeObserver(() => {
+    const matrix = svg.getScreenCTM();
+    if (matrix && matrix.a > 0) svg.style.setProperty('--screen-hit-radius', (24 / matrix.a) + 'px');
+  });
+  resize.observe(svg);
   function update(active?: Element | null) {
     const focus = svg.contains(document.activeElement)
       ? document.activeElement?.getAttribute('data-handle')
@@ -770,19 +775,40 @@ export function mountSeniorLab(host: HTMLElement, kind: LabKind): () => void {
     spec.move(state, handle, p);
     update();
   }
+  // Mobile browsers may start panning the enclosing SVG during a handle drag.
+  // Preserve native scrolling everywhere else, including the graph background.
+  svg.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.cancelable && (e.target as Element).closest('[data-handle]')) e.preventDefault();
+    },
+    { ...options, passive: false }
+  );
   svg.addEventListener(
     'pointerdown',
     (e) => {
       const handle = (e.target as Element).closest('[data-handle]')?.getAttribute('data-handle');
-      if (!handle || !spec.move || drag) return;
+      if (!handle || !spec.move || drag || e.button !== 0) return;
+      const matrix = svg.getScreenCTM();
+      if (!matrix) return;
+      const { fromSvg } = projection(scene, kind, state);
+      const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+      const [x, y] = fromSvg([point.x, point.y]);
+      // A finger can cover several points. Choose the nearest and preserve where it was held.
+      const distance = (m: Mark) => Math.hypot(m.at[0] - x, m.at[1] - y);
+      const movable = scene.marks.filter((m): m is Mark & { handle: string } => !!m.handle);
+      const start = movable.find((m) => m.handle === handle);
+      if (!start) return;
+      const target = movable.reduce((near, m) => distance(m) < distance(near) ? m : near, start);
       e.preventDefault();
-      rememberAnchor(handle);
+      rememberAnchor(target.handle);
       // Freeze the viewport transform at grab time, even when dragging changes the graph extent.
       drag = {
-        id: handle,
+        id: target.handle,
         pointer: e.pointerId,
         extent: scene.extent,
-        convert: projection(scene, kind, state).fromSvg,
+        offset: [target.at[0] - x, target.at[1] - y],
+        convert: fromSvg,
       };
       svg.setPointerCapture(e.pointerId);
     },
@@ -795,7 +821,8 @@ export function mountSeniorLab(host: HTMLElement, kind: LabKind): () => void {
       const matrix = svg.getScreenCTM();
       if (!matrix) return;
       const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
-      moved(drag.id, drag.convert([p.x, p.y]));
+      const [x, y] = drag.convert([p.x, p.y]);
+      moved(drag.id, [x + drag.offset[0], y + drag.offset[1]]);
     },
     options
   );
@@ -865,6 +892,7 @@ export function mountSeniorLab(host: HTMLElement, kind: LabKind): () => void {
   update();
   return () => {
     events.abort();
+    resize.disconnect();
     stopAnimation();
     if (drag && svg.hasPointerCapture(drag.pointer)) svg.releasePointerCapture(drag.pointer);
     host.replaceChildren();

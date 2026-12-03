@@ -86,7 +86,8 @@
   cursor: grab;
   touch-action: none;
 }
-.sen-lab-diagram:has([data-handle]) svg {
+.sen-lab-diagram .sen-hit,
+.sen-lab-diagram [data-handle] .sen-mark {
   touch-action: none;
 }
 .sen-lab-diagram [data-handle]:focus-visible {
@@ -94,11 +95,13 @@
 }
 .sen-lab-diagram .sen-hit {
   fill: transparent;
+  r: var(--screen-hit-radius, 24px);
+  pointer-events: all;
 }
-.sen-lab-diagram [data-handle]:focus-visible .sen-hit {
+.sen-lab-diagram [data-handle]:focus-visible .sen-mark {
   stroke: var(--atlas-blue);
-  stroke-width: 2;
-  stroke-dasharray: 3 2;
+  outline: 2px dashed var(--atlas-blue);
+  outline-offset: 3px;
 }
 .sen-lab-readings {
   margin-block-start: var(--lab-half);

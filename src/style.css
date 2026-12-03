@@ -45,6 +45,7 @@ h1 { font-size: clamp(26px, 3.8vw, 43px); font-weight: 800; letter-spacing: .01e
 .stage-workspace { display: grid; grid-template-columns: minmax(0,1fr) 170px; align-items: stretch; }
 .stage-workspace > .canvas-host { min-width: 0; }
 .stage-controller { min-width: 0; padding: 20px 14px; background: var(--atlas-blue-wash); border-left: 1px solid var(--line); }
+.ruby-label { min-inline-size: 0; overflow-wrap: anywhere; }
 ruby { ruby-position: over; ruby-align: center; white-space: nowrap; }
 rt { font-size: max(9px,.58em); line-height: 1; font-weight: 500; letter-spacing: .01em; }
 .brand small { line-height: 1.8; }.lab-card strong { line-height: 1.8; }

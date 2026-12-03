@@ -370,13 +370,14 @@ export function mountBoard(options) {
     const next = HLogic.putPiece(round, slot, spot.r, spot.c, rng);
     if (next === round) {
       options.onReject(spot);
-      return;
+      return false;
     }
     round = next;
     drawBoard(round.piece);
     drawTray(slot);
     onPlace?.(spot, round.region.size);
     if (!round.region.size) onComplete?.(round.board);
+    return true;
   }
 
   function moveDrag(event) {
@@ -529,9 +530,10 @@ export function mountBoard(options) {
       r: Math.floor((event.clientY - frame.y) / frame.unit) - dr,
       c: Math.floor((event.clientX - frame.x) / frame.unit) - dc,
     };
-    stopKeyboard();
-    place(slot, spot);
-    if (round.region.size) slots[slot].focus({ preventScroll: true });
+    if (place(slot, spot)) {
+      stopKeyboard();
+      if (round.region.size) slots[slot].focus({ preventScroll: true });
+    }
   });
   listen(focusTarget, 'blur', stopKeyboard);
   listen(focusTarget, 'keydown', (event) => {
@@ -548,9 +550,10 @@ export function mountBoard(options) {
     } else if (['Enter', ' ', 'Escape'].includes(event.key)) {
       event.preventDefault();
       const spot = { r: keyboard.r, c: keyboard.c };
-      stopKeyboard();
-      if (event.key !== 'Escape') place(slot, spot);
-      if (round.region.size) slots[slot].focus({ preventScroll: true });
+      if (event.key === 'Escape' || place(slot, spot)) {
+        stopKeyboard();
+        if (round.region.size) slots[slot].focus({ preventScroll: true });
+      }
     }
   });
 

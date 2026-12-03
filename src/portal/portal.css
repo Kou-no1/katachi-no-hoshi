@@ -120,9 +120,9 @@
   min-height: var(--atlas-tap);
   border-bottom: 1px solid var(--line);
 }
-.portal-indices span,
-.portal-theme > span:last-child,
-.portal-item > span:last-child {
+.portal-indices span:not(.ruby-label),
+.portal-theme > span:last-child:not(.ruby-label),
+.portal-item > span:last-child:not(.ruby-label) {
   color: var(--atlas-muted);
 }
 .seed-link {
@@ -214,7 +214,7 @@
 .portal-figure svg {
   height: 115px;
 }
-.portal-theme > span:last-child {
+.portal-theme > span:last-child:not(.ruby-label) {
   font-size: 13px;
 }
 .unit-cover {
@@ -498,11 +498,7 @@
   }
 }
 
-/* Keep adjacent readings together when furigana wraps an unstructured link. */
-.portal-item:has(> ruby), .portal-nav a:has(> ruby) {
-  display: block;
-  align-content: center;
-}
+
 .portal-page :is(.portal-today, .unit-cover, .film-link, .seed-link) { border-radius: var(--atlas-corner); }
 .portal-theme, .portal-animal, .movie-card {
   border: 0;

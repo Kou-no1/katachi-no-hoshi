@@ -190,35 +190,37 @@ export function mountSpatial(root: HTMLElement) {
     },
     sig
   );
-  let last: { x: number; y: number } | undefined;
+  let drag: { id: number; x: number; y: number; yaw: number; tilt: number } | undefined;
+  const yaw = q<HTMLInputElement>('[data-slider=yaw]');
+  const tilt = q<HTMLInputElement>('[data-slider=tilt]');
   svg.addEventListener(
     'pointerdown',
     (e) => {
+      if (drag || !e.isPrimary || e.button !== 0) return;
       svg.setPointerCapture(e.pointerId);
-      last = { x: e.clientX, y: e.clientY };
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: +yaw.value, tilt: +tilt.value };
     },
     sig
   );
   svg.addEventListener(
     'pointermove',
     (e) => {
-      if (!last) return;
-      const yaw = q<HTMLInputElement>('[data-slider=yaw]'),
-        tilt = q<HTMLInputElement>('[data-slider=tilt]');
-      yaw.value = String(((+yaw.value + e.clientX - last.x + 540) % 360) - 180);
-      tilt.value = String(+tilt.value - (e.clientY - last.y));
-      last = { x: e.clientX, y: e.clientY };
+      if (!drag || e.pointerId !== drag.id) return;
+      const angle = drag.yaw + e.clientX - drag.x;
+      yaw.value = String((((angle + 180) % 360 + 360) % 360) - 180);
+      tilt.value = String(drag.tilt - (e.clientY - drag.y));
       render();
     },
     sig
   );
-  svg.addEventListener(
-    'lostpointercapture',
-    () => {
-      last = undefined;
-    },
-    sig
-  );
+  function finish(e: PointerEvent) {
+    if (drag?.id !== e.pointerId) return;
+    drag = undefined;
+    if (svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId);
+  }
+  svg.addEventListener('pointerup', finish, sig);
+  svg.addEventListener('pointercancel', finish, sig);
+  svg.addEventListener('lostpointercapture', finish, sig);
   render();
   return () => abort.abort();
 }

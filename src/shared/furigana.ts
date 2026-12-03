@@ -575,12 +575,48 @@ export function baseText(element: Element | null): string {
   return clone.textContent ?? '';
 }
 
+const controls = 'a,button,label,summary';
+const isLabel = (node: Node) =>
+  node.nodeType === Node.ELEMENT_NODE && (node as Element).classList.contains('ruby-label');
+const isRuby = (node: Node) => node.nodeType === Node.ELEMENT_NODE && (node as Element).localName === 'ruby';
+
+function groupLabelRuns(control: Element) {
+  // Flex/grid places each direct child separately. Give consecutive ruby and
+  // plain text one inline formatting context, leaving icons and inputs in place.
+  let run: Node[] = [];
+  function flush() {
+    if (run.some(node => isRuby(node) || isLabel(node)) && !(run.length === 1 && isLabel(run[0]))) {
+      const label = control.ownerDocument.createElement('span');
+      label.className = 'ruby-label';
+      control.insertBefore(label, run[0]);
+      for (const node of run) {
+        if (isLabel(node)) {
+          label.append(...node.childNodes);
+          control.removeChild(node);
+        } else {
+          label.append(node);
+        }
+      }
+    }
+    run = [];
+  }
+  for (const child of Array.from(control.childNodes)) {
+    if (child.nodeType === Node.TEXT_NODE || isRuby(child) || isLabel(child)) run.push(child);
+    else flush();
+  }
+  flush();
+}
+
 function annotate(root: Node) {
   const document = root.ownerDocument!;
   const nodes: Text[] = [];
+  const labels = new Set<Element>();
   const add = (node: Node) => {
-    if (node.nodeType !== Node.TEXT_NODE || !hasKanji(node.textContent ?? '')) return;
+    if (node.nodeType !== Node.TEXT_NODE) return;
     const parent = node.parentElement;
+    const container = parent?.localName === 'ruby' ? parent.parentElement : parent;
+    if (container?.matches(controls)) labels.add(container);
+    if (!hasKanji(node.textContent ?? '')) return;
     if (parent?.tagName === 'OPTION') {
       // Native pickers do not render <ruby>. Keep the submitted value and
       // display the same pronunciation as the corresponding labelled tool.
@@ -618,6 +654,7 @@ function annotate(root: Node) {
     }
     node.replaceWith(fragment);
   }
+  labels.forEach(groupLabelRuns);
 }
 
 /** Covers both initial markup and text inserted by missions, hints and feedback. */

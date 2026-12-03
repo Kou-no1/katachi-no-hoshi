@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { createServer } from 'vite';
+import { verifyChildTouch } from './check-child-touch.mjs';
 
 const loadBrowser = createRequire(process.env.PLAYWRIGHT_PACKAGE || import.meta.url);
 const { chromium } = loadBrowser('playwright');
@@ -65,6 +66,41 @@ async function go(hash, selector) {
   if (result.bad) missing.push(hash);
   result.links.forEach((h) => links.add(h));
 }
+// Compare the rectangles of base characters only. A ruby box also contains
+// its reading, so its own bounding box cannot measure the writing baseline.
+async function checkLabel(link, word, following) {
+  const result = await link.evaluate(
+    (el, [word, following]) => {
+      const base = [...el.querySelectorAll('ruby')].find(
+        (r) => r.firstChild?.textContent === word
+      )?.firstChild;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let text;
+      while ((text = walker.nextNode())) {
+        if (!text.parentElement.closest('rt') && text.data.startsWith(following)) break;
+      }
+      if (!base || !text) return null;
+      const rect = (node, at) => {
+        const range = document.createRange();
+        range.setStart(node, at);
+        range.setEnd(node, at + 1);
+        return range.getBoundingClientRect();
+      };
+      const a = rect(base, word.length - 1),
+        b = rect(text, 0);
+      return {
+        dy: Math.abs(a.bottom - b.bottom),
+        gap: b.left - a.right,
+        em: parseFloat(getComputedStyle(el).fontSize),
+      };
+    },
+    [word, following]
+  );
+  assert.ok(
+    result && result.dy <= 1 && Math.abs(result.gap) < result.em,
+    word + following + ': ' + JSON.stringify(result)
+  );
+}
 try {
   for (const [i, t] of TASKS.entries()) {
     await go('task/' + t.id + '?view=check&seed=0', t.lab === 'senior' ? '.hs-sheet' : undefined);
@@ -108,6 +144,10 @@ try {
     await page.setViewportSize({ width, height: width < 768 ? 812 : 900 });
     for (const route of hubs) {
       await go(route);
+      if (route === 'home') {
+        await checkLabel(page.locator('.research-links a[href="#space-lab"]'), '立体', 'の');
+        await checkLabel(page.locator('.portal-indices a[href="#routes"]'), '図形', 'の');
+      }
       if (route === 'task/hs2-distance') {
         await page.locator('[data-lab] summary').click();
         await page.locator('.sen-lab svg').waitFor();
@@ -158,6 +198,7 @@ try {
       missing.push(href);
     if (kind === 'movie' && !knownFilms.has(decodeURIComponent(id || ''))) missing.push(href);
   }
+  await verifyChildTouch(browser, base);
   const report = {
     tasks: TASKS.length,
     films: MOVIES.length,

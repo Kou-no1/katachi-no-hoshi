@@ -13,7 +13,16 @@ export function mountPuzzle(container: HTMLElement, context: GameContext): () =>
   let showHint = false;
   let placementArmed = false;
 
-  let pointer: { id: number; pieceIndex: number | null; start: Point; offset: Point; dragged: boolean; placeOnTap: boolean } | null = null;
+  let pointer: {
+    id: number;
+    pieceIndex: number | null;
+    startClient: Point;
+    offset: Point;
+    originalPose?: PiecePose;
+    originalSelection: number;
+    dragged: boolean;
+    placeOnTap: boolean;
+  } | null = null;
 
   container.innerHTML = `
     <div class="lab-layout puzzle-lab">
@@ -200,8 +209,7 @@ export function mountPuzzle(container: HTMLElement, context: GameContext): () =>
   }
 
   function onPointerDown(event: PointerEvent): void {
-    if (pointer || event.button !== 0) return;
-    event.preventDefault();
+    if (pointer || !event.isPrimary || event.button !== 0) return;
     const pieceElement = (event.target as Element).closest<SVGElement>('[data-piece]');
     const pieceIndex = pieceElement ? Number(pieceElement.dataset.piece) : null;
     const point = boardPoint(event);
@@ -209,22 +217,30 @@ export function mountPuzzle(container: HTMLElement, context: GameContext): () =>
     // piece. If this becomes a drag, the grabbed piece still follows naturally.
     const placeOnTap = placementArmed;
     placementArmed = false;
+    pointer = {
+      id: event.pointerId,
+      pieceIndex,
+      startClient: { x: event.clientX, y: event.clientY },
+      offset: pieceIndex === null ? { x: 0, y: 0 } : { x: point.x - poses[pieceIndex].x, y: point.y - poses[pieceIndex].y },
+      originalPose: pieceIndex === null ? undefined : { ...poses[pieceIndex] },
+      originalSelection: selectedIndex,
+      dragged: false,
+      placeOnTap,
+    };
     if (pieceIndex !== null && !placeOnTap) selectedIndex = pieceIndex;
-    pointer = { id: event.pointerId, pieceIndex, start: point,
-      offset: pieceIndex === null ? { x: 0, y: 0 } : { x: point.x - poses[pieceIndex].x, y: point.y - poses[pieceIndex].y }, dragged: false, placeOnTap };
     svg.setPointerCapture(event.pointerId);
     svg.focus({ preventScroll: true });
-    renderBoard();
   }
 
   function onPointerMove(event: PointerEvent): void {
-    if (!pointer || pointer.id !== event.pointerId || pointer.pieceIndex === null) return;
-    const point = boardPoint(event);
-    if (!pointer.dragged && Math.hypot(point.x - pointer.start.x, point.y - pointer.start.y) > 6) {
+    if (!pointer || pointer.id !== event.pointerId) return;
+    if (!pointer.dragged && Math.hypot(event.clientX - pointer.startClient.x, event.clientY - pointer.startClient.y) >= 7) {
       pointer.dragged = true;
-      selectedIndex = pointer.pieceIndex;
     }
-    if (pointer.dragged) updatePose(point.x - pointer.offset.x, point.y - pointer.offset.y);
+    if (!pointer.dragged || pointer.pieceIndex === null) return;
+    const point = boardPoint(event);
+    selectedIndex = pointer.pieceIndex;
+    updatePose(point.x - pointer.offset.x, point.y - pointer.offset.y);
   }
 
   function onPointerUp(event: PointerEvent): void {
@@ -233,16 +249,35 @@ export function mountPuzzle(container: HTMLElement, context: GameContext): () =>
       const point = boardPoint(event);
       updatePose(point.x, point.y);
       say('ピースを置いたよ。矢印で少しずつ動かせるよ。');
-    } else if (pointer.dragged) {
+    } else if (pointer.dragged && pointer.pieceIndex !== null) {
+      const point = boardPoint(event);
+      updatePose(point.x - pointer.offset.x, point.y - pointer.offset.y);
       say('いい場所に置けたら、たしかめてみよう。');
-    } else {
+    } else if (!pointer.dragged) {
+      renderBoard();
       say(`ピース${challenge().pieces[selectedIndex].label}を選んだよ。置く場所をタップしてみよう。`);
     }
-    if (svg.hasPointerCapture(event.pointerId)) svg.releasePointerCapture(event.pointerId);
     pointer = null;
+    if (svg.hasPointerCapture(event.pointerId)) svg.releasePointerCapture(event.pointerId);
   }
 
-  function onPointerCancel(): void { pointer = null; }
+  function onPointerCancel(event?: PointerEvent): void {
+    if (!pointer || (event && event.pointerId !== pointer.id)) return;
+    const active = pointer;
+    pointer = null;
+    selectedIndex = active.originalSelection;
+    placementArmed = active.placeOnTap;
+    if (active.pieceIndex !== null && active.originalPose) poses[active.pieceIndex] = active.originalPose;
+    if (svg.hasPointerCapture(active.id)) svg.releasePointerCapture(active.id);
+    renderBoard();
+  }
+  const onWindowBlur = () => onPointerCancel();
+
+  // SVG shapes do not consistently own native pan gestures across browsers.
+  // Reserve a touch that starts on a piece; the surrounding paper can still scroll.
+  function onPieceTouch(event: TouchEvent): void {
+    if (event.cancelable && (event.target as Element).closest('[data-piece]')) event.preventDefault();
+  }
 
   function onClick(event: MouseEvent): void {
     const button = (event.target as Element).closest<HTMLButtonElement>('button');
@@ -284,17 +319,19 @@ export function mountPuzzle(container: HTMLElement, context: GameContext): () =>
   }
 
   container.addEventListener('click', onClick);
+  svg.addEventListener('touchstart', onPieceTouch, { passive: false });
   svg.addEventListener('pointerdown', onPointerDown);
   svg.addEventListener('pointermove', onPointerMove);
   svg.addEventListener('pointerup', onPointerUp);
   svg.addEventListener('pointercancel', onPointerCancel);
+  svg.addEventListener('lostpointercapture', onPointerCancel);
+  window.addEventListener('blur', onWindowBlur);
   svg.addEventListener('keydown', onKeyDown);
   loadChallenge(Math.max(0, PUZZLE_CHALLENGES.findIndex(item => 'puzzle-' + item.id === context.initialTaskId)));
   const resizeObserver = new ResizeObserver(() => {
     const nextCompact = canvas.clientWidth < 360;
     if (nextCompact === compactBoard) return;
-    if (pointer && svg.hasPointerCapture(pointer.id)) svg.releasePointerCapture(pointer.id);
-    pointer = null;
+    onPointerCancel();
     compactBoard = nextCompact;
     poses = poses.map((pose, index) => {
       // Keep pieces at the target in place; only move the off-board play area.
@@ -309,10 +346,13 @@ export function mountPuzzle(container: HTMLElement, context: GameContext): () =>
 
   return () => {
     container.removeEventListener('click', onClick);
+    svg.removeEventListener('touchstart', onPieceTouch);
     svg.removeEventListener('pointerdown', onPointerDown);
     svg.removeEventListener('pointermove', onPointerMove);
     svg.removeEventListener('pointerup', onPointerUp);
     svg.removeEventListener('pointercancel', onPointerCancel);
+    svg.removeEventListener('lostpointercapture', onPointerCancel);
+    window.removeEventListener('blur', onWindowBlur);
     svg.removeEventListener('keydown', onKeyDown);
     resizeObserver.disconnect();
     pointer = null;
