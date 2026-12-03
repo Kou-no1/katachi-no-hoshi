@@ -1,0 +1,69 @@
+{
+  "layouts": [
+    {
+      "width": 320,
+      "columns": [
+        1
+      ],
+      "minimumArt": 51
+    },
+    {
+      "width": 375,
+      "columns": [
+        2
+      ],
+      "minimumArt": 51
+    },
+    {
+      "width": 390,
+      "columns": [
+        2
+      ],
+      "minimumArt": 51
+    },
+    {
+      "width": 768,
+      "columns": [
+        3
+      ],
+      "minimumArt": 51
+    },
+    {
+      "width": 1024,
+      "columns": [
+        3
+      ],
+      "minimumArt": 51
+    },
+    {
+      "width": 1366,
+      "columns": [
+        4
+      ],
+      "minimumArt": 51
+    }
+  ],
+  "catalogue": {
+    "gradeFour": {
+      "families": 11,
+      "entries": 91
+    },
+    "rotation": {
+      "families": 6,
+      "entries": 24
+    },
+    "movies": {
+      "families": 11,
+      "entries": 75
+    }
+  },
+  "motion": {
+    "peak": 1,
+    "offscreen": 0,
+    "idle": 21,
+    "seen": 2,
+    "changed": 2
+  },
+  "previewMediaRequests": 0,
+  "errors": []
+}

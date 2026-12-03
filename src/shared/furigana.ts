@@ -2,6 +2,12 @@ import { MATH_READINGS } from './math-readings';
 
 /** Readings for the authored interface. Keep readings local and reviewable. */
 const BASE_READINGS: Record<string, string> = {
+  "前回": "ぜんかい",
+  "達人": "たつじん",
+  "静止画": "せいしが",
+  "縮小": "しゅくしょう",
+  "育った": "そだった",
+  "絵": "え",
   "人": "ひと",
   "結": "むす",
   "沿": "そ",

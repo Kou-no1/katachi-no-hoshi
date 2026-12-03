@@ -1,11 +1,11 @@
-import { rotationChart } from './star-chart';
+import { cardHome } from './home-cards';
 import { researchLinks, researchUnit } from './research';
 import { stampLevel } from '../progress/evidence';
 import { LEARNING_LABS, labCompletedCount } from '../curriculum';
 import { SILHOUETTES, WORDS } from '../hirosa/catalog';
 import { pictureThumbnail } from '../hirosa/thumbnail';
 import { portalProgress, SKILL_STATE_LABELS } from '../progress';
-import { dueFigures } from '../progress/evidence';
+
 import {
   COURSES,
   ELEMENTARY_UNITS,
@@ -18,13 +18,12 @@ import {
   type PortalTask,
 } from './catalog';
 import { diagram } from './art';
-import { suggestedPractice } from './mistakes';
-import { readingSegments } from '../shared/furigana';
+
 import { SUBSKILL_LABELS, SUBSKILL_TASKS, type Subskill } from './subskills';
-import { resumeActivity, resumeSeed } from './resume';
-import { stepHref } from '../daily/planner';
 import { movieCards, movieLibrary, moviesForUnit } from './movies';
-import { MOVIES } from '../movies/catalog';
+import { curriculumIndex, directoryGroup } from './directory';
+import { freeLabCards } from './workshop-directory';
+import { listMode, viewSwitch } from './material-cards';
 import { readProgress } from '../storage';
 
 export const sections: Record<string, string> = {
@@ -69,19 +68,8 @@ function taskList(items: PortalTask[], expanded = false) {
     })
     .join('');
 }
-function themeCard(id: string) {
-  const theme = LESSON_THEMES.find((t) => t.id === id)!;
-  return (
-    '<a class="portal-theme" href="#unit/' +
-    id +
-    '"><span class="portal-figure">' +
-    diagram(id) +
-    '</span><strong>' +
-    esc(theme.title) +
-    '</strong><span>' +
-    inTheme(id).length +
-    '問　→</span></a>'
-  );
+function themeLinks() {
+  return LESSON_THEMES.map(theme => '<a class="portal-item" href="#unit/'+theme.id+'">'+esc(theme.title)+'　→</a>').join('');
 }
 const studio = () =>
   '<a class="seed-link" href="#unit/hirosa"><div><small>面積の実験室</small><h3>ひろさのたね</h3><p>タイルをならべて、どうぶつの形をうめよう。</p></div>' +
@@ -100,121 +88,7 @@ try {
 } catch {
   /* settings are optional */
 }
-function home() {
-  const last = TASK_BY_ID.get(resumeActivity() ?? portalProgress.lastTaskId() ?? '');
-  const matching = TASKS.filter(
-    (t) =>
-      (!prefs.grade || t.grades.includes(prefs.grade)) &&
-      (!prefs.skill || t.skills.includes(prefs.skill))
-  );
-  const candidates = [
-    ...matching.filter((t) => t.lab === 'lesson'),
-    ...matching.filter((t) => t.lab !== 'lesson'),
-  ];
-  const suggested = portalProgress.recommend(candidates.map((t) => t.id));
-  const next = last ?? TASK_BY_ID.get(suggested ?? '') ?? inTheme('P08')[0];
-  const review = dueFigures(portalProgress.history(), Date.now(), ids).slice(0, 2);
-  const staticItem = next.lab === 'senior' ? next :
-    inTheme(next.unit).find((t) => t.level === 'transfer') ??
-    TASKS.find((t) => t.lab === 'lesson' && t.level === 'transfer');
-  const suggestedTask = suggested ? TASK_BY_ID.get(suggested) : undefined;
-  const previousTheme = LESSON_THEMES.find((t) => t.id === last?.unit);
-  const supportTheme =
-    previousTheme && portalProgress.needsPrerequisite(inTheme(previousTheme.id).map((t) => t.id))
-      ? previousTheme.prerequisiteIds[0]
-      : undefined;
-  const practice = suggestedPractice(portalProgress);
-  const suggestions =
-    (practice
-      ? '<a class="portal-item" href="#unit/' +
-        practice.unit +
-        '"><span>' +
-        esc(practice.label) +
-        '</span><span>→</span></a>'
-      : '') +
-    (candidates.length ? '' : '<p>この設定の教材は準備中です。ほかの単元からもはじめられます。</p>') +
-    (last && suggestedTask && suggestedTask.id !== last.id
-      ? '<p>つぎのおすすめ</p>' + link(suggestedTask)
-      : '') +
-    (supportTheme
-      ? '<a class="portal-item" href="#unit/' +
-        supportTheme +
-        '"><span>ひとつ前の考え方をためす</span><span>→</span></a>'
-      : '');
-  const options = (obj: Record<string, string>, v: string, labels: boolean) =>
-    '<option value="">おまかせ</option>' +
-    Object.entries(obj)
-      .map(
-        ([k, s]) =>
-          '<option value="' +
-          k +
-          '" ' +
-          (v === k ? 'selected' : '') +
-          '>' +
-          esc(
-            readingSegments(labels ? s : k)
-              .map((part) => part.reading ?? part.text)
-              .join('')
-          ) +
-          '</option>'
-      )
-      .join('');
-  return (
-    '<section class="sky-cover"><div><h1>星図の観測台</h1><p>かたちを まわして、てんせんの おてほんに かさねよう。</p><a class="sky-primary" href="#observatory">もんだいを ひらく</a></div>' + rotationChart() + '</section>' +
-    (last
-      ? '<a class="portal-item" href="' +
-        (['elementary', 'auxiliary', 'junior','senior'].includes(last.lab)
-          ? stepHref(
-              { id: last.id, seed: resumeSeed(last.id) ?? '0', role: 'retry', status: 'ready' },
-              false
-            )
-          : taskHref(last.id)) +
-        '">つづきから　' +
-        esc(last.title) +
-        '　→</a>'
-      : '') +
-    '<a class="portal-item" href="#daily"><span>今日の学習</span><span>5〜10分　→</span></a>' +
-    researchLinks +
-    '<div class="home-features"><a class="film-link" href="#lessons"><div><small>動く図形図鑑</small><h3>図形の動画</h3><p>予想して、動きを見てみよう。</p></div><img width="144" height="81" loading="lazy" alt="" src="' +
-    import.meta.env.BASE_URL +
-    'movie-thumbs/cube-net.png"></a>' +
-    studio() +
-    '</div>' +
-    '<div class="portal-home-grid"><section><h2>自分でえらぶ</h2><div class="portal-indices"><a href="#routes">図形の学習星図 →</a><a href="#mixed">総合問題・実力チェック →</a>' +
-    Object.entries(sections)
-      .filter(([k]) => k !== 'home' && k !== 'records')
-      .map(([k, s]) => '<a href="#' + k + '"><span>' + s + '</span><span>→</span></a>')
-      .join('') +
-    '</div></section><section><h2>思い出してみよう</h2>' +
-    (review.length
-      ? review
-          .map(({ taskId, seed }) => {
-            const t = TASK_BY_ID.get(taskId)!;
-            return ['elementary', 'auxiliary', 'junior','senior'].includes(t.lab)
-              ? '<a class="portal-item" href="' +
-                  stepHref({ id: taskId, seed, role: 'retry', status: 'ready' }, false) +
-                  '"><span>' +
-                  esc(t.title) +
-                  '</span><span>↗</span></a>'
-              : link(t);
-          })
-          .join('')
-      : '<p>問題をたしかめると、あとでここに復習が出るよ。</p>') +
-    (staticItem
-      ? '<a class="portal-item" href="' +
-        taskHref(staticItem.id) +
-        (staticItem.lab === 'senior' ? '?view=check&seed=' + ((Number(resumeSeed(staticItem.id) ?? 0) + 1) % 8) : staticItem.lab === 'lesson' ? '?view=check' : '') +
-        '"><span>別の図でたしかめる</span><span>→</span></a>'
-      : '') +
-    suggestions +
-    '<a class="portal-item" href="#check"><span>８つの力をためす</span><span>→</span></a></section></div>' +
-    '<details class="portal-list"><summary>おすすめの設定</summary><div class="portal-filters"><label>学年・科目 <select data-pref="grade">' +
-    options(COURSES, prefs.grade, false) +
-    '</select></label><label>好きなテーマ <select data-pref="skill">' +
-    options(SKILLS, prefs.skill, true) +
-    '</select></label><button class="button" data-pref-save>設定を使う</button></div></details>'
-  );
-}
+function home() { return cardHome(prefs); }
 function animalIndex() {
   const levels = WORDS.levelNames.map((name, index) => {
     const cards = SILHOUETTES.filter((picture) => picture.level === index + 1).map(
@@ -378,16 +252,14 @@ function records() {
   );
 }
 function lessons(filter: string) {
-  return (
-    movieLibrary(filter) +
-    '<h2>動かして学ぶ９テーマ</h2><div class="portal-themes">' +
-    LESSON_THEMES.map((t) => themeCard(t.id)).join('') +
-    '</div>'
-  );
+  return movieLibrary(filter) + (filter || directoryGroup() ? '' :
+    '<details class="portal-list"><summary>動かして学ぶ９テーマ</summary>' + themeLinks() + '</details>');
 }
 function labs() {
+  const heading = '<h1>自由実験室</h1>' + viewSwitch();
+  if (!listMode()) return heading + freeLabCards();
   return (
-    '<h1>自由実験室</h1><a class="portal-item" href="#net-atlas">箱になる11の展開図をしらべる　→</a>' +
+    heading + '<a class="portal-item" href="#net-atlas">箱になる11の展開図をしらべる　→</a>' +
     researchLinks +
     '<a class="portal-item" href="#observatory">星図の観測台　→</a>' +
     studio() +
@@ -454,44 +326,10 @@ export function mountIndex(host: HTMLElement, section: string, filter: string) {
             taskList(TASKS) +
             '</div>');
     } else {
-      const byGrade = section === 'courses';
-      const map: Record<string, string> = byGrade ? COURSES : SKILLS;
-      const selected = Object.hasOwn(map, filter) ? filter : '';
-      const filtered = TASKS.filter((t) => (byGrade ? t.grades : t.skills).includes(selected));
-      html =
-        '<h1>' +
-        sections[section] +
-        '</h1><nav class="portal-chips">' +
-        Object.entries(map)
-          .map(
-            ([k, v]) =>
-              '<a href="#' +
-              section +
-              '/' +
-              encodeURIComponent(k) +
-              '" ' +
-              (selected === k ? 'aria-current="page"' : '') +
-              '>' +
-              esc(byGrade ? k : v) +
-              '</a>'
-          )
-          .join('') +
-        '</nav>' +
-        (byGrade && MOVIES.some((m) => m.grade === selected)
-          ? '<a class="portal-item" href="#lessons/' +
-            encodeURIComponent(selected) +
-            '">この学年の動画へ　→</a>'
-          : '') +
-        (selected
-          ? '<h2>' +
-            esc(map[selected]) +
-            '</h2>' +
-            (filtered.length ? taskList(filtered) : '<p>この科目の教材は準備中です。</p>')
-          : '<p>' +
-            (byGrade ? '学年や科目' : 'ためしたい力') +
-            'をえらぶと、つながる教材が見つかります。</p>');
+      html = curriculumIndex(section, filter, directoryGroup(), taskList);
     }
     host.innerHTML = '<div class="portal-page">' + html + '</div>';
+    host.dispatchEvent(new Event('material-render'));
   }
   render();
   host.addEventListener(

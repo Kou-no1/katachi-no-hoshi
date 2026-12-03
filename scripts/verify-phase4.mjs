@@ -35,7 +35,7 @@ const missing = [],
   links = new Set(),
   knownTasks = new Set(TASKS.map((t) => t.id)),
   knownFilms = new Set(MOVIES.map((m) => m.id));
-const widths = [320, 375, 768, 1024, 1366];
+const widths = [320, 375, 390, 768, 1024, 1366];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('response', (r) => {
   if (r.status() >= 400) errors.push(r.status() + ' ' + r.url());
@@ -145,8 +145,8 @@ try {
     for (const route of hubs) {
       await go(route);
       if (route === 'home') {
-        await checkLabel(page.locator('.research-links a[href="#space-lab"]'), '立体', 'の');
-        await checkLabel(page.locator('.portal-indices a[href="#routes"]'), '図形', 'の');
+        await checkLabel(page.locator('#lab-content a[href="#space-lab"]'), '立体', 'の');
+        await checkLabel(page.locator('#lab-content a[href="#routes"]'), '図形', 'の');
       }
       if (route === 'task/hs2-distance') {
         await page.locator('[data-lab] summary').click();

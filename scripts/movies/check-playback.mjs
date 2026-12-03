@@ -16,6 +16,7 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(new URL('#lessons', base).href);
+  await page.locator('[data-card-view="list"]').click();
   await page.locator('.movie-card').first().waitFor();
   const movies = await page.locator('.movie-card').evaluateAll((cards) =>
     cards.map((card) => {
@@ -51,6 +52,20 @@ try {
     }
     assert.notEqual(frames[1], frames[2], id + ' operation diagram');
     assert.ok(await page.locator('.film-links a[href^="#task/"]').count(), id + ' check link');
+    if (i === 0) {
+      // Exercise the browser print entry point without opening an OS print dialog.
+      await page.evaluate(() => {
+        window.print = () => { document.body.dataset.printed = 'true'; };
+      });
+      await page.locator('[data-film="sheet"]').click();
+      await page.waitForFunction(() => document.body.dataset.printed === 'true');
+      await page.emulateMedia({ media: 'print' });
+      const figures = page.locator('.film-sheet-scenes figure');
+      assert.equal(await figures.count(), 4, 'printable scene cards');
+      assert.ok(await figures.first().isVisible(), 'scene cards must be shown on paper');
+      assert.equal(await figures.locator('svg').count(), 4, 'a diagram on each scene card');
+      await page.emulateMedia({ media: 'screen' });
+    }
     if (id.startsWith('hs') && sizes[i % sizes.length] <= 375) {
       const value = page.locator('.film-value');
       assert.ok(await value.isVisible(), id + ' mobile equation');

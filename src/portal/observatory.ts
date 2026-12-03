@@ -1,5 +1,6 @@
 import { portalProgress } from '../progress';
 import { stampLevel } from '../progress/evidence';
+import { rememberActivity } from './resume';
 export const OBSERVATORY_ID = 'obs-quarter';
 export function mountObservatory(host: HTMLElement) {
   const frame = document.createElement('iframe');
@@ -37,6 +38,7 @@ export function mountObservatory(host: HTMLElement) {
         msg.index < 6;
       if ((msg.type === 'open' || (msg.type === 'ready' && msg.playing)) && valid) {
         active = msg.attempt;
+        rememberActivity(OBSERVATORY_ID);
         portalProgress.reopen(OBSERVATORY_ID, 'obs.' + active, {
           seed: String(msg.index),
           eligible: true,

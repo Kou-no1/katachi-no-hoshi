@@ -13,19 +13,21 @@ import { rememberActivity } from './portal/resume';
 import { canonicalSeed } from './elementary/catalog';
 import { markMovieWatched, resetDailyRecords } from './daily/session';
 import { mountIndex, sections } from './portal/home';
+import { observeMaterialCards } from './portal/card-motion';
+import { setCardView } from './portal/material-cards';
 import { TASK_BY_ID, taskHref } from './portal/catalog';
 import type { GameContext, LabId, MountLab } from './types';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 app.innerHTML = `
   <a class="skip-link" href="#lab-content">学習へすすむ</a>
-  <header class="wrap site-header"><a href="#home" class="brand"><svg class="sky-brand" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 31 15 7 35 25Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="7" r="3" fill="currentColor"/></svg>カタチのほし</a>
-    <details class="sky-settings"><summary>せってい</summary><div class="header-actions"><button class="button" id="ruby" aria-pressed="true">ふりがな</button><button class="button" id="sound" aria-pressed="false">よみあげ：オフ</button></div></details></header>
-  <details class="sky-directory"><summary class="wrap">きょうざいの もくじ</summary><nav class="portal-nav wrap" aria-label="教材をえらぶ">${Object.entries(
+  <header class="wrap site-header atlas-header"><a href="#home" class="brand"><svg class="sky-brand" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 31 15 7 35 25Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="7" r="3" fill="currentColor"/></svg>カタチのほし</a>
+  <details class="sky-directory"><summary>もくじ</summary><nav class="portal-nav" aria-label="教材をえらぶ">${Object.entries(
     sections
   )
     .map(([k, v]) => '<a href="#' + k + '" data-section="' + k + '">' + v + '</a>')
     .join('')}</nav></details>
+    <details class="sky-settings"><summary>せってい</summary><div class="header-actions"><button class="button" id="ruby" aria-pressed="true">ふりがな</button><button class="button" id="sound" aria-pressed="false">よみあげ：オフ</button><button type="button" class="button" data-card-motion>カードの動き</button></div></details></header>
   <main class="wrap portal-main"><div id="backlinks"></div><section id="lab-content" tabindex="-1" aria-label="図形の学習"></section>
     <div id="language-note"></div><details class="adult-notes"><summary>おうちの方・先生へ</summary><p>「どこを見てわかった？」と聞いてみてください。ヒント、実物、紙にかいた図も使えます。学習記録と作品はこのブラウザに保存されます。</p>
     <button class="button" id="reset-progress">星と学習記録をリセット</button></details></main>
@@ -33,7 +35,7 @@ app.innerHTML = `
   <div id="toast" class="toast" role="status" hidden></div>
   <dialog class="reset-dialog"><h2>記録をリセットしますか？</h2><p>星と学習記録を消します。作った作品と基地は残ります。</p><form method="dialog" class="button-row"><button class="button" value="cancel">やめる</button><button class="button" value="reset">リセットする</button></form></dialog>`;
 const directory = app.querySelector<HTMLDetailsElement>('.sky-directory')!;
-const wide = matchMedia('(min-width: 701px)');
+const wide = matchMedia('(min-width: 64rem)');
 const syncMenu = () => {
   directory.open = wide.matches;
 };
@@ -44,6 +46,14 @@ directory.addEventListener('click', (event) => {
 });
 observeFurigana(app);
 const host = document.querySelector<HTMLElement>('#lab-content')!;
+const refreshCards = observeMaterialCards(host, app);
+host.addEventListener('click', async (event) => {
+  const mode = (event.target as Element).closest<HTMLElement>('[data-card-view]')?.dataset.cardView;
+  if (mode !== 'list' && mode !== 'cards') return;
+  setCardView(mode);
+  await route();
+  host.querySelector<HTMLElement>(`[data-card-view="${mode}"]`)?.focus({ preventScroll: true });
+});
 const header = document.querySelector<HTMLElement>('#backlinks')!;
 const soundButton = document.querySelector<HTMLButtonElement>('#sound')!;
 let sound = false;
@@ -113,6 +123,7 @@ async function route() {
   cleanup?.();
   cleanup = undefined;
   host.replaceChildren();
+  refreshCards();
   const language = document.querySelector<HTMLElement>('#language-note')!;
   language.replaceChildren();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
@@ -161,6 +172,7 @@ async function route() {
   if (params.get('daily') === '1') header.innerHTML += '<a href="#daily">今日の学習へ</a>';
   if ((key === 'auxiliary' || key === 'proof' || key === 'compass') && !value) {
     host.innerHTML = '<article class="portal-page">' + researchIndex(key) + '</article>';
+    refreshCards();
     window.scrollTo(0, 0);
     return;
   }

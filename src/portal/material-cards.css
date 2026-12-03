@@ -1,0 +1,505 @@
+/* The index uses the same paper, ruling and ink as the worksheets. */
+.atlas-header.site-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(0.5rem, 1.9vw, 1.6rem);
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  padding-block: 0.55rem;
+  border-bottom: 1px solid var(--atlas-rule);
+}
+.atlas-header .brand {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: var(--atlas-tap);
+  font-weight: 800;
+  font-size: clamp(1.05rem, 2vw, 1.42rem);
+  white-space: nowrap;
+}
+.atlas-header .sky-brand {
+  width: 2rem;
+  height: 2rem;
+}
+.atlas-header .portal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(0.3rem, 0.85vw, 0.85rem);
+  border: 0;
+  padding: 0;
+}
+.atlas-header .portal-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--atlas-tap);
+  padding: 0.25rem 0.22rem;
+  font-size: 0.96rem;
+  border: 0;
+  text-decoration: none;
+}
+.atlas-header .portal-nav a[aria-current='page'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.45em;
+}
+.atlas-header .sky-settings > summary,
+.atlas-header .sky-directory > summary {
+  min-height: var(--atlas-tap);
+  align-content: center;
+  padding: 0.3rem 0.4rem;
+  border: 0;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.atlas-header .sky-settings .header-actions {
+  z-index: 10;
+  min-width: min(18rem, 80vw);
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+}
+@media (min-width: 64rem) {
+  .atlas-header .sky-directory > summary {
+    display: none;
+  }
+}
+@media (max-width: 63.999rem) {
+  .atlas-header .sky-directory {
+    margin-inline-start: auto;
+  }
+  .atlas-header .sky-directory > summary {
+    display: list-item;
+  }
+  .atlas-header .sky-directory[open] .portal-nav {
+    position: absolute;
+    z-index: 8;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0.6rem 1rem;
+    background: var(--atlas-paper);
+    border: 1px solid var(--atlas-rule);
+  }
+}
+.atlas-home {
+  --atlas-section-space: clamp(1.6rem, 3vw, 3rem);
+}
+.portal-page:has(> .atlas-home) {
+  padding-block-start: 0;
+}
+body[data-page='home'] #backlinks:empty {
+  display: none;
+}
+.atlas-home .mission-strip {
+  background: var(--atlas-navy);
+  color: var(--atlas-paper);
+  display: grid;
+  grid-template-columns: auto minmax(5rem, 1fr) auto;
+  align-items: center;
+  gap: clamp(0.8rem, 3vw, 3rem);
+  padding: clamp(1rem, 2.15vw, 1.65rem) clamp(1rem, 3vw, 2.25rem);
+  border-inline-start: 4px solid var(--atlas-gold);
+}
+.portal-page .mission-strip h1 {
+  font-size: clamp(1.28rem, 2.65vw, 2rem);
+  color: var(--atlas-paper);
+  margin: 0;
+  line-height: 1.55;
+  letter-spacing: 0.025em;
+}
+.mission-strip p {
+  color: var(--atlas-moon);
+  margin: 0.15rem 0 0;
+  font-weight: 540;
+  line-height: 1.65;
+}
+.daily-track {
+  color: var(--atlas-gold);
+  width: 100%;
+  max-width: 15rem;
+  justify-self: end;
+  max-height: 5rem;
+}
+.portal-page a.mission-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  min-height: var(--atlas-tap);
+  background: var(--atlas-gold);
+  color: var(--atlas-charcoal);
+  font-weight: 750;
+  text-decoration: none;
+  padding: 0.55rem 0.9rem;
+}
+.atlas-home .atlas-resume {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.1rem;
+  border-block-end: 1px solid var(--atlas-rule);
+  min-height: var(--atlas-tap);
+  padding: 0.45rem 0.15rem;
+}
+.portal-page .atlas-resume h2,
+.atlas-resume p {
+  font-size: 1rem;
+  margin: 0;
+  line-height: 1.65;
+}
+.atlas-resume p {
+  color: var(--atlas-muted);
+}
+.atlas-section {
+  margin-block: var(--atlas-section-space);
+}
+.atlas-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin-bottom: 0.7rem;
+}
+.portal-page .atlas-section h2 {
+  margin: 0;
+  line-height: 1.65;
+  font-size: clamp(1.25rem, 2.6vw, 1.75rem);
+  color: var(--atlas-navy);
+  letter-spacing: 0.035em;
+}
+.atlas-section:not(:first-of-type) + .atlas-section {
+  border-block-start: 1px solid var(--atlas-rule);
+  padding-top: var(--atlas-section-space);
+}
+.motion-button,
+.material-views button {
+  border: 1px solid var(--atlas-rule);
+  background: var(--atlas-paper);
+  color: var(--atlas-navy);
+  font: inherit;
+  min-height: var(--atlas-tap);
+  font-size: 0.94rem;
+  cursor: pointer;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--atlas-corner);
+}
+.motion-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.motion-button::before {
+  content: '';
+  width: 0.6rem;
+  height: 0.72rem;
+  box-sizing: border-box;
+  border: solid currentColor;
+  border-width: 0 0.19rem;
+}
+.motion-button[aria-pressed='false']::before {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0.34rem 0 0.34rem 0.55rem;
+  border-color: transparent transparent transparent currentColor;
+}
+.atlas-home .motion-button:disabled,
+.atlas-header [data-card-motion]:disabled {
+  opacity: 1;
+  color: var(--atlas-muted);
+  background: var(--atlas-paper);
+  cursor: default;
+}
+.motion-button:disabled::before {
+  content: none;
+}
+.material-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.75rem 0 1rem;
+}
+.material-views button[aria-pressed='true'] {
+  background: var(--atlas-navy);
+  color: var(--atlas-paper);
+  border-color: var(--atlas-navy);
+  font-weight: 700;
+}
+.material-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.7rem, 1.8vw, 1.4rem);
+  align-items: stretch;
+  margin: 0 0 0.8rem;
+}
+.portal-page a.material-card {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: 1.08fr 1fr;
+  overflow: visible;
+  text-decoration: none;
+  color: var(--atlas-navy);
+  background: var(--atlas-paper);
+  border: 1px solid var(--atlas-rule);
+  border-radius: 0;
+  box-shadow: none;
+}
+.material-card:focus-visible,
+.mission-link:focus-visible,
+.atlas-entry:focus-visible,
+.material-views button:focus-visible,
+.motion-button:focus-visible {
+  outline: 3px solid var(--atlas-blue);
+  outline-offset: 3px;
+}
+.material-figure {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.15rem 0.3rem;
+  padding: 0.45rem 0.57rem 0.12rem;
+  min-height: clamp(8.2rem, 13.6vw, 11.8rem);
+  background: var(--plate, var(--atlas-blue-wash));
+  overflow: hidden;
+  border-bottom: 1px solid var(--atlas-rule);
+}
+.material-card[data-preview='rotate'] {
+  --plate: #f4ecdc;
+}
+.material-card[data-preview='mirror'] {
+  --plate: #e8eef4;
+}
+.material-card[data-preview='angle'] {
+  --plate: #f2ece0;
+}
+.material-card[data-preview='perpendicular'] {
+  --plate: #e7edf0;
+}
+.material-card[data-preview='tiles'] {
+  --plate: #f3eddf;
+}
+.material-card[data-preview='net'] {
+  --plate: #e8edf4;
+}
+.material-card[data-preview='blocks'] {
+  --plate: #f2ecdf;
+}
+.material-card[data-preview='split'] {
+  --plate: #e9edf1;
+}
+.material-card[data-preview='congruent'] {
+  --plate: #f3ebdb;
+}
+.material-card[data-preview='similar'] {
+  --plate: #eaedf4;
+}
+.material-card[data-preview='section'] {
+  --plate: #e8edf0;
+}
+.material-card[data-preview='vector'] {
+  --plate: #efecdf;
+}
+.material-art {
+  grid-area: 2 / 1 / 3 / -1;
+  align-self: stretch;
+  position: relative;
+  min-height: 0;
+}
+.material-art img {
+  position: absolute;
+  inset: 0;
+}
+.material-art img,
+.material-frame,
+.material-frame > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.material-frame {
+  position: absolute;
+  inset: 0;
+}
+[data-playing] .material-art img {
+  visibility: hidden;
+}
+.material-grade,
+.material-stamp {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--atlas-navy);
+}
+.material-grade {
+  grid-area: 1 / 1;
+  overflow-wrap: anywhere;
+}
+.material-stamp {
+  grid-area: 1 / 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  font-variant-numeric: tabular-nums;
+}
+.material-stamp svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.material-copy {
+  padding: clamp(0.55rem, 1.1vw, 0.95rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+.material-copy strong {
+  display: block;
+  font-size: clamp(1.04rem, 1.55vw, 1.35rem);
+  line-height: 1.65;
+  letter-spacing: 0.018em;
+  font-weight: 750;
+}
+.material-action {
+  display: block;
+  font-size: clamp(0.94rem, 1.16vw, 1.02rem);
+  line-height: 1.7;
+}
+.material-facts {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.6rem;
+  margin-top: auto;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--atlas-rule);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--atlas-muted);
+}
+.material-facts > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.material-facts > span {
+  font-weight: 650;
+}
+.material-facts small {
+  font-size: inherit;
+}
+.atlas-more {
+  display: flex;
+  gap: 0.15rem 1.35rem;
+  flex-wrap: wrap;
+}
+.atlas-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--atlas-tap);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  color: var(--atlas-navy);
+  font-weight: 640;
+}
+.atlas-prefs {
+  margin-top: 1.1rem;
+}
+@media (max-width: 74.99rem) and (min-width: 43rem) {
+  .material-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 42.99rem) {
+  .material-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+  .atlas-home .mission-strip {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.3rem 0.6rem;
+    padding: 0.7rem 0.8rem;
+  }
+  .mission-strip .daily-track {
+    display: none;
+  }
+  .atlas-home .mission-strip > div {
+    display: contents;
+  }
+  .atlas-home .mission-strip h1 {
+    grid-column: 1/-1;
+  }
+  .atlas-home .mission-link {
+    grid-column: 2;
+    grid-row: 2;
+    white-space: nowrap;
+    gap: 0.45rem;
+    padding: 0.35rem 0.65rem;
+  }
+  .atlas-home .mission-strip p {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .mission-strip p {
+    font-size: 0.88rem;
+  }
+  .atlas-home .atlas-resume {
+    gap: 0.12rem 0.7rem;
+  }
+  .atlas-section-head {
+    gap: 0.15rem 0.4rem;
+  }
+  .motion-button {
+    padding: 0.25rem 0.45rem;
+    font-size: 0.86rem;
+  }
+  .material-stamp,
+  .material-grade {
+    font-size: 0.78rem;
+  }
+  .material-copy {
+    padding: 0.55rem 0.6rem;
+    gap: 0.25rem;
+  }
+}
+@media (max-width: 22.49rem) {
+  .material-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .material-figure {
+    min-height: 9.25rem;
+  }
+  .atlas-header.site-header {
+    gap: 0.2rem;
+  }
+  .atlas-header .brand {
+    gap: 0.25rem;
+  }
+  .atlas-header .sky-brand {
+    width: 1.65rem;
+    height: 1.65rem;
+  }
+  .atlas-header .sky-settings > summary,
+  .atlas-header .sky-directory > summary {
+    padding-inline: 0.15rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .material-card,
+  .material-frame {
+    animation: none;
+    transition: none;
+  }
+}
