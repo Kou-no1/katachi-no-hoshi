@@ -4,6 +4,24 @@ import { checkProof, checkStep, ruleStep, sampleSteps, validPair } from './model
 import { diagramSvg } from '../geometry/diagram';
 
 describe('proof workspaces', () => {
+  it('the drawn vertices satisfy every prescribed congruence or similarity correspondence and right-angle premise', () => {
+    for(const id of PROOF_IDS)for(let seed=0;seed<8;seed++){
+      const t=makeProof(id,seed), points=new Map(t.diagram.points.map(p=>[p.id,p]));
+      const distance=(a:string,b:string)=>Math.hypot(points.get(a)!.x-points.get(b)!.x,points.get(a)!.y-points.get(b)!.y);
+      for(const rule of t.rules){
+        if(!rule.pair)continue;
+        const [u,v]=rule.pair;
+        const ratios=[0,1,2].map(i=>distance(u[i],u[(i+1)%3])/distance(v[i],v[(i+1)%3]));
+        expect(ratios[1]).toBeCloseTo(ratios[0],10);
+        expect(ratios[2]).toBeCloseTo(ratios[0],10);
+        if(rule.yields==='cong')expect(ratios[0]).toBeCloseTo(1,10);
+      }
+      for(const a of t.diagram.angles.filter(a=>a.right)){
+        const u=distance(a.from,a.at),v=distance(a.to,a.at),w=distance(a.from,a.to);
+        expect((u*u+v*v)/(w*w)).toBeCloseTo(1,10);
+      }
+    }
+  });
   it('provides real complete arguments, linked geometry and eight nondegenerate poses for each workspace', () => {
     for (const id of PROOF_IDS) {
       const svg = new Set();

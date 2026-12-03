@@ -13,16 +13,6 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const encoder = process.env.FFMPEG || 'ffmpeg';
 const selected = process.argv.slice(2);
-const defaultFilms = [
-  'turn',
-  'area-perimeter',
-  'cube-net',
-  'parallel-angles',
-  'bisect-segment',
-  'prove-congruence',
-  'inscribed-angle',
-  'solid-triangle',
-];
 const fullHD = { width: 1920, height: 1080 },
   thumbSize = { width: 300, height: 225 },
   fps = 30;
@@ -33,7 +23,7 @@ const server = await createServer({
   server: { host: '127.0.0.1', port: 0, hmr: false },
 });
 const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'katachi-narration-'));
-let browser;
+let browser, staging;
 function stamp(seconds, separator) {
   return (
     '00:' +
@@ -59,10 +49,14 @@ try {
     thumbDir = path.join(root, 'public', 'movie-thumbs');
   await fs.mkdir(dir, { recursive: true });
   await fs.mkdir(thumbDir, { recursive: true });
-  const filmIds = selected.length ? selected.filter((x) => x !== '--thumbs-only') : defaultFilms;
-  for (const id of filmIds) if (!movies.some((m) => m.id === id)) throw Error('Unknown movie ' + id);
+  const requested = selected.filter(id => id !== '--thumbs-only');
+  const thumbsOnly = selected.includes('--thumbs-only');
+  for (const id of requested) if (!movies.some((m) => m.id === id)) throw Error('Unknown movie ' + id);
+  const filmIds = thumbsOnly ? [] : requested.length ? requested : movies.filter(m => m.mp4).map(m => m.id);
+  const covers = thumbsOnly && requested.length ? movies.filter(m => requested.includes(m.id)) : movies;
+  if (filmIds.length) staging = await fs.mkdtemp(path.join(dir, '.render-'));
   await page.setViewportSize(thumbSize);
-  for (const movie of movies) {
+  for (const movie of covers) {
     await page.evaluate(({ id, time }) => window.drawFrame(id, time, true), {
       id: movie.id,
       time: movie.duration === 48 ? 30 : timelines[movie.id][4].time + 1,
@@ -94,7 +88,7 @@ try {
       );
       if ((await closed)[0] !== 0) throw Error('Japanese narration failed for ' + id);
     }
-    const output = path.join(dir, id);
+    const output = path.join(staging, id);
     const entries = (separator) =>
       chapters
         .map(
@@ -153,7 +147,7 @@ try {
         '-crf',
         '23',
         '-threads',
-        '3',
+        '2',
         '-pix_fmt',
         'yuv420p',
         '-movflags',
@@ -181,6 +175,9 @@ try {
       }
       proc.stdin.end();
       if ((await finished)[0] !== 0) throw Error('FFmpeg failed ' + id);
+      for (const ext of ['.srt', '.vtt', '.png', '.mp4']) {
+        await fs.rename(output + ext, path.join(dir, id + ext));
+      }
     } catch (error) {
       proc.kill();
       throw error;
@@ -190,5 +187,6 @@ try {
 } finally {
   await browser?.close();
   await server.close();
+  if (staging) await fs.rm(staging, { recursive: true, force: true });
   await fs.rm(temp, { recursive: true, force: true });
 }

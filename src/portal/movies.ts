@@ -18,7 +18,7 @@ export function movieCards(movies: readonly Movie[]) {
   );
 }
 export function movieLibrary(grade: string) {
-  const grades = ['小1', '小2', '小3', '小4', '小5', '小6', '中1', '中2', '中3'];
+  const grades = ['小1', '小2', '小3', '小4', '小5', '小6', '中1', '中2', '中3', '数学Ⅰ', '数学A', '数学Ⅱ', '数学Ⅲ', '数学C'];
   const selected = grades.includes(grade) ? grade : '';
   const filters = ['', ...grades]
     .map(
@@ -27,7 +27,7 @@ export function movieLibrary(grade: string) {
     )
     .join('');
   return (
-    '<h1>動く図形図鑑</h1><nav class="portal-chips" aria-label="動画の学年">' +
+    '<h1>動く図形図鑑</h1><nav class="portal-chips" aria-label="動画の学年・科目">' +
     filters +
     '</nav>' +
     movieCards(MOVIES.filter((m) => !selected || m.grade === selected))

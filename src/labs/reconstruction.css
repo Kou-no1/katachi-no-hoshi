@@ -2,32 +2,32 @@
 .reconstruction-intro { margin-bottom: 16px; }
 .reconstruction-intro .task-description { margin-bottom: 10px; }
 .reconstruction-projections { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0; }
-.reconstruction-projection { min-width: 0; padding: 12px; border: 2px solid #dce5d9; border-radius: 18px; background: #fcfaf2; text-align: center; }
+.reconstruction-projection { min-width: 0; padding: 12px; border: 2px solid var(--atlas-rule); border-radius: 18px; background: var(--atlas-paper); text-align: center; }
 .reconstruction-projection h3 { font-size: 15px; line-height: 2; margin-bottom: 4px; }
 .reconstruction-projection svg { display: block; width: 100%; height: 160px; }
 .reconstruction-projection .small-text { min-height: 27px; font-size: 11px; }
-.reconstruction-projection.is-match { border-color: #81b8a2; background: #edf4e9; }
-.reconstruction-projection.is-mismatch { border-color: #cb926c; background: #fcf2e5; }
+.reconstruction-projection.is-match { border-color: var(--atlas-blue); background: var(--atlas-blue-wash); }
+.reconstruction-projection.is-mismatch { border-color: var(--atlas-orange); background: var(--atlas-gold-wash); }
 .stage-workspace.reconstruction-workspace { grid-template-columns: minmax(0, 1fr) 188px; }
-.reconstruction-world { min-width: 0; background: #f9f6ed; }
+.reconstruction-world { min-width: 0; background: var(--atlas-paper); }
 .reconstruction-world h3 { padding: 18px 10px 8px; text-align: center; font-size: 15px; line-height: 2; }
 .reconstruction-world h3 span { font-size: 12px; color: var(--muted); }
 .reconstruction-scene.canvas-host { height: 410px; }
 .reconstruction-scene > svg { position: absolute; inset: 0; }
 .reconstruction-front { padding: 8px 10px 16px; text-align: center; }
-.reconstruction-front > span { color: #c77c5d; }
+.reconstruction-front > span { color: var(--atlas-orange); }
 .stage-controller.reconstruction-controller { display: flex; flex-direction: column; gap: 10px; padding: 18px 12px; }
 .reconstruction-controller h3 { font-size: 14px; line-height: 2; }
-.reconstruction-controller .button { min-width: 44px; min-height: 44px; padding: 8px 3px; font-size: 12px; white-space: normal; }
+.reconstruction-controller .button { min-width: var(--atlas-tap); min-height: var(--atlas-tap); padding: 8px 3px; font-size: 12px; white-space: normal; }
 .reconstruction-views, .reconstruction-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .reconstruction-grid { display: grid; grid-template-columns: repeat(3, minmax(44px, 1fr)); gap: 4px; }
-.reconstruction-cell.button { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px; min-height: 50px; line-height: 1.2; background: #fffdf8; }
-.reconstruction-cell span { font-size: 10px; color: #8b9a85; }
+.reconstruction-cell.button { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px; min-height: 50px; line-height: 1.2; background: var(--atlas-paper); }
+.reconstruction-cell span { font-size: 10px; color: var(--atlas-muted); }
 .reconstruction-cell strong { font-size: 18px; }
-.reconstruction-origin.button { background: #f6e7bc; border-color: #c1a761; }
-.reconstruction-origin span { color: #9e7521; }
+.reconstruction-origin.button { background: var(--atlas-gold-wash); border-color: var(--atlas-gold); }
+.reconstruction-origin span { color: var(--atlas-gold-ink); }
 .reconstruction-grid-front { text-align: center; }
-.reconstruction-hint { padding: 10px; background: #f6edda; border-radius: 12px; }
+.reconstruction-hint { padding: 10px; background: var(--atlas-gold-wash); border-radius: 12px; }
 .reconstruction-result { padding: 18px 20px; border-top: 1px solid var(--line); }
 .reconstruction-result .feedback { margin: 0; line-height: 2.2; }
 @media (max-width: 760px) {

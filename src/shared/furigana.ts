@@ -1,3 +1,5 @@
+import { MATH_READINGS } from './math-readings';
+
 /** Readings for the authored interface. Keep readings local and reviewable. */
 const BASE_READINGS: Record<string, string> = {
   "人": "ひと",
@@ -176,7 +178,7 @@ const BASE_READINGS: Record<string, string> = {
   思: 'おも', 押: 'お', 変: 'か', 閉: 'と', 重: 'かさ', 直: 'なお',
   試: 'ため', 次: 'つぎ', 出: 'で', 指: 'ゆび',
 };
-const READINGS: Record<string,string> = { ...BASE_READINGS,
+const READINGS: Record<string,string> = { ...MATH_READINGS, ...BASE_READINGS,
   '上下':'じょうげ', '交線':'こうせん', '外形':'がいけい', '奥行':'おくゆ', '小三角形':'しょうさんかくけい', '集合':'しゅうごう',
   '一回転':'いっかいてん', '反時計回':'はんとけいまわ',
   '比':'ひ', '比べ':'くらべ', '組':'くみ', '組む':'くむ', '組ん':'くん', '組ま':'くま', '組み':'くみ',
@@ -527,7 +529,7 @@ for (const key of Object.keys(READINGS).sort((a,b)=>b.length-a.length)) {
 }
 const hasKanji = (value: string) => /[\p{Script=Han}々]/u.test(value);
 
-export function readingSegments(text: string): { text: string; reading?: string }[] {
+export function readingSegments(text: string, math = false): { text: string; reading?: string }[] {
   const segments: { text: string; reading?: string }[] = [];
   let index = 0;
   while (index < text.length) {
@@ -539,7 +541,10 @@ export function readingSegments(text: string): { text: string; reading?: string 
       index++;
       continue;
     }
-    let reading = READINGS[word];
+    let reading = (math ? MATH_READINGS[word] : undefined) ?? READINGS[word];
+    if (math && word === '角') reading = 'かく';
+    if (math && word === '比') reading = text[index + 1] === 'べ' ? 'くら' : 'ひ';
+    if (math && word === '正' && text[index + 1] !== 'し') reading = 'せい';
     if (word === '分' && /[0-9０-９]\s*$/.test(text.slice(0,index))) {
       reading = /[013468０１３４６８]\s*$/.test(text.slice(0,index)) ? 'ぷん' : 'ふん';
     }
@@ -598,7 +603,7 @@ function annotate(root: Node) {
     while ((node=walker.nextNode())) add(node);
   }
   for (const node of nodes) {
-    const segments = readingSegments(node.data);
+    const segments = readingSegments(node.data, !!node.parentElement?.closest('.hs-page,[data-math-readings]'));
     if (!segments.some(segment=>segment.reading)) continue;
     const fragment = document.createDocumentFragment();
     for (const segment of segments) {

@@ -16,7 +16,7 @@ function projectionSvg(cells: readonly ProjectedCell[], frame: readonly Projecte
   const width = (maxU - minU + 1) * 32 + 16;
   const height = (maxV - minV + 1) * 32 + 16;
   return `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true">${cells.map((cell) =>
-    `<rect x="${8 + (cell.u - minU) * 32}" y="${8 + (maxV - cell.v) * 32}" width="32" height="32" fill="#89b5d1" stroke="#294f49" stroke-width="1.4" />`).join('')}</svg>`;
+    `<rect x="${8 + (cell.u - minU) * 32}" y="${8 + (maxV - cell.v) * 32}" width="32" height="32" fill="#8cb8d4" stroke="#20314e" stroke-width="1.4" />`).join('')}</svg>`;
 }
 
 function diagonalSvg(blocks: readonly Block[]): string {
@@ -27,8 +27,8 @@ function diagonalSvg(blocks: readonly Block[]): string {
   const minY = Math.min(...allPoints.map(([, y]) => y)) - 15;
   const maxX = Math.max(...allPoints.map(([x]) => x)) + 15;
   const maxY = Math.max(...allPoints.map(([, y]) => y)) + 15;
-  const face = (vertices: [number, number][], fill: string) => `<polygon points="${vertices.map((p) => p.join(',')).join(' ')}" fill="${fill}" stroke="#294f49" stroke-width="1.3" stroke-linejoin="round" />`;
-  const colors = [['#add1bd', '#81b8a2', '#6c9f8a'], ['#f8bf9f', '#f19b79', '#d88966']];
+  const face = (vertices: [number, number][], fill: string) => `<polygon points="${vertices.map((p) => p.join(',')).join(' ')}" fill="${fill}" stroke="#20314e" stroke-width="1.3" stroke-linejoin="round" />`;
+  const colors = [['#d1bedb', '#b49ac5', '#9277a4'], ['#f1c9ad', '#e5a27c', '#c77d56']];
   return `<svg viewBox="${minX} ${minY} ${maxX - minX} ${maxY - minY}" aria-hidden="true">${[...blocks].sort((a, b) => a.x + a.z - b.x - b.z || a.y - b.y).map(({ x, y, z }) => {
     const color = colors[y % colors.length];
     return face([point(x, y + 1, z), point(x + 1, y + 1, z), point(x + 1, y + 1, z + 1), point(x, y + 1, z + 1)], color[0])
@@ -192,7 +192,7 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
     currentTarget.set(0, (maxY + 1) / 2, 0);
     const geometry = new THREE.BoxGeometry(1, 1, 1);
     const edgeGeometry = new THREE.EdgesGeometry(geometry);
-    const materials = [COLORS.mint, COLORS.coral, COLORS.sky].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 1 }));
+    const materials = [COLORS.lavender, COLORS.coral, COLORS.sky].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 1 }));
     const lineMaterial = new THREE.LineBasicMaterial({ color: COLORS.ink });
     for (const block of blocks) {
       const mesh = new THREE.Mesh(geometry, materials[block.y % materials.length]);
@@ -202,7 +202,7 @@ export function mountBlocks(container: HTMLElement, context: GameContext): () =>
       buildingGroup.add(mesh, edges);
       cubeObjects.push({ y: block.y, mesh, edges });
     }
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(maxX + 2, .08, maxZ + 2), new THREE.MeshStandardMaterial({ color: 0xe0e8da, roughness: 1 }));
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(maxX + 2, .08, maxZ + 2), new THREE.MeshStandardMaterial({ color: 0xe8eef4, roughness: 1 }));
     floor.position.y = -.075;
     buildingGroup.add(floor);
     stage.scene.add(buildingGroup);

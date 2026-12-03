@@ -15,9 +15,9 @@ const OFFSETS: Record<ConstructionView, THREE.Vector3> = {
   top: new THREE.Vector3(0, 10, 0),
 };
 const SVG_COLORS = [
-  ['#add1bd', '#81b8a2', '#6c9f8a'],
-  ['#f8bf9f', '#f19b79', '#d88966'],
-  ['#b1cfe2', '#89b5d1', '#6c97b3'],
+  ['#d1bedb', '#b49ac5', '#9277a4'],
+  ['#f1c9ad', '#e5a27c', '#c77d56'],
+  ['#c8dcec', '#8cb8d4', '#648eae'],
 ];
 
 function copyBlocks(blocks: readonly Block[]): Block[] {
@@ -51,23 +51,23 @@ export function blockPreviewSvg(blocks: readonly Block[], view: ConstructionView
   };
   const points = (vertices: readonly [number, number, number][]) => vertices.map(vertex => point(...vertex).join(',')).join(' ');
   const face = (vertices: readonly [number, number, number][], fill: string) =>
-    `<polygon points="${points(vertices)}" fill="${fill}" stroke="#294f49" stroke-width=".026" stroke-linejoin="round"/>`;
+    `<polygon points="${points(vertices)}" fill="${fill}" stroke="#20314e" stroke-width=".026" stroke-linejoin="round"/>`;
   const line = (from: [number, number, number], to: [number, number, number], color: string, width: number) => {
     const [x1, y1] = point(...from);
     const [x2, y2] = point(...to);
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
   };
   let content = '';
-  if (direction.y > 0) content += face([[-1.5, -.01, -1.5], [1.5, -.01, -1.5], [1.5, -.01, 1.5], [-1.5, -.01, 1.5]], '#e0e8da');
-  if (direction.x > 0) content += face([[1.5, -.09, -1.5], [1.5, -.09, 1.5], [1.5, -.01, 1.5], [1.5, -.01, -1.5]], '#c4d3c1');
-  if (direction.z > 0) content += face([[-1.5, -.09, 1.5], [1.5, -.09, 1.5], [1.5, -.01, 1.5], [-1.5, -.01, 1.5]], '#cfdbca');
+  if (direction.y > 0) content += face([[-1.5, -.01, -1.5], [1.5, -.01, -1.5], [1.5, -.01, 1.5], [-1.5, -.01, 1.5]], '#e8eef4');
+  if (direction.x > 0) content += face([[1.5, -.09, -1.5], [1.5, -.09, 1.5], [1.5, -.01, 1.5], [1.5, -.01, -1.5]], '#c4c9cd');
+  if (direction.z > 0) content += face([[-1.5, -.09, 1.5], [1.5, -.09, 1.5], [1.5, -.01, 1.5], [-1.5, -.01, 1.5]], '#c4c9cd');
   for (let index = 0; index <= 3; index++) {
     const coordinate = index - 1.5;
-    content += line([coordinate, .002, -1.5], [coordinate, .002, 1.5], '#98b1a3', .018);
-    content += line([-1.5, .002, coordinate], [1.5, .002, coordinate], '#98b1a3', .018);
+    content += line([coordinate, .002, -1.5], [coordinate, .002, 1.5], '#4e6076', .018);
+    content += line([-1.5, .002, coordinate], [1.5, .002, coordinate], '#4e6076', .018);
   }
   // The coral front edge matches the button board's orientation.
-  content += line([-1.5, .006, 1.5], [1.5, .006, 1.5], '#f19b79', .036);
+  content += line([-1.5, .006, 1.5], [1.5, .006, 1.5], '#e5a27c', .036);
   if (options.boardOutline) {
     // Draw floor annotations before cubes so buildings hide the rear edges.
     content += `<polygon points="${points([[-1.5,.012,-1.5],[1.5,.012,-1.5],[1.5,.012,1.5],[-1.5,.012,1.5]])}" fill="none" stroke="${options.boardOutline.color}" stroke-width="${options.boardOutline.width}" stroke-linejoin="round"/>`;
@@ -89,8 +89,8 @@ export function blockPreviewSvg(blocks: readonly Block[], view: ConstructionView
   // This annotation sits just beyond the 00 corner and remains visible even
   // when that corner is occupied, including in exact front and side views.
   const [markerX, markerY] = point(ORIGIN_MARKER.x, ORIGIN_MARKER.y, ORIGIN_MARKER.z);
-  if (options.showOrigin !== false) content += `<circle cx="${markerX}" cy="${markerY}" r=".13" fill="#e6c573" stroke="#294f49" stroke-width=".02"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-SPAN / 2} ${-SPAN / 2} ${SPAN} ${SPAN}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="display:block;width:100%;height:100%;background:#f9f6ed">${content}</svg>`;
+  if (options.showOrigin !== false) content += `<circle cx="${markerX}" cy="${markerY}" r=".13" fill="#e6c573" stroke="#20314e" stroke-width=".02"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-SPAN / 2} ${-SPAN / 2} ${SPAN} ${SPAN}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="display:block;width:100%;height:100%;background:#fffdf8">${content}</svg>`;
 }
 
 export function createBlockScene(host: HTMLElement): {
@@ -173,13 +173,13 @@ export function createBlockScene(host: HTMLElement): {
     stage.controls.enabled = false;
     cubeGeometry = new THREE.BoxGeometry(1, 1, 1);
     edgeGeometry = new THREE.EdgesGeometry(cubeGeometry);
-    cubeMaterials = [COLORS.mint, COLORS.coral, COLORS.sky].map(color => new THREE.MeshStandardMaterial({ color, roughness: 1 }));
+    cubeMaterials = [COLORS.lavender, COLORS.coral, COLORS.sky].map(color => new THREE.MeshStandardMaterial({ color, roughness: 1 }));
     lineMaterial = new THREE.LineBasicMaterial({ color: COLORS.ink });
     geometries.push(cubeGeometry, edgeGeometry);
     materials.push(...cubeMaterials, lineMaterial);
 
     const floorGeometry = new THREE.BoxGeometry(3, .08, 3);
-    const floorMaterial = new THREE.MeshStandardMaterial({ color: 0xe0e8da, roughness: 1 });
+    const floorMaterial = new THREE.MeshStandardMaterial({ color: 0xe8eef4, roughness: 1 });
     const floor = new THREE.Mesh(floorGeometry, floorMaterial);
     floor.position.y = -.05;
     board.add(floor);
@@ -194,7 +194,7 @@ export function createBlockScene(host: HTMLElement): {
     }
     const gridGeometry = new THREE.BufferGeometry();
     gridGeometry.setAttribute('position', new THREE.Float32BufferAttribute(gridCoordinates, 3));
-    const gridMaterial = new THREE.LineBasicMaterial({ color: 0x98b1a3 });
+    const gridMaterial = new THREE.LineBasicMaterial({ color: 0x4e6076 });
     board.add(new THREE.LineSegments(gridGeometry, gridMaterial));
     geometries.push(gridGeometry);
     materials.push(gridMaterial);

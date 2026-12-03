@@ -1,12 +1,13 @@
+import { drawingPaint } from '../geometry/paints';
 import type { SecondaryId } from './secondary';
 
 /** Points use SVG coordinates. Angles of the constructed figures follow the coordinates
  * themselves; labels and intersection marks always follow the same point. */
 type P = [number, number];
-const ink = '#213e51',
-  accent = '#a64b1c',
-  wash = '#d4e5ed',
-  paper = '#fbfaf3';
+const ink = drawingPaint.ink,
+  accent = drawingPaint.annotation,
+  wash = drawingPaint.blueWash,
+  paper = drawingPaint.paper;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const phase = (t: number, start: number, end: number) => clamp((t - start) / (end - start));
 const rad = (a: number) => (a * Math.PI) / 180;
@@ -272,9 +273,9 @@ function pythagoras(t: number) {
   return (
     poly([a, b, c], wash) +
     right(a, 6, -6) +
-    poly([a, c, [72, 64], [72, 109]], t > 0.1 ? '#e5eef0' : 'none') +
-    poly([a, b, [177, 169], [117, 169]], t > 0.35 ? '#e5eef0' : 'none') +
-    poly([c, b, [222, 49], [162, 4]], t > 0.75 ? '#f6dfbc' : 'none') +
+    poly([a, c, [72, 64], [72, 109]], t > 0.1 ? drawingPaint.blueWash : 'none') +
+    poly([a, b, [177, 169], [117, 169]], t > 0.35 ? drawingPaint.blueWash : 'none') +
+    poly([c, b, [222, 49], [162, 4]], t > 0.75 ? drawingPaint.ochreWash : 'none') +
     label([94, 85], t > 0.1 ? '9' : '3²') +
     label([147, 140], t > 0.35 ? '16' : '4²') +
     label([173, 57], t > 0.75 ? '25' : '?') +

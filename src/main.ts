@@ -136,7 +136,8 @@ async function route() {
   if (key === 'movie') section = 'lessons';
   if (key === 'daily') section = 'home';
   if (key === 'dashboard') section = 'records';
-  if (key === 'print') section = 'problems';
+  if (key === 'print' || key === 'mixed') section = 'problems';
+  if (key === 'routes') section = 'courses';
   if (
     ['net-atlas', 'auxiliary', 'proof', 'compass', 'space-lab', 'observatory'].includes(key) ||
     Object.hasOwn(modules, key)
@@ -149,7 +150,7 @@ async function route() {
   header.innerHTML = key === 'home' ? '' : goHomeLink();
   if (task)
     header.innerHTML +=
-      task.lab === 'lesson' || task.lab === 'hirosa' || task.lab === 'elementary'
+      task.lab === 'lesson' || task.lab === 'hirosa' || task.lab === 'elementary' || task.lab === 'senior'
         ? '<a href="#unit/' + task.unit + '">' + task.unitTitle + '</a>'
         : '<a href="#problems">問題集</a>';
   if (key === 'movie') header.innerHTML += '<a href="#lessons">動く図形図鑑</a>';
@@ -178,7 +179,7 @@ async function route() {
   const lab = task?.lab ?? (Object.hasOwn(modules, key) ? (key as LabId) : undefined);
   if (
     !lab &&
-    !['daily', 'dashboard', 'movie', 'print', 'net-atlas', 'observatory', 'space-lab'].includes(key)
+    !['daily', 'dashboard', 'movie', 'print', 'net-atlas', 'observatory', 'space-lab','routes','mixed'].includes(key)
   ) {
     host.innerHTML = '<p>この教材は見つかりません。</p>' + goHomeLink();
     return;
@@ -198,7 +199,11 @@ async function route() {
     }
   };
   try {
-    if (key === 'daily' || key === 'dashboard') {
+    if (key === 'mixed' || key === 'routes') {
+      const { mountAtlas } = await import('./senior/routes');
+      if (request !== sequence) return;
+      cleanup = mountAtlas(host,key,value);
+    } else if (key === 'daily' || key === 'dashboard') {
       const daily = await import('./daily');
       if (request !== sequence) return;
       cleanup = key === 'daily' ? daily.mountDaily(host) : daily.mountDashboard(host);
@@ -211,7 +216,7 @@ async function route() {
       const { mountSpatial } = await import('./spatial');
       if (request !== sequence) return;
       cleanup = mountSpatial(host) ?? undefined;
-    } else if ((lab === 'auxiliary' || lab === 'junior') && task) {
+    } else if ((lab === 'auxiliary' || lab === 'junior' || lab === 'senior') && task) {
       const rawSeed = Number(params.get('seed'));
       const seed = Number.isSafeInteger(rawSeed) ? ((rawSeed % 8) + 8) % 8 : 0;
       const speciality = key === 'compass' || key === 'proof';
@@ -222,7 +227,7 @@ async function route() {
             ? (await import('./proof')).mountProof
             : lab === 'auxiliary'
               ? (await import('./auxiliary')).mountAuxiliary
-              : (await import('./junior')).mountJunior;
+              : lab === 'senior' ? (await import('./senior')).mountSenior : (await import('./junior')).mountJunior;
       if (request !== sequence) return;
       const recordedSeed = speciality ? key + ':' + seed : String(seed);
       if (params.get('print') !== '1') rememberActivity(task.id, recordedSeed);
@@ -367,6 +372,8 @@ const ruby = document.querySelector<HTMLButtonElement>('#ruby')!;
 function toggleRuby(show: boolean) {
   app.classList.toggle('ruby-off', !show);
   ruby.setAttribute('aria-pressed', String(show));
+  ruby.textContent = show ? 'ふりがな：あり' : 'ふりがな：なし';
+  app.dispatchEvent(new Event('reading-preference'));
 }
 try {
   toggleRuby(localStorage.getItem('katachi-planet:ruby') !== 'off');

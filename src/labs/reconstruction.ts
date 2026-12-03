@@ -17,12 +17,12 @@ function projectionSvg(cells: readonly ProjectedCell[], view: BlockView): string
   const squares = Array.from({ length: 9 }, (_, index) => {
     const col = index % 3, row = Math.floor(index / 3);
     const selected = keys.has(`${minU + col},${maxV - row}`);
-    return `<rect x="${18 + col * 26}" y="${12 + row * 26}" width="26" height="26" fill="${selected ? '#89b5d1' : '#f9f6ed'}" stroke="${selected ? '#294f49' : '#d4ded0'}" stroke-width="${selected ? 1.4 : .9}"/>`;
+    return `<rect x="${18 + col * 26}" y="${12 + row * 26}" width="26" height="26" fill="${selected ? '#8cb8d4' : '#fffdf8'}" stroke="${selected ? '#20314e' : '#c4c9cd'}" stroke-width="${selected ? 1.4 : .9}"/>`;
   }).join('');
   const captions = view === 'top' ? '↓ テマエ' : view === 'side' ? '← テマエ' : 'マエ';
-  const marker = view === 'top' ? '<text x="24" y="25" fill="#71541f" font-size="11">★</text>' : '';
-  const numbers = [0, 1, 2].map((col) => `<text x="${31 + col * 26}" y="${view === 'top' ? 105 : 106}" text-anchor="middle" fill="#748d80" font-size="10">${view === 'side' ? 2 - col : col}</text>`).join('');
-  return `<svg viewBox="0 0 114 127" aria-hidden="true">${squares}${marker}${numbers}<text x="57" y="122" text-anchor="middle" fill="#647f70" font-size="9">${captions}</text></svg>`;
+  const marker = view === 'top' ? '<text x="24" y="25" fill="#74571f" font-size="11">★</text>' : '';
+  const numbers = [0, 1, 2].map((col) => `<text x="${31 + col * 26}" y="${view === 'top' ? 105 : 106}" text-anchor="middle" fill="#4e6076" font-size="10">${view === 'side' ? 2 - col : col}</text>`).join('');
+  return `<svg viewBox="0 0 114 127" aria-hidden="true">${squares}${marker}${numbers}<text x="57" y="122" text-anchor="middle" fill="#4e6076" font-size="9">${captions}</text></svg>`;
 }
 
 function describeProjection(cells: readonly ProjectedCell[], view: BlockView): string {

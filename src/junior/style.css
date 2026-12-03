@@ -1,12 +1,12 @@
 :root {
-  --jr-ink: #182a40;
-  --jr-paper: #f8f6ee;
-  --jr-board: #152439;
-  --jr-line: #f6f3e9;
-  --jr-guide: #b9cddd;
-  --jr-accent: #ffd080;
-  --jr-soft: #e0e5e5;
-  --jr-muted: #465465;
+  --jr-ink: var(--atlas-navy);
+  --jr-paper: var(--atlas-page);
+  --jr-board: var(--atlas-paper);
+  --jr-line: var(--atlas-navy);
+  --jr-guide: var(--atlas-muted);
+  --jr-accent: var(--atlas-gold);
+  --jr-soft: var(--atlas-blue-wash);
+  --jr-muted: var(--atlas-muted);
   --jr-u: 0.5rem;
   --jr-v: 1rem;
   --jr-w: 1.5rem;
@@ -16,7 +16,7 @@
   --jr-small: 1rem;
   --jr-title: clamp(1.5rem, 4vw, 2.2rem);
   --jr-head: 1.3rem;
-  --jr-hit: 2.75rem;
+  --jr-hit: var(--atlas-tap);
   --jr-outline: 0.15rem;
 }
 .jr-page {
@@ -142,6 +142,7 @@
   margin-top: var(--jr-u);
 }
 .jr-figure {
+  border-block: 1px solid var(--atlas-rule);
   display: block;
   width: 100%;
   height: auto;
@@ -161,7 +162,7 @@
 }
 .jr-figure .jr-focus {
   stroke-width: 4.2;
-  stroke: var(--jr-accent);
+  stroke: var(--atlas-orange);
 }
 .jr-figure text {
   font:

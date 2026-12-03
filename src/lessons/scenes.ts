@@ -1,3 +1,4 @@
+import { drawingPaint } from '../geometry/paints';
 import { Vector3 } from 'three';
 import { CUBE_NETS, foldMatrices, type BoxFace, type FaceId } from '../geometry/box';
 
@@ -13,10 +14,10 @@ import {
 } from './questions';
 
 type XY = [number, number];
-const ink = '#264c48',
-  mint = '#88bda7',
-  orange = '#e69b72',
-  blue = '#9dc4d7';
+const ink = drawingPaint.ink,
+  lavender = drawingPaint.lavender,
+  orange = drawingPaint.orange,
+  blue = drawingPaint.blue;
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 const line = (a: XY, b: XY, color = ink, dash = '', weight = 2) =>
   '<line x1="' +
@@ -110,7 +111,7 @@ function directionScene(m: Extract<Model, { kind: 'turn' | 'mirror' | 'position'
           ' ' +
           scale +
           ')">' +
-          polygon(shape, mint) +
+          polygon(shape, lavender) +
           '</g>' +
           circle(x, y, 2.5, ink)
         );
@@ -136,7 +137,7 @@ function directionScene(m: Extract<Model, { kind: 'turn' | 'mirror' | 'position'
       '<g transform="translate(150 112) rotate(' +
       angle +
       ')">' +
-      polygon(shape, mint) +
+      polygon(shape, lavender) +
       circle(0, -64, 4, ink) +
       '</g>';
     return ring() + src + dst + circle(...center, 3, orange) + label(137, 126, 'O');
@@ -188,7 +189,7 @@ function directionScene(m: Extract<Model, { kind: 'turn' | 'mirror' | 'position'
     45 * m.facing +
     ')">' +
     line([0, 4], [arm * (22 + 42 * progress), 4], ink, '', 4) +
-    (progress > 0.15 ? circle(arm * (22 + 42 * progress), 4, 4, mint) : '') +
+    (progress > 0.15 ? circle(arm * (22 + 42 * progress), 4, 4, lavender) : '') +
     '</g></g>'
   );
 }
@@ -220,7 +221,7 @@ function protractor(m: Extract<Model, { kind: 'angle' }>, progress: number, stat
     return (
       line(center, at(0, 91)) +
       circle(...at(0, 91), 4, 'white') +
-      line(center, at(small, 85), '#9d6952') +
+      line(center, at(small, 85), drawingPaint.annotation) +
       line(center, at(m.degrees, 91)) +
       circle(...at(m.degrees, 91), 4, ink) +
       label(...at(small / 2, 52), small + '°') +
@@ -228,12 +229,12 @@ function protractor(m: Extract<Model, { kind: 'angle' }>, progress: number, stat
       label(150, 126, 'O')
     );
   }
-  let ruler = line(at(0, 99), at(180, 99), '#80978f');
+  let ruler = line(at(0, 99), at(180, 99), '#4e6076');
   for (let d = 0; d <= 180; d += 5) {
     const major = d % 30 === 0,
       minor = d % 10 === 0;
-    ruler += line(at(d, 99), at(d, major ? 88 : minor ? 91 : 95), '#80978f');
-    if (d < 180) ruler += line(at(d, 99), at(d + 5, 99), '#80978f');
+    ruler += line(at(d, 99), at(d, major ? 88 : minor ? 91 : 95), '#4e6076');
+    if (d < 180) ruler += line(at(d, 99), at(d + 5, 99), '#4e6076');
     if (major) {
       ruler += label(...at(d, 81), String(d), 12) + label(...at(d, 65), String(180 - d), 10);
     }
@@ -241,9 +242,9 @@ function protractor(m: Extract<Model, { kind: 'angle' }>, progress: number, stat
   const actual = staticFigure ? m.degrees : m.degrees * progress;
   return (
     ruler +
-    line(center, at(0, 102), '#256553', '', 3) +
+    line(center, at(0, 102), '#295f91', '', 3) +
     circle(...at(0, 102), 4, 'white') +
-    line(center, at(actual, m.short ? 61 : 97), '#a35738', '', 3) +
+    line(center, at(actual, m.short ? 61 : 97), drawingPaint.annotation, '', 3) +
     circle(...center, 3, ink) +
     label(150, 125, 'O')
   );
@@ -279,7 +280,7 @@ function lineScene(m: Extract<Model, { kind: 'lines' }>, progress: number) {
         (x - 55) +
         '" y="' +
         (y - 47) +
-        '" width="110" height="93" rx="5" fill="none" stroke="#c6d6ca"/>' +
+        '" width="110" height="93" rx="5" fill="none" stroke="#c4c9cd"/>' +
         guide +
         line([x - dx, y - dy], [x + dx, y + dy], ink, '', 3) +
         label(x - 44, y - 34, name, 13)
@@ -303,7 +304,7 @@ function quadScene(m: Extract<Model, { kind: 'quad' }>, progress: number) {
     '<g transform="translate(150 110) rotate(' +
     (m.tilt + progress * 60) +
     ')">' +
-    polygon([a, b, c, d], mint) +
+    polygon([a, b, c, d], lavender) +
     marks +
     [a, b, c, d]
       .map(([x, y], i) => label(x + (x > 0 ? 10 : -10), y + (y > 0 ? 10 : -10), 'ABCD'[i]))
@@ -338,7 +339,7 @@ function areaScene(m: Extract<Model, { kind: 'area' }>, progress: number) {
       tiles += rect(
         ox + x * grid - moved,
         oy + y * grid - (y < d ? progress * 7 : 0),
-        y < d ? mint : blue
+        y < d ? lavender : blue
       );
     }
   return tiles + label(150, oy + h * grid + 19, '1 マス = 1 cm²', 13);
@@ -354,7 +355,7 @@ function viewScene(m: Extract<Model, { kind: 'view' }>, progress: number) {
           x +
           '" y="' +
           y +
-          '" width="32" height="32" fill="#faf7ee" stroke="' +
+          '" width="32" height="32" fill="#fffdf8" stroke="' +
           ink +
           '"/>' +
           label(x + 16, y + 16, String(v))
@@ -401,7 +402,7 @@ function viewScene(m: Extract<Model, { kind: 'view' }>, progress: number) {
           [x + 1, y + 1, z + 1],
           [x, y + 1, z + 1],
         ],
-        mint
+        lavender
       );
     if (yaw > 1e-8 && pitch < Math.PI / 2 - 1e-8)
       add(
@@ -421,7 +422,7 @@ function viewScene(m: Extract<Model, { kind: 'view' }>, progress: number) {
           [x + 1, y + 1, z + 1],
           [x, y + 1, z + 1],
         ],
-        '#e6d79e'
+        '#c5a05b'
       );
   }
   return (

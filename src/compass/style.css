@@ -1,6 +1,6 @@
 :root{
- --cm-night:#152439;--cm-paper:#faf8f1;--cm-ink:#192b3d;--cm-muted:#495d70;--cm-rule:#607284;--cm-gold:#ffd080;
- --cm-px:1px;--cm-thick:3px;--cm-zero:0;--cm-xs:4px;--cm-s:8px;--cm-m:16px;--cm-l:24px;--cm-r:3px;--cm-tap:44px;
+ --cm-night:var(--atlas-navy);--cm-paper:var(--atlas-paper);--cm-ink:var(--atlas-navy);--cm-muted:var(--atlas-muted);--cm-rule:var(--atlas-muted);--cm-gold:var(--atlas-gold);
+ --cm-px:1px;--cm-thick:3px;--cm-zero:0;--cm-xs:4px;--cm-s:8px;--cm-m:16px;--cm-l:24px;--cm-r:3px;--cm-tap: var(--atlas-tap);
  --cm-body:1.125rem;--cm-small:1rem;--cm-title:clamp(1.5rem,4vw,2.25rem);--cm-rail:clamp(84px,24%,195px);--cm-symbol:.23px;--cm-symbol-mobile:.37px;--cm-symbol-zoom:.32px;
 }
 .cm{color:var(--cm-ink);font-size:var(--cm-body);line-height:1.75;overflow-wrap:anywhere}

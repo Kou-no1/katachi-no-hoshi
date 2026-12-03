@@ -1,14 +1,14 @@
 .aux-lab {
-  --aux-ink: #172a3b;
-  --aux-muted: #425970;
-  --aux-paper: #fffdf6;
-  --aux-line: #87949b;
-  --aux-deep: #152439;
-  --aux-sky: #f6f3e9;
-  --aux-accent: #ffd080;
+  --aux-ink: var(--atlas-navy);
+  --aux-muted: var(--atlas-muted);
+  --aux-paper: var(--atlas-paper);
+  --aux-line: var(--atlas-slate);
+  --aux-deep: var(--atlas-navy);
+  --aux-sky: var(--atlas-blue-wash);
+  --aux-accent: var(--atlas-gold);
   --aux-gap: 0.75rem;
   --aux-body: 1.125rem;
-  --aux-tap: 2.75rem;
+  --aux-tap: var(--atlas-tap);
   color: var(--aux-ink);
   font-size: var(--aux-body);
   line-height: 1.75;
@@ -85,14 +85,14 @@
   font-weight: 700;
 }
 .aux-lab :focus-visible {
-  outline: 3px solid #6d3b13;
+  outline: 3px solid var(--atlas-blue);
   outline-offset: 2px;
 }
 .aux-lab g[role='button'] {
   cursor: pointer;
 }
 .aux-lab g[role='button']:focus-visible {
-  outline: 3px solid #6d3b13;
+  outline: 3px solid var(--atlas-blue);
 }
 .aux-actions,
 .aux-tools,
@@ -235,4 +235,13 @@
   .aux-writing {
     height: 40mm;
   }
+}
+
+.aux-view [data-board] { border-top: 3px solid var(--atlas-navy); }
+.aux-lab fieldset { border-color: var(--atlas-rule); }
+.aux-lab legend { color: var(--atlas-muted); font-weight: 650; }
+.aux-modes { padding-block: .5rem; border-block-end: 1px solid var(--atlas-rule); }
+@media (max-width: 420px) {
+  .aux-layout[data-phase='predict'] { grid-template-columns: minmax(0,1fr); }
+  .aux-layout[data-phase='predict'] aside [data-act='predict'] { grid-column: 1; grid-row: 3; justify-self: end; width: auto; }
 }

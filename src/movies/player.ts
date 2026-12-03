@@ -11,26 +11,11 @@ const stamp = (time: number) =>
   Math.floor(time / 60) + ':' + String(Math.floor(time % 60)).padStart(2, '0');
 const lessonURL = (movie: Movie) =>
   '#task/' + movie.taskId + '?view=check';
-const fallbackBase =
-  'https://raw.githubusercontent.com/Kou-no1/katachi-no-hoshi/feature/geometry-portal-foundation/media/movies/';
-async function mediaBase(signal: AbortSignal) {
-  const override = import.meta.env.VITE_MOVIE_MEDIA_BASE as string | undefined;
-  if (override) return override.replace(/\/?$/, '/');
-  const local = new URL(import.meta.env.BASE_URL + 'media/movies/', document.baseURI);
-  try {
-    const response = await fetch(new URL('manifest.json', local), { signal });
-    if (
-      response.ok &&
-      response.headers.get('content-type')?.includes('json') &&
-      (await response.json()).version === 1
-    )
-      return local.href;
-  } catch {
-    /* A static deployment can use the separately published assets. */
-  }
-  return fallbackBase;
-}
+const mediaBase = () => new URL(
+  import.meta.env.BASE_URL + import.meta.env.VITE_BUNDLED_MOVIE_DIR, document.baseURI
+).href;
 const mathWords: Record<string, string> = {
+  'hsa-centroid': 'この図は二等辺三角形です。対称軸を使って中心の位置を比べられます。一般の三角形では、それぞれの中心を中線・角の二等分線・垂直二等分線・高さから作図します。傍心は三つのうち一つを表示しています。',
   'right-hand': '位置と方向',
   turn: '回転の中心と角度',
   flip: '回転と鏡映',
@@ -75,7 +60,7 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
     .map((key) => '<a href="#movie/' + key + '">' + MOVIE_BY_ID.get(key)!.title + '</a>')
     .join('　');
   container.innerHTML =
-    '<article class="film panel"><header><p class="task-kicker">' +
+    '<article class="film panel"' + (id.startsWith('hs') ? ' data-math-readings' : '') + '><header><p class="task-kicker">' +
     movie.grade +
     ' · ' + movie.duration + ' びょう</p><h1>' +
     movie.title +
@@ -97,7 +82,7 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
     watch('captions', 'じまく：オン') +
     watch('voice', 'こえ：オフ') +
     watch('screen', 'ぜんがめん') +
-    '</div></details></aside><p class="film-caption"></p></div><div class="film-time"><label>さいせい いち<input type="range" data-seek min="0" max="' +
+    '</div></details></aside><p class="film-value"></p><p class="film-caption"></p></div><div class="film-time"><label>さいせい いち<input type="range" data-seek min="0" max="' +
     movie.duration +
     '" step="0.1" value="0"></label><output data-clock></output></div>' +
     '<div class="film-links"><label>ばめん <select data-chapter>' +
@@ -203,6 +188,7 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
     const key = [at(drawingTime), Math.round(motionFraction(drawingTime) * 300)].join('-');
     if (key !== lastDraw) {
       diagram.innerHTML = movieDiagram(movie!.id, drawingTime);
+      get<HTMLElement>('.film-value').textContent = diagram.querySelector('[data-film-formula]')?.textContent ?? '';
       lastDraw = key;
     }
     if (index !== lastChapter) {
@@ -426,21 +412,28 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
   let fileStarted = false;
   files?.addEventListener(
     'toggle',
-    async () => {
+    () => {
       if (!files.open) {
         native?.pause();
         return;
       }
       if (fileStarted) return;
       fileStarted = true;
-      const base = await mediaBase(signal);
-      if (signal.aborted) return;
+      const base = mediaBase();
       const dest = get<HTMLElement>('[data-files]');
       native = document.createElement('video');
+      native.setAttribute('aria-label', movie.title);
       native.controls = true;
       native.preload = 'metadata';
       native.playsInline = true;
+      native.poster = base + id + '.png';
       native.src = base + id + '.mp4';
+      const track = document.createElement('track');
+      track.kind = 'captions';
+      track.label = '日本語';
+      track.srclang = 'ja';
+      track.src = base + id + '.vtt';
+      native.append(track);
       native.addEventListener('play', pause, { signal });
       native.addEventListener(
         'ended',

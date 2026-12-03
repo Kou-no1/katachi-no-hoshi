@@ -10,7 +10,7 @@
   gap: 0.2rem;
 }
 .daily-steps small {
-  color: #536e61;
+  color: var(--atlas-muted);
 }
 .daily-actions {
   display: flex;
@@ -37,7 +37,7 @@
 .report-counters div {
   display: grid;
   align-content: start;
-  border-left: 3px solid #87a992;
+  border-left: 3px solid var(--atlas-gold);
   padding-left: 12px;
 }
 .report-counters strong {
@@ -45,7 +45,7 @@
 }
 .report-detail summary {
   cursor: pointer;
-  min-height: 44px;
+  min-height: var(--atlas-tap);
   padding-top: 8px;
 }
 .daily-tools {
@@ -75,4 +75,29 @@
   .daily-report td {
     padding: 3pt;
   }
+}
+
+.daily-report .report-counters, .portal-metrics {
+  margin-block: 1rem 1.6rem;
+  border-block: 1px solid var(--atlas-slate);
+  background: var(--atlas-paper);
+  padding: .65rem 0;
+}
+.daily-report .report-counters { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 0; }
+.report-counters div, .portal-page .portal-metrics > div {
+  padding: .6rem .85rem;
+  border: 0;
+  border-inline-start: 2px solid var(--atlas-rule);
+}
+.report-counters strong, .portal-page .portal-metrics strong {
+  color: var(--atlas-navy);
+  font-family: ui-serif, Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.25;
+  font-size: 2rem;
+}
+.daily-page thead th { background: var(--atlas-blue-wash); color: var(--atlas-navy); }
+.daily-report { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+ .daily-report .report-counters { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }

@@ -1,3 +1,4 @@
+import { drawingPaint } from './paints';
 import type { Point } from './puzzle';
 
 /** Coordinates are SVG units, with x rightwards and y downwards. Entities refer to stable IDs. */
@@ -30,7 +31,7 @@ export interface DiagramRegion {
   points: string[];
   /** Curvilinear faces retain their circular arcs instead of being approximated with chords. */
   boundary?: { from: string; to: string; arc?: { radius: number; large: boolean; clockwise: boolean } }[];
-  fill?: 'paper' | 'green' | 'gold' | 'blank';
+  fill?: 'paper' | 'figure' | 'green' | 'gold' | 'blank';
   outline?: boolean;
 }
 export interface Diagram {
@@ -67,7 +68,7 @@ export const svgEscape = (text: string) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!
   );
-const colors = { paper: '#fbf8ed', green: '#c4dfcc', gold: '#f1d6a0', blank: 'none' };
+const colors = { paper: drawingPaint.paper, figure: drawingPaint.blueWash, green: '#c4dfcc', gold: drawingPaint.ochreWash, blank: 'none' };
 const round = (value: number) => Number(value.toFixed(3));
 export function diagramSvg(model: Diagram, options: DrawOptions = {}): string {
   const points = new Map(model.points.map((p) => [p.id, p]));
@@ -80,7 +81,7 @@ export function diagramSvg(model: Diagram, options: DrawOptions = {}): string {
     highlight = new Set(options.highlighted),
     allowed = new Set(options.selectable);
   const active = (id: string) => selected.has(id) || highlight.has(id);
-  const ink = (id: string) => (active(id) ? '#a34320' : '#294c47');
+  const ink = (id: string) => (active(id) ? drawingPaint.annotation : drawingPaint.ink);
   const group = (id: string, geometry: string, accessibleLabel?: string) => {
     const selectedAttrs = allowed.has(id)
       ? ' role="button" tabindex="0" aria-label="' +
@@ -98,7 +99,7 @@ export function diagramSvg(model: Diagram, options: DrawOptions = {}): string {
     round(x) +
     '" y="' +
     round(y) +
-    '" text-anchor="middle" dominant-baseline="middle" fill="#1f3835" stroke="#fffdf6" stroke-width="4" paint-order="stroke" font-family="sans-serif" font-size="16" font-weight="600">' +
+    '" text-anchor="middle" dominant-baseline="middle" fill="#20314e" stroke="#fffdf8" stroke-width="4" paint-order="stroke" font-family="sans-serif" font-size="16" font-weight="600">' +
     svgEscape(s) +
     '</text>';
   const line = (p: Point, q: Point, attrs: string) =>
@@ -115,10 +116,11 @@ export function diagramSvg(model: Diagram, options: DrawOptions = {}): string {
     '/>';
   const shape: string[] = [];
   if (options.grid) {
+    const gridStroke = `stroke="${drawingPaint.rule}" stroke-width="0.8"`;
     for (let x = 10; x < 420; x += 20)
-      shape.push(line({ x, y: 0 }, { x, y: 270 }, 'stroke="#d9dfcf" stroke-width="0.8"'));
+      shape.push(line({ x, y: 0 }, { x, y: 270 }, gridStroke));
     for (let y = 15; y < 270; y += 20)
-      shape.push(line({ x: 0, y }, { x: 420, y }, 'stroke="#d9dfcf" stroke-width="0.8"'));
+      shape.push(line({ x: 0, y }, { x: 420, y }, gridStroke));
   }
   for (const r of model.regions) {
     const coords = r.points
@@ -140,7 +142,7 @@ export function diagramSvg(model: Diagram, options: DrawOptions = {}): string {
         r.id,
         outline +
           ' fill="' +
-          (active(r.id) ? '#f0bf90' : colors[r.fill ?? 'paper']) +
+          (active(r.id) ? drawingPaint.orange : colors[r.fill ?? 'paper']) +
           '" stroke="' +
           stroke +
           '" stroke-width="' +
@@ -158,7 +160,7 @@ export function diagramSvg(model: Diagram, options: DrawOptions = {}): string {
         round(p.y) +
         '" r="' +
         round(circle.radius) +
-        '" fill="none" stroke="#294c47" stroke-width="2.8"/>'
+        '" fill="none" stroke="#20314e" stroke-width="2.8"/>'
     );
   }
   for (const e of [...model.edges, ...(options.extraSegments ?? [])]) {
@@ -259,7 +261,7 @@ export function diagramSvg(model: Diagram, options: DrawOptions = {}): string {
     const attrs = 'cx="' + round(p.x) + '" cy="' + round(p.y) + '"';
     let marks = allowed.has(p.id) ? '<circle ' + attrs + ' r="16" fill="transparent"/>' : '';
     if (active(p.id))
-      marks += '<circle ' + attrs + ' r="9" fill="none" stroke="#a34320" stroke-width="2"/>';
+      marks += '<circle ' + attrs + ' r="9" fill="none" stroke="#a54d25" stroke-width="2"/>';
     if (p.dot !== false) marks += '<circle ' + attrs + ' r="3.7" fill="' + ink(p.id) + '"/>';
     if (p.label)
       marks += label(p.x + (p.labelOffset?.[0] ?? 0), p.y + (p.labelOffset?.[1] ?? -15), p.label);

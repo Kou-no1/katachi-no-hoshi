@@ -112,7 +112,7 @@ export function mountTransform(container: HTMLElement, context: GameContext): ()
       for (let column = 0; column < 4; column += 1) {
         const sourceCell = column < 2;
         const colored = sourceCell && source.has(`${column},${row}`);
-        cells.push(`<rect x="${4 + column * 44}" y="${42 + row * 44}" width="44" height="44" fill="${colored ? '#f19b79' : '#fffdf8'}" stroke="#b9cbbf" stroke-width="1.5" ${sourceCell
+        cells.push(`<rect x="${4 + column * 44}" y="${42 + row * 44}" width="44" height="44" fill="${colored ? '#f19b79' : '#fffdf8'}" stroke="#c4c9cd" stroke-width="1.5" ${sourceCell
           ? 'class="transform-source-cell"'
           : `data-transform-cell="${column},${row}" class="transform-edit-cell" role="button" tabindex="0" aria-pressed="false" aria-label="${cellLabel(column, row, false)}"`}/>`);
       }
@@ -128,14 +128,14 @@ export function mountTransform(container: HTMLElement, context: GameContext): ()
   function scalingScene(): string {
     const challenge = SCALING_CHALLENGES[challengeIndex];
     const target = scalePolygon(challenge.source, challenge.targetFactor);
-    return `<svg class="transform-board transform-scale-board" viewBox="0 0 320 420" role="group" tabindex="0" aria-label="上がもとの図形。下の点線が見本、緑が操作中の図形です。左右の矢印キーで倍率を変更できます。" data-transform-board>
+    return `<svg class="transform-board transform-scale-board" viewBox="0 0 320 420" role="group" tabindex="0" aria-label="上がもとの図形。下の点線が見本、実線が操作中の図形です。左右の矢印キーで倍率を変更できます。" data-transform-board>
       <text x="160" y="30" text-anchor="middle" class="transform-svg-label">もと</text>
       <polygon points="${pointsAttribute(challenge.source, { x: 36, y: 148 }, 26)}" fill="#f19b79" class="transform-polygon"/>
       ${gridLines(9, 4, { x: 36, y: 148 }, 26)}
       <text x="160" y="198" text-anchor="middle" class="transform-svg-label">めざす</text>
-      <polygon data-transform-scaled points="${pointsAttribute(challenge.source, { x: 36, y: 382 }, 26)}" fill="#81b8a2" class="transform-polygon"/>
+      <polygon data-transform-scaled points="${pointsAttribute(challenge.source, { x: 36, y: 382 }, 26)}" fill="#8cb8d4" class="transform-polygon"/>
       ${gridLines(9, 6, { x: 36, y: 382 }, 26)}
-      <polygon points="${pointsAttribute(target, { x: 36, y: 382 }, 26)}" fill="none" stroke="#9e8050" stroke-width="3" stroke-dasharray="6 4" stroke-linejoin="round"/>
+      <polygon points="${pointsAttribute(target, { x: 36, y: 382 }, 26)}" fill="none" stroke="#74571f" stroke-width="3" stroke-dasharray="6 4" stroke-linejoin="round"/>
     </svg>`;
   }
 
@@ -148,17 +148,17 @@ export function mountTransform(container: HTMLElement, context: GameContext): ()
     return `<svg class="transform-board transform-area-board" viewBox="0 0 320 360" role="img" aria-label="${challenge.kind === 'count' ? '１マス１平方センチメートルの色のついた図形。' : `横${width}センチメートル、高さ${height}センチメートルの${challenge.kind === 'triangle' ? '三角形' : '長方形'}。`}" data-transform-board>
       <g data-area-helper ${challenge.kind === 'count' ? '' : 'visibility="hidden"'}>
         ${challenge.kind === 'triangle'
-          ? `<polygon points="${pointsAttribute([{ x: width, y: 0 }, { x: width, y: height }, { x: 0, y: height }], origin, unit)}" fill="#e7cf91" fill-opacity=".45" stroke="#a48c57" stroke-width="2" stroke-dasharray="5 4"/>`
+          ? `<polygon points="${pointsAttribute([{ x: width, y: 0 }, { x: width, y: height }, { x: 0, y: height }], origin, unit)}" fill="#e7cf91" fill-opacity=".45" stroke="#74571f" stroke-width="2" stroke-dasharray="5 4"/>`
           : ''}
       </g>
-      <polygon points="${pointsAttribute(challenge.polygon, origin, unit)}" fill="#81b8a2" class="transform-polygon"/>
+      <polygon points="${pointsAttribute(challenge.polygon, origin, unit)}" fill="#8cb8d4" class="transform-polygon"/>
       <g data-area-grid ${challenge.kind === 'count' ? '' : 'visibility="hidden"'}>${gridLines(width, height, origin, unit)}</g>
       ${challenge.kind === 'count' ? '' : `
         <path d="M${origin.x} 246 H${origin.x + width * unit}" class="transform-measure"/>
         <text x="160" y="270" text-anchor="middle" class="transform-svg-label">${width} cm</text>
         <path d="M${origin.x - 16} ${origin.y} V${origin.y - height * unit}" class="transform-measure"/>
         <text x="${origin.x - 25}" y="${origin.y - height * unit / 2}" text-anchor="middle" transform="rotate(-90 ${origin.x - 25} ${origin.y - height * unit / 2})" class="transform-svg-label">${height} cm</text>`}
-      <rect x="96" y="303" width="46" height="46" fill="#f19b79" stroke="#294f49" stroke-width="1.5"/>
+      <rect x="96" y="303" width="46" height="46" fill="#f19b79" stroke="#20314e" stroke-width="1.5"/>
       <text x="158" y="332" class="transform-svg-unit">1 cm²</text>
     </svg>`;
   }
@@ -168,7 +168,7 @@ export function mountTransform(container: HTMLElement, context: GameContext): ()
       const key = cell.dataset.transformCell!;
       const [column, row] = key.split(',').map(Number);
       const filled = selectedCells.has(key);
-      cell.setAttribute('fill', filled ? '#81b8a2' : '#fffdf8');
+      cell.setAttribute('fill', filled ? '#8cb8d4' : '#fffdf8');
       cell.setAttribute('aria-pressed', String(filled));
       cell.setAttribute('aria-label', cellLabel(column, row, filled));
     });
@@ -222,7 +222,7 @@ export function mountTransform(container: HTMLElement, context: GameContext): ()
         <div class="transform-ratio-report"><p>長さ <strong data-length-ratio></strong></p><p>面積 <strong data-area-ratio></strong></p></div>`;
       canvas.innerHTML = scalingScene();
       renderScaling();
-      container.querySelector<HTMLElement>('[data-caption]')!.textContent = '１マスの辺は1 cm。上と下は同じ目もりだよ。緑の形を点線に合わせよう。左右の矢印キーでも倍率を選べるよ。';
+      container.querySelector<HTMLElement>('[data-caption]')!.textContent = '１マスの辺は1 cm。上と下は同じ目もりだよ。実線の形を点線に合わせよう。左右の矢印キーでも倍率を選べるよ。';
     } else {
       controlTitle.textContent = '面積は？';
       controls.innerHTML = `<label class="field-label" for="transform-area-answer">答え（cm²）</label>
@@ -277,7 +277,7 @@ export function mountTransform(container: HTMLElement, context: GameContext): ()
       context.onComplete(id, currentChallenge().label);
     } else {
       say(mode === 'symmetry' ? 'もう少し！ 線からの距離と、マスの高さを見くらべよう。色のない場所も見てね。'
-        : mode === 'scale' ? 'もう少し！ 緑の辺と、点線の辺が合う倍率を探してみよう。'
+        : mode === 'scale' ? 'もう少し！ 実線の辺と、点線の辺が合う倍率を探してみよう。'
           : 'もう少し！ マスを数えたり、四角と比べたりして考え直してみよう。');
     }
   }

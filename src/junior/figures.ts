@@ -1,4 +1,5 @@
 import { svgEscape } from '../geometry/diagram';
+import {arrowTip,coordinateTicks,type Axes} from '../geometry/coordinate-overlay';
 export type XY = [number, number];
 export interface Figure {
   description: string;
@@ -7,7 +8,9 @@ export interface Figure {
   guides: string[];
   labels: string;
   focus: string[];
-  curves: { points: XY[]; guide?: boolean }[];
+  axes?: Axes;
+  arrows?: string[];
+  curves: { points: XY[]; guide?: boolean; axis?:boolean; region?:'open'|'closed' }[];
 }
 export function figure(
   description: string,
@@ -142,7 +145,7 @@ export function drawFigure(f: Figure, step = 0): string {
   const base = f.outline.map((path) => line(path, 'jr-stroke')).join('');
   const curves = f.curves
     .filter((c) => !c.guide || step > 0)
-    .map((c) => trace(c.points, c.guide ? 'jr-guide' : 'jr-stroke'))
+    .map((c) => trace(c.points, c.axis?'hs-axis':c.region?'hs-region '+c.region:c.guide ? 'jr-guide' : 'jr-stroke'))
     .join('');
   const guides = step > 0 ? f.guides.map((path) => line(path, 'jr-guide')).join('') : '';
   const focus = step === 2 ? f.focus.map((path) => line(path, 'jr-focus')).join('') : '';
@@ -175,8 +178,9 @@ export function drawFigure(f: Figure, step = 0): string {
     '"><title>' +
     svgEscape(f.description) +
     '</title>' +
-    base +
-    curves +
+    (f.axes ? curves + base : base + curves) +
+    (f.axes ? coordinateTicks(f.axes,sx,sy,Object.values(f.points)) : '') +
+    (f.arrows ?? []).map(path=>arrowTip(f.points[path[0]],f.points[path[1]],sx,sy)).join('') +
     guides +
     focus +
     labels +

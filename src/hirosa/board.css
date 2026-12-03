@@ -28,7 +28,7 @@
   outline: none;
 }
 .hg-board-focus:focus-visible {
-  outline: 3px solid #448471;
+  outline: 3px solid var(--atlas-blue);
   outline-offset: 3px;
 }
 .hg-tray {
@@ -42,15 +42,15 @@
   display: grid;
   flex: 1 1 0;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--atlas-tap);
   place-items: center;
   position: relative;
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  border: 1.5px solid #ddd3b7;
+  border: 1.5px solid var(--atlas-rule);
   border-radius: clamp(12px, 1.4vw, 18px);
-  background: #f6f0df;
+  background: var(--atlas-gold-wash);
   box-shadow:
     inset 0 2px 3px #8d78551a,
     inset 0 -1px 0 #fffaf1;
@@ -63,13 +63,13 @@
 }
 @media (hover: hover) {
   .hg-slot:hover:enabled {
-    background-color: #faf2de;
-    border-color: #b8a27e;
+    background-color: var(--atlas-page);
+    border-color: var(--atlas-gold);
   }
 }
 .hg-slot:focus-visible,
 .hg-slot.hg-selected {
-  outline: 3px solid #448471;
+  outline: 3px solid var(--atlas-blue);
   outline-offset: 2px;
 }
 .hg-piece-image {

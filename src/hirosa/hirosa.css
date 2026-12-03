@@ -15,21 +15,21 @@
   font-size: 0.875rem;
 }
 .hirosa-header select {
-  min-height: 44px;
+  min-height: var(--atlas-tap);
   font: inherit;
   color: inherit;
-  background: #fffdf7;
-  border: 1px solid #a6b7aa;
+  background: var(--atlas-paper);
+  border: 1px solid var(--atlas-rule);
   padding: 4px 12px;
   border-radius: 8px;
 }
 .hirosa-play {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(80px, 22%, 160px);
-  border: 1px solid #dbddcf;
+  border: 1px solid var(--atlas-rule);
   border-radius: 18px;
   overflow: hidden;
-  background: #faf7ed;
+  background: var(--atlas-page);
 }
 .hirosa-board {
   min-width: 0;
@@ -43,7 +43,7 @@
   justify-content: center;
   gap: 8px;
   padding: 8px;
-  background: #edf2e5;
+  background: var(--atlas-blue-wash);
   font-size: 0.85rem;
 }
 .hirosa-tray {
@@ -52,10 +52,10 @@
 .hirosa .hg-slot {
   flex: none;
   height: clamp(48px, 8vw, 80px);
-  min-width: 44px;
+  min-width: var(--atlas-tap);
 }
 .hirosa aside .button {
-  min-height: 44px;
+  min-height: var(--atlas-tap);
   padding: 4px;
   font-size: 0.8rem;
 }
@@ -71,7 +71,7 @@
 }
 .hirosa summary {
   display: list-item;
-  min-height: 44px;
+  min-height: var(--atlas-tap);
   cursor: pointer;
 }
 .hirosa-gallery {

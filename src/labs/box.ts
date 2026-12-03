@@ -52,7 +52,7 @@ export function mountBox(container: HTMLElement, context: GameContext): () => vo
     $('.box-net').innerHTML = `<svg viewBox="0 0 ${(maxX-minX+1)*side+20} ${(maxY-minY+1)*side+20}" role="img" aria-label="${CUBE_NETS[netIndex].name}の展開図。色と番号で同じ面をさがせます。">${faces().map(face => {
       const center = new THREE.Vector3().applyMatrix4(matrices.get(face.id)!);
       const x = 10 + (center.x-minX)*side; const y = 10+(maxY-center.y)*side;
-      return `<g><rect x="${x}" y="${y}" width="${side}" height="${side}" fill="${face.color}" stroke="#294f49" stroke-width="1.5"/><text x="${x+side/2}" y="${y+side/2+6}" text-anchor="middle" fill="#294f49" font-size="19" font-weight="700">${face.id}</text></g>`;
+      return `<g><rect x="${x}" y="${y}" width="${side}" height="${side}" fill="${face.color}" stroke="#20314e" stroke-width="1.5"/><text x="${x+side/2}" y="${y+side/2+6}" text-anchor="middle" fill="#20314e" font-size="19" font-weight="700">${face.id}</text></g>`;
     }).join('')}</svg>`;
   }
 
@@ -81,11 +81,11 @@ export function mountBox(container: HTMLElement, context: GameContext): () => vo
     for (const face of faces()) {
       const mesh = new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:face.color,side:THREE.DoubleSide,roughness:.95}));
       mesh.matrixAutoUpdate = false;
-      mesh.add(new THREE.LineSegments(edgeGeometry,new THREE.LineBasicMaterial({color:0x294f49})));
+      mesh.add(new THREE.LineSegments(edgeGeometry,new THREE.LineBasicMaterial({color:0x20314e})));
       stage.scene.add(mesh); meshes.set(face.id,mesh);
       const canvas = document.createElement('canvas'); canvas.width=128; canvas.height=128;
       const ctx=canvas.getContext('2d')!;
-      ctx.fillStyle='#294f49'; ctx.font='bold 84px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(face.id),64,67);
+      ctx.fillStyle='#20314e'; ctx.font='bold 84px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(face.id),64,67);
       const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; textures.push(texture);
       const label=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthTest:false,depthWrite:false}));
       label.renderOrder=10;

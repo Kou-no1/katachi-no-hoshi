@@ -41,15 +41,15 @@ export function tokenSvg(token: ShapeToken, normalized = false): string {
     : token.shape === 'right-triangle' ? '<polygon points="-.95,-.95 .95,.95 -.95,.95"/>'
     : token.shape === 'hexagon' ? '<polygon points="1,0 .5,.866 -.5,.866 -1,0 -.5,-.866 .5,-.866"/>'
     : '<polygon points="-.9,-.9 -.3,-.9 -.3,.3 .9,.3 .9,.9 -.9,.9"/>';
-  return `<svg viewBox="-2 -2 4 4" aria-hidden="true"><g transform="rotate(${normalized ? 0 : token.rotation}) scale(${token.scale})" fill="${token.color}" stroke="#294f49" stroke-width=".045" stroke-linejoin="round">${shape}</g></svg>`;
+  return `<svg viewBox="-2 -2 4 4" aria-hidden="true"><g transform="rotate(${normalized ? 0 : token.rotation}) scale(${token.scale})" fill="${token.color}" stroke="#20314e" stroke-width=".045" stroke-linejoin="round">${shape}</g></svg>`;
 }
 
 function composeBoard(task: Extract<LearningTask,{kind:'compose'}>, state: PlayState) {
   const points = (p: readonly {x:number;y:number}[]) => p.map(v => `${v.x},${v.y}`).join(' ');
   const grid = Array.from({length:13},(_,i) => i / 2).map(n => `<path d="M${n} 0V6 M0 ${n}H6"/>`).join('');
-  const ghost = state.hint === 2 ? task.pieces.map((piece,i) => `<polygon points="${points(transformPolygon(piece.points,task.solution[i]))}" fill="none" stroke="#b37d2c" stroke-width=".055" stroke-dasharray=".12 .08"/>`).join('') : '';
-  const pieces = task.pieces.map((piece,i) => `<g data-board-piece="${i}"><polygon points="${points(transformPolygon(piece.points,state.poses[i]))}" fill="${piece.color}" fill-opacity=".84" stroke="${i===state.piece?'#a4572c':'#294f49'}" stroke-width="${i===state.piece?'.08':'.035'}" stroke-linejoin="round"/><circle cx="${state.poses[i].x}" cy="${state.poses[i].y}" r=".09" fill="#294f49"/><text x="${state.poses[i].x+.14}" y="${state.poses[i].y-.14}" font-size=".35" fill="#294f49">${i+1}</text></g>`).join('');
-  return `<p class="pre-figure-label">てんせんを うめよう</p><svg class="pre-compose-board" viewBox="-2 -2 10 10" role="img" aria-label="てんせんのかたちと、うごかせるピース"><g stroke="#d7dfd0" stroke-width=".018">${grid}</g><polygon points="${points(task.target)}" fill="#e7eddd" stroke="#587c68" stroke-width=".045" stroke-dasharray=".13 .08"/>${ghost}${pieces}</svg><p class="small-text">●が ピースの めじるし。おく ばしょを タップでも えらべるよ。</p>`;
+  const ghost = state.hint === 2 ? task.pieces.map((piece,i) => `<polygon points="${points(transformPolygon(piece.points,task.solution[i]))}" fill="none" stroke="#74571f" stroke-width=".055" stroke-dasharray=".12 .08"/>`).join('') : '';
+  const pieces = task.pieces.map((piece,i) => `<g data-board-piece="${i}"><polygon points="${points(transformPolygon(piece.points,state.poses[i]))}" fill="${piece.color}" fill-opacity=".84" stroke="${i===state.piece?'#a54d25':'#20314e'}" stroke-width="${i===state.piece?'.08':'.035'}" stroke-linejoin="round"/><circle cx="${state.poses[i].x}" cy="${state.poses[i].y}" r=".09" fill="#20314e"/><text x="${state.poses[i].x+.14}" y="${state.poses[i].y-.14}" font-size=".35" fill="#20314e">${i+1}</text></g>`).join('');
+  return `<p class="pre-figure-label">てんせんを うめよう</p><svg class="pre-compose-board" viewBox="-2 -2 10 10" role="img" aria-label="てんせんのかたちと、うごかせるピース"><g stroke="#c4c9cd" stroke-width=".018">${grid}</g><polygon points="${points(task.target)}" fill="#e8eef4" stroke="#4e6076" stroke-width=".045" stroke-dasharray=".13 .08"/>${ghost}${pieces}</svg><p class="small-text">●が ピースの めじるし。おく ばしょを タップでも えらべるよ。</p>`;
 }
 function positionBoard(task: Extract<LearningTask,{kind:'position'}>, state: PlayState) {
   const icons = { box:'📦', tree:'🌳', house:'🏠' };
@@ -65,14 +65,14 @@ function lengthBoard(task: Extract<LearningTask,{kind:'length'}>, state: PlaySta
   const n=task.rods.length+(task.referenceLength===undefined?0:1);
   const rods=task.rods.map((rod,i)=>{
     const x=state.aligned?1:1+rod.offset, y=1+i*1.5;
-    const ticks=state.units?Array.from({length:rod.length+1},(_,u)=>`<path d="M${x+u} ${y-.35}v.7" stroke="#294f49" stroke-width=".025"/>`).join(''):'';
-    return `<text x=".15" y="${y+.08}" fill="#294f49" font-size=".4">${i+1}</text><rect x="${x}" y="${y-.25}" width="${rod.length}" height=".5" rx=".06" fill="${rod.color}" stroke="${state.choice===i?'#9c542e':'#294f49'}" stroke-width="${state.choice===i?'.085':'.025'}"/>${ticks}`;
+    const ticks=state.units?Array.from({length:rod.length+1},(_,u)=>`<path d="M${x+u} ${y-.35}v.7" stroke="#20314e" stroke-width=".025"/>`).join(''):'';
+    return `<text x=".15" y="${y+.08}" fill="#20314e" font-size=".4">${i+1}</text><rect x="${x}" y="${y-.25}" width="${rod.length}" height=".5" rx=".06" fill="${rod.color}" stroke="${state.choice===i?'#a54d25':'#20314e'}" stroke-width="${state.choice===i?'.085':'.025'}"/>${ticks}`;
   }).join('');
-  const reference=task.referenceLength===undefined?'':`<rect x="1" y="${1+task.rods.length*1.5-.25}" width="${task.referenceLength}" height=".5" fill="none" stroke="#294f49" stroke-width=".035" stroke-dasharray=".1 .06"/>`;
+  const reference=task.referenceLength===undefined?'':`<rect x="1" y="${1+task.rods.length*1.5-.25}" width="${task.referenceLength}" height=".5" fill="none" stroke="#20314e" stroke-width=".035" stroke-dasharray=".1 .06"/>`;
   return `<p class="pre-figure-label">${task.rule==='equal'?'てんせんと おなじ ながさは？':'ながさを くらべよう'}</p><svg viewBox="0 0 12 ${n*1.5+1}" role="img" aria-label="おなじものさしでかいた、ながさのちがうぼう">${rods}${reference}</svg><p class="small-text">${state.units?'ひとマスは、どのぼうも おなじ ながさ。':'いろや おくばしょで、ながさは かわらないよ。'}</p>`;
 }
 function projectionSvg(cells: readonly {u:number;v:number}[], view: string) {
-  return `<svg viewBox="-.2 -.2 3.4 3.4" role="img" aria-label="３かける３のマスの図"><path d="M0 0H3V3H0Z M1 0V3 M2 0V3 M0 1H3 M0 2H3" fill="#f9f6ed" stroke="#b7cbbd" stroke-width=".025"/>${cells.map(c=>`<rect x="${view==='side'?c.u+2:c.u}" y="${view==='top'?-c.v:2-c.v}" width="1" height="1" fill="#81b8a2" stroke="#294f49" stroke-width=".035"/>`).join('')}<circle cx="${view==='side'?2.85:.15}" cy="${view==='top'?.15:2.85}" r=".09" fill="#c17c35"/></svg>`;
+  return `<svg viewBox="-.2 -.2 3.4 3.4" role="img" aria-label="３かける３のマスの図"><path d="M0 0H3V3H0Z M1 0V3 M2 0V3 M0 1H3 M0 2H3" fill="#fffdf8" stroke="#8190a4" stroke-width=".025"/>${cells.map(c=>`<rect x="${view==='side'?c.u+2:c.u}" y="${view==='top'?-c.v:2-c.v}" width="1" height="1" fill="#8cb8d4" stroke="#20314e" stroke-width=".035"/>`).join('')}<circle cx="${view==='side'?2.85:.15}" cy="${view==='top'?.15:2.85}" r=".09" fill="#c17c35"/></svg>`;
 }
 function buildBoard(task: Extract<LearningTask,{kind:'build'}>, state: PlayState, preview?: BlockPreview) {
   if (!preview) return '<p class="small-text">つみきを ひらいているよ…</p>';

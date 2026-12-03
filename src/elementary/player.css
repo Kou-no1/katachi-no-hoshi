@@ -9,7 +9,7 @@
   line-height: 1.6;
 }
 .el-grade {
-  color: #526d5f;
+  color: var(--atlas-muted);
 }
 .el-prompt {
   font-size: clamp(1rem, 2vw, 1.25rem);
@@ -23,8 +23,8 @@
 }
 .el-board,
 .el-zoom [data-large] {
-  background: #fbf8ed;
-  border: 1px solid #c9d7c5;
+  background: var(--atlas-paper);
+  border: 1px solid var(--atlas-rule);
   border-radius: 12px;
 }
 .el-diagram {
@@ -52,11 +52,11 @@
 .el-controls input {
   width: 100%;
   min-width: 0;
-  border: 1px solid #80998a;
-  background: #fffdf5;
+  border: 1px solid var(--atlas-muted);
+  background: var(--atlas-paper);
   color: inherit;
   border-radius: 8px;
-  min-height: 46px;
+  min-height: var(--atlas-tap);
   padding: 6px 10px;
   font: inherit;
 }
@@ -68,18 +68,18 @@
 .el-paper-controls button,
 .el-paper-controls a,
 .el-paper-controls select {
-  min-height: 44px;
+  min-height: var(--atlas-tap);
 }
 .el-controls [aria-pressed='true'] {
-  background: #f7e4c6;
-  outline: 2px solid #975a16;
+  background: var(--atlas-gold-wash);
+  outline: 2px solid var(--atlas-gold-ink);
   outline-offset: -3px;
 }
 .el-diagram [data-choice] {
   cursor: pointer;
 }
 .el-diagram [data-choice]:focus-visible {
-  outline: 2px dashed #7b490f;
+  outline: 2px dashed var(--atlas-gold-ink);
 }
 .el-hint,
 .el-explain,
@@ -89,8 +89,8 @@
 .el-explain,
 .el-hint:not([hidden]) {
   padding: 10px 14px;
-  border-left: 3px solid #73967f;
-  background: #edf2e7;
+  border-left: 3px solid var(--atlas-blue);
+  background: var(--atlas-blue-wash);
 }
 .el-links {
   margin-block: 16px;
@@ -105,16 +105,16 @@
 }
 .el-page summary {
   cursor: pointer;
-  min-height: 44px;
+  min-height: var(--atlas-tap);
 }
 .el-zoom {
   width: min(95vw, 860px);
   padding: 12px;
-  border: 2px solid #769784;
+  border: 2px solid var(--atlas-blue);
   border-radius: 12px;
 }
 .el-zoom::backdrop {
-  background: #18392eb5;
+  background: #15243bb5;
 }
 .el-zoom button {
   margin-top: 8px;
@@ -132,14 +132,14 @@
   background: white;
   padding: clamp(12px, 3vw, 35px);
   margin-top: 18px;
-  color: #23392e;
+  color: var(--atlas-navy);
 }
 .el-paper-group h2 {
   font-size: 1.35rem;
 }
 .el-paper-question {
   break-inside: avoid;
-  border-top: 1px solid #b8c8bb;
+  border-top: 1px solid var(--atlas-rule);
   margin-top: 12px;
   padding: 6px 0;
 }
@@ -152,12 +152,12 @@
   font-size: 1rem;
 }
 .el-writing {
-  border-bottom: 1px solid #bbc4b7;
+  border-bottom: 1px solid var(--atlas-rule);
   min-height: 50px;
 }
 .el-grid {
   background-image:
-    linear-gradient(#cbdbcd 1px, transparent 1px), linear-gradient(90deg, #cbdbcd 1px, transparent 1px);
+    linear-gradient(var(--atlas-rule) 1px, transparent 1px), linear-gradient(90deg, var(--atlas-rule) 1px, transparent 1px);
   background-size: 16px 16px;
 }
 .el-paper-key {

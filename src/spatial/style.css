@@ -38,8 +38,9 @@
   display: block;
   width: 100%;
   height: auto;
-  background: var(--sky-night);
-  color: var(--sky-moon);
+  background: var(--atlas-paper);
+  color: var(--atlas-navy);
+  border-block: 1px solid var(--atlas-rule);
 }
 .space-main {
   touch-action: none;
@@ -48,33 +49,35 @@
   max-width: 20rem;
 }
 .space-lab svg .edge {
-  stroke: var(--sky-blue);
+  stroke: var(--atlas-muted);
   stroke-width: 2;
 }
 .space-lab svg .slice {
-  fill: var(--sky-blue);
+  fill: var(--atlas-blue);
   fill-opacity: 0.2;
-  stroke: var(--sky-moon);
+  stroke: var(--atlas-navy);
   stroke-width: 2;
 }
 .space-lab svg .inside {
-  stroke: var(--sky-moon);
+  stroke: var(--atlas-navy);
   fill: none;
   stroke-width: 3;
   stroke-dasharray: 6 4;
 }
 .space-lab svg .added {
-  stroke: var(--sky-moon);
+  stroke: var(--atlas-orange);
   stroke-width: 4;
 }
 .space-lab svg text {
   font: bold 15px system-ui;
-  fill: var(--sky-moon);
-  stroke: var(--sky-night);
+  fill: var(--atlas-navy);
+  stroke: var(--atlas-paper);
   paint-order: stroke;
   stroke-width: 3px;
 }
 .space-lab .button {
+  display: inline-block;
+  align-content: center;
   margin: var(--sky-xs);
   min-height: var(--sky-tap);
 }

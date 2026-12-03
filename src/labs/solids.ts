@@ -28,13 +28,13 @@ const cubeVertices: Point3[] = Array.from({ length: 8 }, (_, index) => [index & 
 
 function profileSvg(kind: RevolutionKind): string {
   const profile = revolutionProfile(kind);
-  return `<svg viewBox="0 0 180 220" aria-hidden="true"><polygon points="${profile.map(([radius, y]) => `${45 + radius * 90},${110 - y * 80}`).join(' ')}" fill="#add1bd" stroke="#294f49" stroke-width="2"/><line x1="45" y1="16" x2="45" y2="204" stroke="#d0a548" stroke-width="4" stroke-dasharray="6 4"/><text x="27" y="18" text-anchor="middle" fill="#745b30" font-size="12">じく</text></svg>`;
+  return `<svg viewBox="0 0 180 220" aria-hidden="true"><polygon points="${profile.map(([radius, y]) => `${45 + radius * 90},${110 - y * 80}`).join(' ')}" fill="#d1bedb" stroke="#20314e" stroke-width="2"/><line x1="45" y1="16" x2="45" y2="204" stroke="#c5a05b" stroke-width="4" stroke-dasharray="6 4"/><text x="27" y="18" text-anchor="middle" fill="#74571f" font-size="12">じく</text></svg>`;
 }
 
 function sectionSvg(points: readonly Point3[], plane: SectionPlane): string {
   const flat = sectionCoordinates(points, plane);
   const extent = Math.max(1.8, ...flat.flatMap(([x, y]) => [Math.abs(x), Math.abs(y)])) + .28;
-  return `<svg viewBox="${-extent} ${-extent} ${extent * 2} ${extent * 2}" aria-hidden="true"><polygon points="${flat.map(([x, y]) => `${x},${-y}`).join(' ')}" fill="#f8bf9f" stroke="#294f49" stroke-width=".04" stroke-linejoin="round"/>${flat.map(([x, y], index) => `<circle cx="${x}" cy="${-y}" r=".07" fill="#294f49"/><text x="${x * 1.13}" y="${-y * 1.13 + .06}" text-anchor="middle" fill="#294f49" font-size=".24">${index + 1}</text>`).join('')}</svg>`;
+  return `<svg viewBox="${-extent} ${-extent} ${extent * 2} ${extent * 2}" aria-hidden="true"><polygon points="${flat.map(([x, y]) => `${x},${-y}`).join(' ')}" fill="#f1c9ad" stroke="#20314e" stroke-width=".04" stroke-linejoin="round"/>${flat.map(([x, y], index) => `<circle cx="${x}" cy="${-y}" r=".07" fill="#20314e"/><text x="${x * 1.13}" y="${-y * 1.13 + .06}" text-anchor="middle" fill="#20314e" font-size=".24">${index + 1}</text>`).join('')}</svg>`;
 }
 
 function planeCorners(plane: SectionPlane): Point3[] {
@@ -50,8 +50,8 @@ function fallbackSvg(mode: Mode, task: Task, angle: number, view: View, revealed
   const right = preferredUp.clone().cross(direction).normalize(); const up = direction.clone().cross(right);
   const project = (point: Point3): Point2 => { const p = new THREE.Vector3(...point); return [p.dot(right), -p.dot(up)]; };
   const vertices = (points: readonly Point3[]) => points.map(point => project(point).join(',')).join(' ');
-  const polygon = (points: readonly Point3[], fill: string, opacity = 1, stroke = '#294f49') => `<polygon points="${vertices(points)}" fill="${fill}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width=".018" stroke-linejoin="round"/>`;
-  const line = (a: Point3, b: Point3, color = '#294f49', width = .024) => {
+  const polygon = (points: readonly Point3[], fill: string, opacity = 1, stroke = '#20314e') => `<polygon points="${vertices(points)}" fill="${fill}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width=".018" stroke-linejoin="round"/>`;
+  const line = (a: Point3, b: Point3, color = '#20314e', width = .024) => {
     const [x1, y1] = project(a); const [x2, y2] = project(b);
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${width}"/>`;
   };
@@ -69,19 +69,19 @@ function fallbackSvg(mode: Mode, task: Task, angle: number, view: View, revealed
     }).join('');
     if (angle === 0) {
       const profile = revolutionProfile(task.id as RevolutionKind).map(point => revolvePoint(point, 0));
-      profile.forEach((point, index) => { content += line(point, profile[(index + 1) % profile.length], '#cb805c'); });
+      profile.forEach((point, index) => { content += line(point, profile[(index + 1) % profile.length], '#b56e49'); });
     }
-    content += line([0, -1.5, 0], [0, 1.5, 0], '#d0a548', .05);
+    content += line([0, -1.5, 0], [0, 1.5, 0], '#c5a05b', .05);
   } else {
     const faces = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]];
-    content = faces.map(indices => polygon(indices.map(index => cubeVertices[index]), '#89b5d1', .12)).join('');
+    content = faces.map(indices => polygon(indices.map(index => cubeVertices[index]), '#8cb8d4', .12)).join('');
     const plane = SECTION_PLANES[task.id as SectionKind];
-    content += polygon(planeCorners(plane), '#81b8a2', .18, '#81b8a2');
+    content += polygon(planeCorners(plane), '#b49ac5', .18, '#b49ac5');
     cubeVertices.forEach((point, index) => { for (const bit of [1, 2, 4]) if (!(index & bit)) content += line(point, cubeVertices[index | bit]); });
     if (revealed) {
       const section = cubeSection(plane);
-      content += polygon(section, '#f19b79', .85);
-      content += section.map(point => { const [x, y] = project(point); return `<circle cx="${x}" cy="${y}" r=".045" fill="#294f49"/>`; }).join('');
+      content += polygon(section, '#e5a27c', .85);
+      content += section.map(point => { const [x, y] = project(point); return `<circle cx="${x}" cy="${y}" r=".045" fill="#20314e"/>`; }).join('');
     }
   }
   return `<svg viewBox="-2.6 -2.6 5.2 5.2" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="width:100%;height:100%;display:block">${content}</svg>`;
@@ -122,7 +122,7 @@ export function mountSolids(container: HTMLElement, context: GameContext): () =>
     disposeScene();
     if (mode === 'revolve') {
       const data = revolutionMesh(task().id as RevolutionKind, angle);
-      addMesh(data.vertices, data.triangles, new THREE.MeshStandardMaterial({ color: COLORS.mint, side: THREE.DoubleSide, roughness: 1 }));
+      addMesh(data.vertices, data.triangles, new THREE.MeshStandardMaterial({ color: COLORS.lavender, side: THREE.DoubleSide, roughness: 1 }));
       addLines(revolutionProfile(task().id as RevolutionKind).map(point => revolvePoint(point, angle)), COLORS.coral, true);
       const axisGeometry = new THREE.CylinderGeometry(.014, .014, 3, 12);
       const axisMaterial = new THREE.MeshBasicMaterial({ color: COLORS.yellow, depthTest: false });
@@ -134,7 +134,7 @@ export function mountSolids(container: HTMLElement, context: GameContext): () =>
       const edgeGeometry = new THREE.EdgesGeometry(cubeGeometry); const edgeMaterial = new THREE.LineBasicMaterial({ color: COLORS.ink, depthWrite: false });
       group.add(new THREE.LineSegments(edgeGeometry, edgeMaterial)); resources.push(edgeGeometry, edgeMaterial);
       const plane = SECTION_PLANES[task().id as SectionKind];
-      const planeMesh = addMesh(planeCorners(plane), [[0, 1, 2], [0, 2, 3]], new THREE.MeshBasicMaterial({ color: COLORS.mint, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false }));
+      const planeMesh = addMesh(planeCorners(plane), [[0, 1, 2], [0, 2, 3]], new THREE.MeshBasicMaterial({ color: COLORS.lavender, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false }));
       planeMesh.renderOrder = 1;
       if (revealed) {
         const section = cubeSection(plane);

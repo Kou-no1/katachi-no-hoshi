@@ -1,0 +1,169 @@
+.sen-lab {
+  --lab-gap: 1rem;
+  --lab-half: 0.5rem;
+  --lab-line: 0.08rem;
+  --lab-type: 1rem;
+  color: var(--atlas-navy);
+  margin-block: var(--lab-gap);
+  border-block-start: var(--lab-line) solid var(--atlas-rule);
+}
+.sen-lab h3 {
+  font-size: 1.175rem;
+  margin-block: var(--lab-gap);
+}
+.sen-lab-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(9rem, 1fr);
+  gap: var(--lab-gap);
+  align-items: start;
+}
+.sen-lab-diagram,
+.sen-lab-controls,
+.sen-lab-control {
+  min-inline-size: 0;
+}
+.sen-lab-diagram svg {
+  display: block;
+  width: 100%;
+  max-height: 24rem;
+  aspect-ratio: 1;
+  background: var(--atlas-paper);
+  border: var(--lab-line) solid var(--atlas-rule);
+}
+.sen-lab-diagram text {
+  font:
+    600 13px system-ui,
+    sans-serif;
+  fill: var(--atlas-navy);
+  paint-order: stroke;
+  stroke: var(--atlas-paper);
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+.sen-lab-diagram text.sen-tick {
+  font-size: 11px;
+  fill: var(--atlas-muted);
+}
+.sen-lab-diagram polyline {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.sen-lab-diagram .sen-main {
+  stroke: var(--atlas-blue);
+  stroke-width: 2.5;
+}
+.sen-lab-diagram .sen-second {
+  stroke: var(--atlas-orange);
+  stroke-width: 2;
+}
+.sen-lab-diagram .sen-guide {
+  stroke: var(--atlas-muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+.sen-lab-diagram .sen-area {
+  stroke: var(--atlas-purple);
+  fill: var(--atlas-blue-wash);
+  stroke-width: 0.8;
+}
+.sen-lab-diagram .sen-head-main {
+  fill: var(--atlas-blue);
+}
+.sen-lab-diagram .sen-head-second {
+  fill: var(--atlas-orange);
+}
+.sen-lab-diagram .sen-axis {
+  stroke: var(--atlas-slate);
+  stroke-width: 0.8;
+}
+.sen-lab-diagram .sen-mark {
+  fill: var(--atlas-navy);
+  stroke: var(--atlas-paper);
+  stroke-width: 1;
+}
+.sen-lab-diagram [data-handle] {
+  cursor: grab;
+  touch-action: none;
+}
+.sen-lab-diagram:has([data-handle]) svg {
+  touch-action: none;
+}
+.sen-lab-diagram [data-handle]:focus-visible {
+  outline: 0;
+}
+.sen-lab-diagram .sen-hit {
+  fill: transparent;
+}
+.sen-lab-diagram [data-handle]:focus-visible .sen-hit {
+  stroke: var(--atlas-blue);
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
+}
+.sen-lab-readings {
+  margin-block-start: var(--lab-half);
+  padding-inline-start: var(--lab-half);
+  border-inline-start: 3px solid var(--atlas-gold);
+  font-variant-numeric: tabular-nums;
+}
+.sen-lab-readings p {
+  margin-block: var(--lab-half);
+  max-inline-size: 40em;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+.sen-lab-controls {
+  display: grid;
+  gap: var(--lab-half);
+}
+.sen-lab-control label {
+  display: block;
+  font-weight: 650;
+  font-size: var(--lab-type);
+}
+.sen-lab-control output {
+  font-variant-numeric: tabular-nums;
+}
+.sen-lab-controls :is(input, select, button) {
+  font: inherit;
+  padding-inline: var(--lab-half);
+  color: var(--atlas-navy);
+  background: var(--atlas-paper);
+  min-height: var(--atlas-tap);
+  min-inline-size: 0;
+  width: 100%;
+  box-sizing: border-box;
+  border: var(--lab-line) solid var(--atlas-slate);
+  border-radius: var(--atlas-corner);
+  accent-color: var(--atlas-blue);
+}
+.sen-lab-controls input[type='range'] {
+  padding-inline: 0;
+}
+.sen-lab-controls [aria-invalid='true'] {
+  border-color: var(--atlas-error);
+}
+.sen-lab-controls :focus-visible {
+  outline: 3px solid var(--atlas-blue);
+  outline-offset: 2px;
+}
+.sen-lab-controls :disabled {
+  opacity: 0.65;
+}
+@media (max-width: 38rem) {
+  .sen-lab-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sen-lab-controls {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+    align-items: end;
+  }
+  .sen-lab-diagram svg {
+    max-height: 19rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sen-lab * {
+    scroll-behavior: auto;
+  }
+}

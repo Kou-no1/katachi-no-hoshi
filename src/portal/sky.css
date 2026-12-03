@@ -2,11 +2,11 @@
   outline-color: var(--sky-moon);
 }
 :root {
-  --sky-night: #152439;
-  --sky-moon: #f6f3e9;
-  --sky-blue: #b9cddd;
-  --sky-gold: #ffd080;
-  --sky-rule: #52677d;
+  --sky-night: var(--atlas-navy);
+  --sky-moon: var(--atlas-page);
+  --sky-blue: var(--atlas-moon);
+  --sky-gold: var(--atlas-gold);
+  --sky-rule: var(--atlas-muted);
   --sky-zero: 0;
   --sky-border: 1px;
   --sky-focus: 3px;
@@ -16,10 +16,10 @@
   --sky-m: 16px;
   --sky-l: 24px;
   --sky-xl: 40px;
-  --sky-tap: 44px;
+  --sky-tap: var(--atlas-tap);
   --sky-small: 1rem;
   --sky-text: 1.125rem;
-  --sky-title: clamp(2rem, 5vw, 3.875rem);
+  --sky-title: clamp(1.8rem, 4vw, 3rem);
 }
 .sky-settings {
   position: relative;
@@ -198,4 +198,27 @@ body[data-page='home'] .portal-indices a {
   .research-links {
     display: none;
   }
+}
+
+.site-header .sky-brand { color: var(--atlas-gold); }
+.portal-nav { border-bottom-color: var(--atlas-slate); }
+.portal-nav a[aria-current='page'] { border-bottom-style: double; border-bottom-width: 4px; }
+.sky-cover { position: relative; border-inline-start: 4px solid var(--atlas-gold); }
+.sky-cover .rotation-chart { max-height: 16rem; overflow: visible; }
+.rotation-chart .chart-grid { stroke: var(--atlas-slate); opacity: .58; }
+.rotation-chart .chart-stars { fill: var(--atlas-gold); stroke: var(--atlas-gold); }
+.rotation-chart .chart-original { stroke: var(--atlas-gold); stroke-width: 3.3; fill: var(--atlas-gold); fill-opacity: .12; }
+.rotation-chart .chart-turned { stroke: var(--atlas-moon); stroke-width: 2; stroke-dasharray: 5 4; }
+.rotation-chart .chart-angle, .rotation-chart .chart-origin { stroke: var(--atlas-moon); stroke-width: 1.5; }
+.rotation-chart .chart-vertex { fill: var(--atlas-gold); }
+.rotation-chart .chart-target { fill: var(--atlas-navy); stroke: var(--atlas-moon); stroke-width: 2; }
+.rotation-chart text { fill: var(--atlas-moon); font: 13px ui-monospace, monospace; }
+.portal-nav a, .research-links a { text-underline-offset: .25em; }
+.research-links { column-gap: var(--sky-xl); }
+.research-links a { border-color: var(--atlas-rule); }
+body[data-page='home'] .portal-home-grid h2 { padding-block-start: .55rem; border-top: 2px solid var(--atlas-navy); }
+@media (max-width: 600px) {
+  .sky-cover { grid-template-columns: 1fr; padding-block: 1.35rem .35rem; }
+  .sky-cover .rotation-chart { justify-self: end; max-width: 20rem; max-height: 9rem; }
+  .portal-page .sky-cover p { margin-block-end: .75rem; }
 }

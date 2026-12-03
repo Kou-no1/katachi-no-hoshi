@@ -13,8 +13,8 @@ const store = () =>
   );
 describe('research desks and repeat stamps', () => {
   it('keeps 226 existing task ids plus 60 auxiliary and 40 secondary ids', () => {
-    expect(TASK_BY_ID.size).toBe(326);
-    expect(TASKS.filter((t) => t.lab !== 'auxiliary' && t.lab !== 'junior')).toHaveLength(226);
+    expect([...TASK_BY_ID.values()].filter(t=>t.lab!=='senior')).toHaveLength(326);
+    expect(TASKS.filter((t) => t.lab !== 'auxiliary' && t.lab !== 'junior' && t.lab!=='senior')).toHaveLength(226);
     for (const t of [...AUX_TASKS, ...JUNIOR_TASKS])
       for (const id of t.prerequisiteIds) expect(TASK_BY_ID.has(id), id).toBe(true);
   });

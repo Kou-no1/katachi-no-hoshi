@@ -21,6 +21,27 @@ function square(): Diagram {
 }
 const join = (a: string, b: string): Construction => ({ tool: 'join', refs: [a, b] });
 describe('planar auxiliary constructions', () => {
+  it('recognizes full trapezoid heights away from the named feet, in all orientations', () => {
+    for (let seed=0; seed<8; seed++) {
+      const p = makeAuxProblem('aux-04-02', seed), session = new DrawingSession(p.diagram);
+      const bottom = session.execute({tool:'midpoint',refs:['AB']});
+      const top = session.execute({tool:'midpoint',refs:['CD']});
+      session.execute(join('A',top));
+      expect(session.solutions(p.solutions)).toHaveLength(0);
+      session.execute(join(bottom,top));
+      expect(session.solutions(p.solutions)).toHaveLength(1);
+    }
+  });
+  it('accepts the parallel through E drawn on either side, including after reflection', () => {
+    for (let seed=0; seed<8; seed++) {
+      const p = makeAuxProblem('aux-05-01',seed);
+      for (const end of ['F','G']) {
+        const session = new DrawingSession(p.diagram);
+        session.execute(join('E',end));
+        expect(session.solutions(p.solutions)).toHaveLength(1);
+      }
+    }
+  });
   it('can physically construct and recognize every published solution in every generated figure', () => {
     const failures: string[] = [];
     for (const task of AUX_TASKS)

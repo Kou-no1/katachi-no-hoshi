@@ -1,25 +1,26 @@
+import { drawingPaint } from '../geometry/paints';
 import type { FoundationId } from './foundations';
 type Point = [number, number];
-const lineColor = '#28584f',
-  mint = '#82bda0',
-  yellow = '#eac17c',
-  orange = '#b95235',
-  blue = '#97c4d6',
-  pale = '#f5f1e6';
+const lineColor = drawingPaint.ink,
+  lavender = drawingPaint.lavender,
+  yellow = drawingPaint.ochre,
+  orange = drawingPaint.annotation,
+  blue = drawingPaint.blue,
+  pale = drawingPaint.paper;
 const sat = (n: number) => Math.max(0, Math.min(1, n));
 const between = (a: Point, b: Point, p: number): Point => [
   a[0] + (b[0] - a[0]) * p,
   a[1] + (b[1] - a[1]) * p,
 ];
 const coords = (points: Point[]) => points.map((p) => p.join(',')).join(' ');
-function poly(points: Point[], fill = mint) {
+function poly(points: Point[], fill = lavender) {
   return `<polygon points="${coords(points)}" fill="${fill}" stroke="${lineColor}" stroke-width="1.7" stroke-linejoin="round"/>`;
 }
 function line(a: Point, b: Point, color = lineColor, width = 2, dashed = false) {
   return `<path d="M${a} L${b}" fill="none" stroke="${color}" stroke-width="${width}" ${dashed ? 'stroke-dasharray="5 4"' : ''}/>`;
 }
 function text(x: number, y: number, v: string, size = 12) {
-  return `<text x="${x}" y="${y}" text-anchor="middle" font-family="sans-serif" font-size="${size}" fill="#213f39">${v}</text>`;
+  return `<text x="${x}" y="${y}" text-anchor="middle" font-family="sans-serif" font-size="${size}" fill="#20314e">${v}</text>`;
 }
 function dot([x, y]: Point) {
   return `<circle cx="${x}" cy="${y}" r="3" fill="${lineColor}"/>`;
@@ -53,7 +54,7 @@ function split(t: number) {
     );
   return (
     shift(
-      poly([a, b, c], mint) + text(64, 30, 'A') + text(223, 31, 'B') + text(224, 185, 'C'),
+      poly([a, b, c], lavender) + text(64, 30, 'A') + text(223, 31, 'B') + text(224, 185, 'C'),
       offset,
       -offset
     ) + shift(poly([a, c, d], yellow) + text(61, 185, 'D') + line(a, c, orange, 3), -offset, offset)
@@ -66,9 +67,9 @@ function tileGap(t: number) {
       const x = 79 + col * 34,
         y = 48 + row * 34,
         missing = col >= 2 && row < 2;
-      if (!missing) out += rectangle(x, y, 34, 34, mint);
+      if (!missing) out += rectangle(x, y, 34, 34, lavender);
       else {
-        out += `<rect x="${x}" y="${y}" width="34" height="34" fill="none" stroke="#789687" stroke-dasharray="3 3"/>`;
+        out += `<rect x="${x}" y="${y}" width="34" height="34" fill="none" stroke="${drawingPaint.muted}" stroke-dasharray="3 3"/>`;
         const p = sat(4 * t - (row * 2 + col - 2));
         if (p > 0) out += shift(rectangle(x, y, 34, 34, yellow), 28 * (1 - p), -20 * (1 - p));
       }
@@ -113,7 +114,7 @@ function baseAngles(t: number) {
   // Orthographic projection of the right half rotating about its vertical hinge.
   const projectedX = 150 + 93 * Math.cos(t * Math.PI);
   return (
-    poly([apex, left, mid], mint) +
+    poly([apex, left, mid], lavender) +
     poly([apex, mid, [projectedX, 172]], yellow) +
     line([150, 25], [150, 181], lineColor, 1.5, true) +
     dot(left) +
@@ -136,7 +137,7 @@ function floor(t: number) {
       for (let x = 0; x < 5; x++) {
         if (y === 0 && x >= 3) continue;
         const accent = vertical ? x < 3 : y === 0;
-        out += rectangle(x * sq, y * sq, sq, sq, t > 0.45 && accent ? yellow : mint);
+        out += rectangle(x * sq, y * sq, sq, sq, t > 0.45 && accent ? yellow : lavender);
       }
     const start: Point = [66, 22],
       end: Point = vertical ? [66, 66] : [0, 22];
@@ -173,7 +174,7 @@ function blocks(t: number, hiddenBlock: boolean) {
     const p = (dx: number, dy: number, dz: number) => project(x + dx, y + dy, z + dz);
     return (
       `<g opacity="${opacity}">` +
-      poly([p(0, 0, 0), p(1, 0, 0), p(1, 1, 0), p(0, 1, 0)], mint) +
+      poly([p(0, 0, 0), p(1, 0, 0), p(1, 1, 0), p(0, 1, 0)], lavender) +
       poly([p(1, 0, 0), p(1, 0, 1), p(1, 1, 1), p(1, 1, 0)], blue) +
       poly([p(0, 1, 0), p(1, 1, 0), p(1, 1, 1), p(0, 1, 1)], yellow) +
       '</g>'

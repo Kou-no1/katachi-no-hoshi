@@ -1,5 +1,7 @@
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { stat, readFile, readdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const types = {
@@ -52,8 +54,42 @@ function addMiddleware(server) {
     }
   });
 }
-export const movieMedia = () => ({
-  name: 'local-movie-media',
-  configureServer: addMiddleware,
-  configurePreviewServer: addMiddleware,
-});
+const source = fileURLToPath(new URL('../../media/movies/', import.meta.url));
+async function packedMedia() {
+  const names = (await readdir(source)).filter(name => /\.(mp4|vtt|srt|png)$/.test(name)).sort();
+  const films = names.filter(name => name.endsWith('.mp4')).map(name => name.slice(0,-4));
+  for (const id of films) {
+    for (const ext of Object.keys(types)) {
+      if (!names.includes(id + '.' + ext)) throw Error('Movie export incomplete: ' + id + '.' + ext);
+    }
+  }
+  const digest = createHash('sha256');
+  const files = [];
+  for (const name of names) {
+    const data = await readFile(join(source, name));
+    const hash = createHash('sha256').update(data).digest('hex');
+    digest.update(name + '\0' + hash + '\n');
+    files.push({ name, data });
+  }
+  return { files, directory: 'media/movies/' + digest.digest('hex').slice(0,16) + '/' };
+}
+
+/** The release and its player ship together. Each change to media bytes produces a new URL. */
+export function movieMedia() {
+  let assets;
+  return {
+    name: 'bundled-movie-media',
+    async config(_config, { command }) {
+      if (command === 'build') assets = await packedMedia();
+      return { define: {
+        'import.meta.env.VITE_BUNDLED_MOVIE_DIR': JSON.stringify(assets?.directory ?? 'media/movies/'),
+      } };
+    },
+    configureServer: addMiddleware,
+    generateBundle() {
+      for (const { name, data } of assets.files) {
+        this.emitFile({ type: 'asset', fileName: assets.directory + name, source: data });
+      }
+    },
+  };
+}

@@ -1,5 +1,5 @@
 .ls-lesson {
-  color: var(--ink, #274b45);
+  color: var(--ink, var(--atlas-navy));
 }
 .ls-path {
   margin: 0 0 8px;
@@ -15,9 +15,9 @@
 .ls-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(98px, 23%, 170px);
-  border: 1px solid #cfdbce;
+  border: 1px solid var(--atlas-rule);
   border-radius: 16px;
-  background: #faf8f0;
+  background: var(--atlas-paper);
   overflow: hidden;
 }
 .ls-figure {
@@ -40,19 +40,19 @@
   max-height: 95dvh;
   margin: auto;
   padding: 12px;
-  border: 1px solid #a3b8aa;
+  border: 1px solid var(--atlas-slate);
   border-radius: 12px;
-  background: #faf8f0;
+  background: var(--atlas-paper);
 }
 .ls-zoom::backdrop {
-  background: #203b3680;
+  background: #15243b80;
 }
 .ls-zoom-picture svg {
   width: 100%;
   max-height: 72dvh;
 }
 .ls-zoom .button {
-  min-height: 44px;
+  min-height: var(--atlas-tap);
 }
 .ls-picture svg {
   width: 100%;
@@ -67,8 +67,8 @@
   min-width: 0;
   align-self: stretch;
   justify-content: center;
-  background: #edf2e8;
-  border-left: 1px solid #c9d6c7;
+  background: var(--atlas-blue-wash);
+  border-left: 1px solid var(--atlas-rule);
 }
 .ls-controls .button {
   width: 100%;
@@ -81,7 +81,7 @@
   display: block;
   max-width: 100%;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--atlas-tap);
 }
 .ls-controls select {
   font: inherit;
@@ -100,17 +100,17 @@
 }
 .ls-lesson .button,
 .ls-lesson summary {
-  min-height: 44px;
+  min-height: var(--atlas-tap);
 }
 .ls-lesson button[aria-pressed='true'] {
-  outline: 2px solid #267263;
+  outline: 2px solid var(--atlas-blue);
   outline-offset: -2px;
-  background: #d7e9d6;
+  background: var(--atlas-blue-wash);
 }
 .ls-lesson details {
   line-height: 1.8;
   margin-top: 0.65rem;
-  border-top: 1px solid #d7e1d6;
+  border-top: 1px solid var(--atlas-rule);
 }
 .ls-lesson summary {
   cursor: pointer;
@@ -128,12 +128,12 @@
   font-size: 0.9rem;
 }
 .ls-confidence select {
-  min-height: 44px;
+  min-height: var(--atlas-tap);
   max-width: 100%;
   background: white;
   color: inherit;
   font: inherit;
-  border: 1px solid #a3b8aa;
+  border: 1px solid var(--atlas-slate);
   border-radius: 6px;
   padding: 4px 8px;
 }

@@ -5,6 +5,7 @@ import {
   covers,
   coord,
   distance,
+  dot,
   EPS,
   locationKey,
   onSegment,
@@ -277,7 +278,7 @@ export class DrawingSession {
     }
   }
   solutions(options: AuxSolution[]) {
-    return options.filter(
+    const named = options.filter(
       (solution) =>
         solution.segments.length &&
         solution.segments.every(([a, b]) => {
@@ -286,6 +287,20 @@ export class DrawingSession {
           return !!p && !!q && covers(p, q, this.extras, this.graph.lookup);
         })
     );
+    if (named.length) return named;
+    return options.filter(({ heightBetween }) => {
+      if (!heightBetween) return false;
+      const [[a, b], [c, d]] = heightBetween.map((pair) => pair.map((id) => this.graph.lookup.get(id)!));
+      const base = sub(b, a);
+      const lower = this.graph.points.filter((p) => onSegment(a, b, p));
+      const upper = this.graph.points.filter((p) => onSegment(c, d, p));
+      return lower.some((p) =>
+        upper.some((q) => {
+          const perpendicular = Math.abs(dot(base, sub(q, p))) <= EPS * distance(a, b) * distance(p, q);
+          return perpendicular && covers(p, q, this.extras, this.graph.lookup);
+        })
+      );
+    });
   }
   /** Human-facing names never serve as proof premises. New IDs remain coordinate-derived. */
   pointLabel(id: string) {

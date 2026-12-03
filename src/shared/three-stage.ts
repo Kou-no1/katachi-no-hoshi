@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 export const COLORS = {
-  ink: 0x294f49,
-  coral: 0xf19b79,
-  mint: 0x81b8a2,
-  sky: 0x89b5d1,
+  ink: 0x20314e,
+  coral: 0xe5a27c,
+  lavender: 0xb49ac5,
+  sky: 0x8cb8d4,
   yellow: 0xe6c573,
   purple: 0xb7a1c8,
-  cream: 0xf9f6ed,
+  cream: 0xfffdf8,
 };
 
 export function createThreeStage(host: HTMLElement, options: { span?: number; position?: THREE.Vector3; target?: THREE.Vector3 } = {}) {

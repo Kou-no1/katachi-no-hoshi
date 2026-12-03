@@ -201,7 +201,7 @@ export function question(m: Model, order = 0): Question {
       answer = m.degrees + '°';
       prompt = 'てん O の かくは なんど？ ○の ついた へんを 0° にして よもう。';
       description =
-        '○の へんは ものさしの 0°。もう いっぽうの へんは、○の ほうから 5° の めもり ' +
+        '○の へんは ぶんどきの 0°。もう いっぽうの へんは、○の ほうから 5° の めもり ' +
         m.degrees / 5 +
         ' こぶん。';
       others = [180 - m.degrees, m.degrees + 5, m.degrees - 10, 90, 45].map((n) => n + '°');

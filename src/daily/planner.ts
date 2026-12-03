@@ -1,12 +1,13 @@
 import { ELEMENTARY_TASKS, elementaryHref } from '../elementary/catalog';
 import { JUNIOR_TASKS } from '../junior/catalog';
+import { SENIOR_TASKS, seniorById } from '../senior/catalog';
 import { AUX_TASKS } from '../auxiliary/catalog';
 import { MOVIES, type Movie } from '../movies/catalog';
 import { TASKS, TASK_BY_ID, taskHref } from '../portal/catalog';
 import { dueFigures, independentlySolved, type Episode } from '../progress/evidence';
 import { localDay, type DailyPlan, type DailyStep, type MovieVisit, type Role } from './session';
 
-const families = new Map([...ELEMENTARY_TASKS, ...JUNIOR_TASKS, ...AUX_TASKS].map((t) => [t.id, t]));
+const families = new Map([...ELEMENTARY_TASKS, ...JUNIOR_TASKS, ...AUX_TASKS,...SENIOR_TASKS].map((t) => [t.id, t]));
 const juniorId = (id: string) => id.startsWith('jr-') || id.startsWith('aux-');
 function plannedSeed(id: string, n: number) {
   if (id === 'jr-proof') return 'proof:' + n;
@@ -28,7 +29,7 @@ function researchHref(step: DailyStep) {
   );
 }
 const movies = new Map<string, (typeof MOVIES)[number]>(MOVIES.map((m) => [m.id, m]));
-const eligible = TASKS.filter((t) => t.lab === 'lesson' || t.lab === 'preschool' || families.has(t.id));
+const eligible = TASKS.filter((t) => (t.lab === 'lesson' || t.lab === 'preschool' || families.has(t.id)) && seniorById.get(t.id)?.assessment !== 'self');
 const byEligibleId = new Map(eligible.map((t) => [t.id, t]));
 
 /** A movie may lead to an exploration that only awards a star. Daily checks
@@ -52,7 +53,7 @@ export function stepHref(step: DailyStep, daily = true) {
   let href =
     step.role === 'movie'
       ? '#movie/' + encodeURIComponent(step.id)
-      : juniorId(step.id)
+      : juniorId(step.id) || seniorById.has(step.id)
         ? researchHref(step)
         : families.has(step.id)
           ? elementaryHref(step.id, step.seed)
@@ -141,7 +142,7 @@ export function makePlan(
     .filter((e) => e.checks && e.source === 'portal')
     .sort((a, b) => b.updatedAt - a.updatedAt);
   const latest = TASK_BY_ID.get(checked[0]?.taskId);
-  const grade = preference.grade || latest?.grades.find((g) => /^(小[1-6]|中[1-3])$/.test(g)) || '小1';
+  const grade = preference.grade || latest?.grades.find((g) => /^(小[1-6]|中[1-3]|数学[ⅠⅡⅢAC])$/.test(g)) || '小1';
   const focus =
     preference.skill || (primary && TASK_BY_ID.get(primary.taskId)?.skills[0]) || latest?.skills[0];
   // Two different first-answer misses make a prerequisite worth offering.
@@ -176,7 +177,7 @@ export function makePlan(
       for (const parent of parents) if (byEligibleId.has(parent)) prerequisites.add(parent);
   }
   const pool = eligible
-    .filter((task) => !juniorId(task.id) || task.grades.includes(grade) || prerequisites.has(task.id))
+    .filter((task) => !(juniorId(task.id) || task.lab==='senior') || task.grades.includes(grade) || prerequisites.has(task.id))
     .map((task, i) => ({
       task,
       weight:

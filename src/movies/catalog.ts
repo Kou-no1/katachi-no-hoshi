@@ -1,10 +1,11 @@
+import { SENIOR_IDS, seniorMovie } from './senior';
 import { SECONDARY, SECONDARY_IDS } from './secondary';
 import { FOUNDATION_IDS, FOUNDATIONS, type FoundationId } from './foundations';
 /** Metadata is shared with the portal. The player and geometry are loaded on demand. */
 export const MOVIE_IDS = [
   'right-hand','turn','flip','views','protractor','lines','quadrilaterals','area-perimeter','cube-net',
   'triangles','radius','rectangle','parallelogram','triangle-area','trapezoid-rhombus','correspond',
-  'symmetries','scale','circle-area','volume', ...FOUNDATION_IDS, ...SECONDARY_IDS,
+  'symmetries','scale','circle-area','volume', ...FOUNDATION_IDS, ...SECONDARY_IDS, ...SENIOR_IDS,
 ] as const;
 export type MovieId = typeof MOVIE_IDS[number];
 export interface Movie {
@@ -14,6 +15,7 @@ export interface Movie {
 const movie = (id: MovieId, title: string, grade: number, unitId: string, prerequisites: MovieId[], taskId: string, goal: string): Movie => ({
   id, title, grade: '小'+grade, unitId, prerequisites, taskId, goal, duration: 48,
   mp4: ['turn','area-perimeter','cube-net'].includes(id),
+  narrated: ['turn','area-perimeter','cube-net'].includes(id),
 });
 const foundationPrerequisites: Record<FoundationId,MovieId[]> = {
  'square-split':[], 'tile-gap':[], 'hidden-triangle':['square-split'], 'trace-corners':[],
@@ -48,5 +50,6 @@ export const MOVIES: Movie[] = [
     const {title,grade,unitId,taskId,goal,duration,narrated,prerequisites}=SECONDARY[id];
     return {id,title,grade,unitId,taskId,goal,duration,mp4:narrated,narrated,prerequisites};
   }),
+  ...SENIOR_IDS.map(seniorMovie),
 ];
 export const MOVIE_BY_ID = new Map<string,Movie>(MOVIES.map(item=>[item.id,item]));

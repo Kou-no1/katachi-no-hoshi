@@ -56,6 +56,12 @@ export function mountObservatory(host: HTMLElement) {
     },
     { signal: controller.signal },
   );
+  const app = host.closest('#app');
+  const syncReadings = () => {
+    frame.contentDocument?.documentElement.classList.toggle('ruby-off', app?.classList.contains('ruby-off') ?? false);
+  };
+  app?.addEventListener('reading-preference', syncReadings, { signal: controller.signal });
+  frame.addEventListener('load', syncReadings, { signal: controller.signal });
   host.append(frame);
   return () => controller.abort();
 }

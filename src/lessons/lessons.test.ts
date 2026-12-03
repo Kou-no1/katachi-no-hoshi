@@ -14,6 +14,24 @@ import { LEARNING_TASKS } from '../learning/catalog';
 import { readingSegments } from '../shared/furigana';
 
 describe('Nine lesson themes', () => {
+  it('the rendered protractor rays measure the keyed angle, including reversed scales and short rays', () => {
+    for(const {model} of LESSON_TASKS) {
+      if(model.kind!=='angle')continue;
+      const svg=sceneSvg(model,0,true);
+      const lines=[...svg.matchAll(/<line x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)"/g)]
+        .map(match=>match.slice(1).map(Number));
+      function measured(x:number,y:number) {
+        const rays=lines.filter(line=>line[0]===x && line[1]===y);
+        const [, , x1,y1]=rays[0], [, , x2,y2]=rays.at(-1)!;
+        const a=x1-x,b=y1-y,c=x2-x,d=y2-y;
+        return Math.atan2(Math.abs(a*d-b*c),a*c+b*d)*180/Math.PI;
+      }
+      if(model.query==='compare') {
+        expect(measured(85,121)).toBeCloseTo(measured(218,121),9);
+        expect(question(model).answer).toBe('おなじ');
+      } else expect(measured(150,112)).toBeCloseTo(parseFloat(question(model).answer),9);
+    }
+  });
   it('reuses exactly 26 original IDs and fills 108 distinct fixed slots', () => {
     const old = new Set([...LEGACY_MISSIONS, ...LEARNING_TASKS].map((t) => t.id));
     const slots = Object.values(LESSON_REUSE).flat();

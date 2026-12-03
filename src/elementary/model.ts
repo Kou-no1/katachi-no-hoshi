@@ -51,7 +51,7 @@ function figure(
   ids: string[],
   coords: XY[],
   name = 'shape',
-  fill: 'paper' | 'green' | 'gold' | 'blank' = 'green',
+  fill: 'paper' | 'figure' | 'gold' | 'blank' = 'figure',
   labels = false
 ) {
   const cx = coords.reduce((a, p) => a + p[0], 0) / coords.length;
@@ -67,7 +67,7 @@ function figure(
 }
 const letters = (n: number) => Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
 function outline(d: Diagram, ids: string[], coords: XY[], name?: string) {
-  figure(d, ids, coords, name, 'green', true);
+  figure(d, ids, coords, name, 'figure', true);
 }
 function edge(d: Diagram, id: string, a: string, b: string, props: Partial<DiagramEdge> = {}) {
   d.edges.push({ id, a, b, ...props });
@@ -107,7 +107,7 @@ function cells(d: Diagram, cols: number, rows: number, missingCols = 0, missingR
         'c' + (i + 1) + '-' + (j + 1),
         'c' + i + '-' + (j + 1),
       ];
-      d.regions.push({ id: 'tile' + i + '-' + j, points: pts, fill: empty ? 'paper' : 'green' });
+      d.regions.push({ id: 'tile' + i + '-' + j, points: pts, fill: empty ? 'paper' : 'figure' });
     }
 }
 function countTiles(i: number, missing: boolean) {

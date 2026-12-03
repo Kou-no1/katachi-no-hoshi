@@ -1,3 +1,4 @@
+import { SENIOR_SCRIPTS } from './senior';
 import { SECONDARY_SCRIPTS } from './secondary';
 import { FOUNDATION_SCRIPTS } from './foundations';
 import type { MovieId } from './catalog';
@@ -9,7 +10,7 @@ export const CHAPTERS = [
 ] as const;
 type Script = [string,string,string,string,string,string,string];
 export const SCRIPTS: Record<MovieId,Script> = {
- ...FOUNDATION_SCRIPTS, ...SECONDARY_SCRIPTS,
+ ...FOUNDATION_SCRIPTS, ...SECONDARY_SCRIPTS, ...SENIOR_SCRIPTS,
  'right-hand':['むかいあう ひとの みぎては どちら？','やじるしは ひとの かおの むき。あなたの ほうを むいているよ。','ひとの みぎてが のびる もじを ゆびで さそう。','まわりの もじも いっしょに、ずを はんかいてん。','おなじ むきで みると、みぎては G に のびた。','ひとと もじを いっしょに まわしたので、ゆびさす もじは おなじ。','みぎ・ひだりは、だれから みた むきかを きめよう。'],
  'turn':['●を O の まわりに まわすと、どこに つく？','●は A。A から もじが とけいまわりに 45°ずつ ならぶ。','90°、180°、270°の とき、●は どの もじ？','O を うごかさず、とけいまわりに おいかけよう。','90°で C、180°で E、270°で G。','90°ずつ まわるたびに、もじを ふたつぶん すすむ。','まんなか・むき・まわす かどを そろえて かんがえよう。'],
  'flip':['まわすのと うらがえすのは おなじ？','みぎに でっぱった はた。●と △の ならびに ちゅうもく。','はたを うらがえした とき、みぎの でっぱりは どちら？','ひだりは まわす。みぎは たての じくで うらがえす。','はたの むきと、●から △への ならびを くらべよう。','まわすと めじるしの まわりかたを たもつ。うらがえすと ぎゃくに なる。','ひとつの めじるしだけでなく、ふたつの いちを たどろう。'],

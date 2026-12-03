@@ -17,27 +17,29 @@
   width: 47px;
 }
 .net-atlas [aria-pressed='true'] {
-  background: #d3e6d6;
-  outline: 2px solid #45735c;
+  background: var(--atlas-blue-wash);
+  outline: 2px solid var(--atlas-blue);
   outline-offset: -2px;
 }
 .net-grid {
   display: grid;
-  grid-template-columns: repeat(6, 44px);
-  grid-template-rows: repeat(6, 44px);
+  grid-template-columns: repeat(6, minmax(0,1fr));
+  width: min(100%, calc(6 * var(--atlas-tap)));
+  aspect-ratio: 1;
+  grid-template-rows: repeat(6,minmax(0,1fr));
   margin: 8px 0;
 }
 .net-grid button {
   appearance: none;
   background: var(--paper);
-  border: 1px solid #91a39a;
+  border: 1px solid var(--atlas-slate);
   border-radius: 0;
 }
 .net-grid button[aria-pressed='true'] {
-  background: #70a891;
+  background: var(--atlas-blue);
 }
 .net-grid button:focus-visible {
-  outline: 3px solid #7e3329;
+  outline: 3px solid var(--atlas-error);
   z-index: 1;
 }
 .net-work {
@@ -51,7 +53,7 @@
   display: none;
 }
 .net-canvas {
-  background: #f4f3e4;
+  background: var(--atlas-paper);
   border-radius: 12px;
   position: sticky;
   top: 0.5rem;
@@ -74,7 +76,7 @@
 .net-work select {
   width: 100%;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--atlas-tap);
 }
 .net-status {
   min-height: 1.55em;
@@ -85,7 +87,7 @@
     grid-template-columns: minmax(0, 1fr) 99px;
   }
   .net-samples button {
-    min-width: 44px;
+    min-width: var(--atlas-tap);
   }
   .net-samples svg {
     width: 35px;

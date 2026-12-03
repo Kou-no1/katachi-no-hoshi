@@ -3,6 +3,8 @@ import type { Diagram } from '../geometry/diagram';
 export interface AuxSolution {
   segments: [string, string][];
   reason: string;
+  /** This worked example may also be realized by any full altitude between these bases. */
+  heightBetween?: [[string, string], [string, string]];
 }
 export interface AuxProblem {
   diagram: Diagram;

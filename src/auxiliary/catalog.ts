@@ -52,10 +52,15 @@ export function makeAuxProblem(id: string, rawSeed: number): AuxProblem {
     s.replace(/\{([\d.]+)(²?)\}/g, (_, n, p) =>
       String(Number((Number(n) * unitScale ** (p ? 2 : 1)).toFixed(4)))
     );
-  const solutions = spec.lines.split('|').map((solution) => ({
+  const solutions: AuxProblem['solutions'] = spec.lines.split('|').map((solution) => ({
     segments: solution.split(' ').map((pair) => [pair[0], pair[1]] as [string, string]),
     reason: spec.why,
   }));
+  if (id === 'aux-04-02')
+    solutions[0].heightBetween = [
+      ['A', 'B'],
+      ['D', 'C'],
+    ];
   const anchors = [...new Set([...spec.points, ...solutions.flatMap((sol) => sol.segments.flat())])];
   const diagram = makeFigure(spec.fig, anchors, spec.drawn.split(' ').filter(Boolean), seed);
   const [fact, other] = spec.facts.split('|');

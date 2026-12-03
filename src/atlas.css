@@ -1,0 +1,20 @@
+:root {
+  --atlas-navy: #20314e;
+  --atlas-page: #f6f3ec;
+  --atlas-paper: #fffdf8;
+  --atlas-gold: #c5a05b;
+  --atlas-gold-ink: #74571f;
+  --atlas-muted: #4e6076;
+  --atlas-rule: #c4c9cd;
+  --atlas-slate: #8190a4;
+  --atlas-blue: #295f91;
+  --atlas-orange: #a54d25;
+  --atlas-purple: #73518a;
+  --atlas-error: #96423e;
+  --atlas-blue-wash: #e8eef4;
+  --atlas-gold-wash: #f4eddd;
+  --atlas-moon: #e4eaf0;
+  --atlas-charcoal: #15243b;
+  --atlas-tap: 48px;
+  --atlas-corner: 4px;
+}

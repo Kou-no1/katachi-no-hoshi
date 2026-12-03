@@ -3,17 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#152439" />
+    <meta name="theme-color" content="#20314e" />
     <title>星図の観測台 | カタチのほし</title>
     <style>
       :root {
         color-scheme: dark;
-        --sky: #152439;
-        --panel: #1c3048;
-        --ink: #f6f3e9;
-        --muted: #b9cddd;
-        --accent: #ffd080;
-        --rule: #52677d;
+        --sky: #20314e;
+        --panel: #2c4260;
+        --ink: #f6f3ec;
+        --muted: #dbe3ed;
+        --accent: #c5a05b;
+        --rule: #8190a4;
         --zero: 0;
         --hair: 1px;
         --line: 2px;
@@ -30,6 +30,9 @@
         --play-title: clamp(1.6rem, 3.5vw, 2.3rem);
         --r: 3px;
         --round: 50%;
+        --paper: #fffdf8;
+        --paper-ink: #20314e;
+        --paper-detail: #4e6076;
         --ruby: 0.66em;
         --note: 1rem;
         --control: 1.125rem;
@@ -94,6 +97,7 @@
       p {
         max-width: min(40em, var(--measure));
       }
+      .ruby-off rt { display: none; }
       rt {
         font-size: var(--ruby);
         letter-spacing: normal;
@@ -179,7 +183,10 @@
         align-items: center;
       }
       .window {
-        background: var(--panel);
+        --sky: var(--paper);
+        --ink: var(--paper-ink);
+        --muted: var(--paper-detail);
+        background: var(--paper);
         border-block: var(--hair) solid var(--rule);
         min-width: 0;
       }
@@ -511,6 +518,9 @@
           draw,
         };
       })();
+      try {
+        document.documentElement.classList.toggle('ruby-off', localStorage.getItem('katachi-planet:ruby') === 'off');
+      } catch { /* Session settings still apply when embedded. */ }
       const view = document.getElementById('view');
       const embedded = window.parent !== window;
       if (embedded) document.body.classList.add('embedded');

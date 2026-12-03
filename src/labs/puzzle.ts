@@ -88,7 +88,7 @@ export function mountPuzzle(container: HTMLElement, context: GameContext): () =>
       const transformed = transformPolygon(piece.points, poses[index]);
       const center = transformed.reduce((sum, point) => ({ x: sum.x + point.x / transformed.length, y: sum.y + point.y / transformed.length }), { x: 0, y: 0 });
       return `<g data-piece="${index}" role="button" tabindex="0" aria-label="ピース${piece.label}を選ぶ" aria-pressed="${index === selectedIndex}" class="puzzle-piece ${index === selectedIndex ? 'is-selected' : ''}">
-        <polygon points="${pointsAttribute(transformed)}" fill="${piece.color}" stroke="#294f49" stroke-width="${index === selectedIndex ? 4 : 2}" stroke-linejoin="round"/>
+        <polygon points="${pointsAttribute(transformed)}" fill="${piece.color}" stroke="#20314e" stroke-width="${index === selectedIndex ? 4 : 2}" stroke-linejoin="round"/>
         <text x="${center.x}" y="${center.y + 7}" text-anchor="middle" class="puzzle-piece-number">${piece.label}</text>
       </g>`;
     }).join('');
@@ -97,15 +97,15 @@ export function mountPuzzle(container: HTMLElement, context: GameContext): () =>
     svg.classList.toggle('is-compact', compactBoard);
     svg.innerHTML = `
       <defs>
-        <pattern id="puzzle-dot-grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="1.2" fill="#d7dfd3"/></pattern>
-        <filter id="puzzle-piece-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#294f49" flood-opacity=".10"/></filter>
+        <pattern id="puzzle-dot-grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="1.2" fill="#c4c9cd"/></pattern>
+        <filter id="puzzle-piece-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#20314e" flood-opacity=".10"/></filter>
       </defs>
-      <rect x="${frame.x}" y="${frame.y}" width="${frame.width}" height="${frame.height}" rx="20" fill="#fcf9ef"/>
+      <rect x="${frame.x}" y="${frame.y}" width="${frame.width}" height="${frame.height}" rx="20" fill="#fffdf8"/>
       <rect x="${frame.x + 20}" y="${frame.y + 30}" width="${frame.width - 40}" height="${frame.height - 60}" fill="url(#puzzle-dot-grid)"/>
       ${compactBoard
         ? '<text x="460" y="110" text-anchor="middle" class="puzzle-board-label">ここへ！</text><text x="460" y="295" text-anchor="middle" class="puzzle-board-label">ピース</text>'
-        : '<text x="155" y="62" text-anchor="middle" class="puzzle-board-label">ピースを はこぼう</text><text x="460" y="62" text-anchor="middle" class="puzzle-board-label">ここに ぴったり！</text><path d="M290 66 C320 46 345 46 366 62 M353 53 L366 62 L352 68" stroke="#aebdb0" stroke-width="2.5" fill="none" stroke-linecap="round"/>'}
-      <polygon points="${pointsAttribute(current.target)}" fill="#efe9d6" stroke="#9b9479" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round"/>
+        : '<text x="155" y="62" text-anchor="middle" class="puzzle-board-label">ピースを はこぼう</text><text x="460" y="62" text-anchor="middle" class="puzzle-board-label">ここに ぴったり！</text><path d="M290 66 C320 46 345 46 366 62 M353 53 L366 62 L352 68" stroke="#8190a4" stroke-width="2.5" fill="none" stroke-linecap="round"/>'}
+      <polygon points="${pointsAttribute(current.target)}" fill="#efe9d6" stroke="#4e6076" stroke-width="3" stroke-dasharray="7 6" stroke-linejoin="round"/>
       ${pieces}`;
     selectedText.textContent = `いま選んでいるのは ピース${current.pieces[selectedIndex].label}`;
     // Keep these controls in place so pointer/keyboard selection retains focus.

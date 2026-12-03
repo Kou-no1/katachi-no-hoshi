@@ -23,7 +23,7 @@ const point = (x: number, y: number, z: number): [number, number] => {
   return [relative.dot(right), -relative.dot(up)];
 };
 function boardContents(blocks: readonly Block[], rotation: BaseRotation, selected: boolean): string {
-  const svg = blockPreviewSvg(rotateBaseModel(blocks, rotation), 'diagonal', { showOrigin: false, boardOutline: { color: selected ? '#b78335' : '#7d9a83', width: selected ? .09 : .035 } });
+  const svg = blockPreviewSvg(rotateBaseModel(blocks, rotation), 'diagonal', { showOrigin: false, boardOutline: { color: selected ? '#c5a05b' : '#4e6076', width: selected ? .09 : .035 } });
   // Use geometry inside the existing SVG, without its opaque full-frame backdrop.
   // Origin markers are omitted in favour of one origin for the whole base.
   return svg.slice(svg.indexOf('>') + 1, svg.lastIndexOf('</svg>'));
@@ -66,11 +66,11 @@ export function mountBase(container: HTMLElement, context: GameContext): () => v
       const isSelected = id === selected;
       const board = boardContents(id ? creations[id] : [], id ? layout.placements[id]!.rotation : 0, isSelected);
       const [numberX, numberY] = point(0, -.005, 1.76);
-      return `<g transform="translate(${translate})" data-base-tile="${index}">${board}<text x="${numberX}" y="${numberY + .16}" text-anchor="middle" font-size=".30" font-weight="700" fill="#486757">${index + 1}</text></g>`;
+      return `<g transform="translate(${translate})" data-base-tile="${index}">${board}<text x="${numberX}" y="${numberY + .16}" text-anchor="middle" font-size=".30" font-weight="700" fill="#4e6076">${index + 1}</text></g>`;
     }).join('');
     const origin = point(-5.7, .05, -5.7);
     const frontStart = point(-5.6, .01, 5.6), frontEnd = point(5.6, .01, 5.6);
-    get('#base-map').innerHTML = `<svg viewBox="-8.6 -6.4 17.2 12.8" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><rect x="-8.6" y="-6.4" width="17.2" height="12.8" fill="${theme.color}"/><ellipse cx="0" cy="1.1" rx="8.05" ry="4.25" fill="${ground}"/>${contents}<path d="M${frontStart.join(',')} L${frontEnd.join(',')}" fill="none" stroke="#c68161" stroke-width=".065" stroke-linecap="round"/><text x="${origin[0]}" y="${origin[1]}" text-anchor="middle" font-size=".4" fill="#876120">★</text></svg>`;
+    get('#base-map').innerHTML = `<svg viewBox="-8.6 -6.4 17.2 12.8" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><rect x="-8.6" y="-6.4" width="17.2" height="12.8" fill="${theme.color}"/><ellipse cx="0" cy="1.1" rx="8.05" ry="4.25" fill="${ground}"/>${contents}<path d="M${frontStart.join(',')} L${frontEnd.join(',')}" fill="none" stroke="#c68161" stroke-width=".065" stroke-linecap="round"/><text x="${origin[0]}" y="${origin[1]}" text-anchor="middle" font-size=".4" fill="#74571f">★</text></svg>`;
     const placed = BASE_CREATION_IDS.filter((id) => layout.placements[id]);
     get('#base-map').setAttribute('aria-label', `${theme.name}の基地。${placed.length}この作品。${placed.map((id) => { const placement = layout.placements[id]!; return `${names[id]}は、${placement.z + 1}行目、${placement.x + 1}列目の場所。`; }).join('')}`);
   }

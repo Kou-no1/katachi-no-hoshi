@@ -1,6 +1,6 @@
 # 動く図形図鑑の動画教材
 
-図鑑で教材を選ぶと、字幕と図が同じ時間軸で進む。小学校向け30本は各48秒で、12秒で予想のために止まり、18〜28秒に図が動く。中学校・補助線の20本は50〜96秒で、予想の停止・操作・解説の時刻をそれぞれの長さに合わせた。再生を押すと続きを見ることができる。終わりには、別の図を使う確認課題に進める。各タイトルの下に学習目標、関連単元、先に見られる動画を配置した。
+図鑑で教材を選ぶと、字幕と図が同じ時間軸で進む。小学校向け30本は各48秒で、12秒で予想のために止まり、18〜28秒に図が動く。中学校・補助線の20本は50〜96秒で、予想の停止・操作・解説の時刻をそれぞれの長さに合わせた。高校の25本は数学Ⅰ・A・Ⅱ・Ⅲ・Cの科目別に選べる。各教材で予想した後、再生を押すと続きを見られる。終わりには、別の図を使う確認課題に進める。各タイトルの下に学習目標、関連単元、先に見られる動画を配置した。
 
 ## 小学校の動画一覧
 
@@ -62,15 +62,47 @@
 | 垂線を引いて直角三角形を作る | make-right-triangle | 60秒 | aux-08-03 |
 | 立体から三角形を取り出す | solid-triangle | 88秒 | jr-space-distance |
 
+## 高校の動画
+
+下表のIDは動画と確認課題で共通。図鑑は `#movie/ID`、確認課題は `#task/ID?view=check` から開ける。各動画には７章の字幕、予想での一時停止、手動操作、最後の確認問題がある。原稿・科目・前提動画は [senior.ts](../src/movies/senior.ts)、描画と数値モデルは [senior-frames.ts](../src/movies/senior-frames.ts) に収録した。
+
+| 科目 | 動画ID | 図で確かめること | 日本語音声MP4 |
+| --- | --- | --- | --- |
+| 数学Ⅰ | hs1-ratio | 相似拡大しても高さと斜辺の比は変わらない | あり |
+| 数学Ⅰ | hs1-sine-rule | 一つの弦と外接円の直径の比 | |
+| 数学Ⅰ | hs1-cosine-rule | 挟角が直角のときの余弦定理 | あり |
+| 数学Ⅰ | hs1-area | 斜辺の鉛直成分から面積を求める | |
+| 数学A | hsa-centroid | 重心・内心・外心・垂心・傍心の決め方 | あり |
+| 数学A | hsa-ceva | 三中線に現れる三つの線分比 | |
+| 数学A | hsa-menelaus | 延長上の交点を含む三つの線分比 | |
+| 数学A | hsa-power-chords | 内点を通る弦に沿った距離の積 | あり |
+| 数学A | hsa-tangent-chord | 接線と弦の角に等しい円周角 | |
+| 数学Ⅱ | hs2-line | 二点の座標差から傾きと式を得る | |
+| 数学Ⅱ | hs2-circle | 円を移すと式の中心座標が移る | |
+| 数学Ⅱ | hs2-locus | 二点への距離の等式を満たす点の集合 | |
+| 数学Ⅱ | hs2-region | 境界上と両側で不等式を確かめる | |
+| 数学Ⅱ | hs2-unit-circle | 第2象限での三角比の符号 | あり |
+| 数学Ⅱ | hs2-graph | 単位円の高さを角度順に記録した波 | あり |
+| 数学Ⅲ | hs3-tangent | 割線の傾きの極限と接線 | あり |
+| 数学Ⅲ | hs3-integral | 有限個の長方形と面積の極限 | あり |
+| 数学Ⅲ | hs3-revolution | 円板の断面積を積み重ねる | |
+| 数学C | hsc-add | 矢印の平行移動とベクトルの和 | |
+| 数学C | hsc-dot | なす角による内積の符号の変化 | あり |
+| 数学C | hsc-space | 空間の直交する三成分と距離 | |
+| 数学C | hsc-ellipse | 二焦点への距離の和を測る | |
+| 数学C | hsc-parabola | 焦点と準線までの距離を比較する | |
+| 数学C | hsc-hyperbola | 距離の差の絶対値と二つの枝 | |
+| 数学C | hsc-complex-product | 虚数単位を掛けた90度回転 | あり |
+
 ## 教室で使う
 
 - 通常プレイヤーには、再生・停止、先頭に戻る、前後の場面、時間とシーク、５段階の速度、字幕・端末音声の切替、図の拡大・全画面表示がある。全画面APIが使えない場合は拡大ダイアログを開く。動きを減らす設定では、同じ時間に沿って段階図を表示する。
 - 「じぶんで うごかす」のスライダーで変化をゆっくり追える。矢印キーにも対応。ばめんカードでは同じモデルから４枚の図を並べ、考えを書き込む用紙を印刷できる。学習記録には視聴と問題の解答を別に残す。
-- ナレーションは端末が提供するローカルの日本語音声を使う。利用できる音声がないときは字幕で学べる。小学校向けの3本は無音字幕版。中学校向けの5本には日本語の合成音声を収録した。共有用に字幕を映像にも焼き込む。SRTとVTTは同時に書き出す。
+- ナレーションは端末が提供するローカルの日本語音声を使う。利用できる音声がないときは字幕で学べる。小学校の3本、中学校の5本、高校の10本は日本語の音声をMP4にも収録した。共有用に字幕を映像にも焼き込む。SRTとVTTは同時に書き出す。
 
 ## MP4ファイル
 
-H.264・1920×1080・30fps。８本それぞれのMP4、SRT、VTT、PNG表紙を [media/movies](../media/movies) に収録した。
+H.264・1920×1080・30fps。18本それぞれのMP4、SRT、VTT、PNG表紙を [media/movies](../media/movies) に収録した。
 
 - [90°・180°・270°の回転](../media/movies/turn.mp4)
 - [面積とまわりの長さ](../media/movies/area-perimeter.mp4)
@@ -82,9 +114,9 @@ H.264・1920×1080・30fps。８本それぞれのMP4、SRT、VTT、PNG表紙を
 - [円周角の定理（64秒）](../media/movies/inscribed-angle.mp4)
 - [立体から三角形を取り出す（88秒）](../media/movies/solid-triangle.mp4)
 
-中学校向け5本の日本語音声は、各章の字幕台本からローカルで合成した。HTS Voice “Mei” は MMDAgent Project Team が公開。© 2009–2013 Nagoya Institute of Technology, Department of Computer Science。音声モデルのライセンスは CC BY 3.0。独自原稿を読み上げ、音量と開始時刻を調整してAACに変換した。クレジットは各MP4のコメントとプレイヤーのMP4欄にも収録している。[配布元のライセンス](https://github.com/tsukumijima/pyopenjtalk-plus/blob/master/pyopenjtalk/htsvoice/LICENSE_mei_normal.htsvoice) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+18本の日本語音声は、各章の字幕台本からローカルで合成した。HTS Voice “Mei” は MMDAgent Project Team が公開。© 2009–2013 Nagoya Institute of Technology, Department of Computer Science。音声モデルのライセンスは CC BY 3.0。独自原稿を読み上げ、音量と開始時刻を調整してAACに変換した。クレジットは各MP4のコメントとプレイヤーのMP4欄にも収録している。[配布元のライセンス](https://github.com/tsukumijima/pyopenjtalk-plus/blob/master/pyopenjtalk/htsvoice/LICENSE_mei_normal.htsvoice) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 
-図鑑では、該当する教材の「MP4で みる」を開いたときにファイルを取得する。Vite開発サーバーとローカルの本番プレビューは、同じオリジンの `media/movies/` から Range リクエスト対応で配信する。通常のサイトビルドが含める画像はカード用の小型PNG。MP4を配信するときは `media/movies/` ディレクトリを個別に配置し、`VITE_MOVIE_MEDIA_BASE` に配信先ディレクトリを指定してビルドできる。設定のない静的サイトでは、この開発ブランチのGitHub上のファイルを参照する。
+図鑑では、該当する教材の「MP4で みる」を開いたときにファイルを取得する。開発中はローカルファイルをRangeリクエスト対応で配信する。通常のサイトビルドは映像・字幕・表紙を読み込み、全ファイルの内容から作ったハッシュの下に格納する。プレイヤーにはこの版の相対パスが埋め込まれ、dist全体を配置すると同じオリジンで再生できる。
 
 ## 再生成
 
@@ -101,9 +133,19 @@ Node.js 24、プロジェクトの `npm ci`、Playwright Chromium、libx264エ�
 node scripts/movies/export.mjs
 node scripts/movies/export.mjs turn cube-net
 node scripts/movies/export.mjs --thumbs-only
+node scripts/movies/export.mjs --thumbs-only hsc-add hs3-revolution
+node scripts/movies/verify.mjs
 ```
 
-引数なしでは全サムネイルと上記８本を出力する。動画IDを渡すと該当する教材をMP4に書き出せる。各フレームは `frame / 30` 秒で評価し、静止区間では同じフレームを再利用する。教材カタログは `src/movies/catalog.ts`、章と日本語字幕は `timeline.ts`、図形は `frames.ts` と既存の `src/lessons/scenes.ts`、中学校教材は `secondary.ts` と `secondary-frames.ts`、小学校準備教材は `foundations.ts` などにある。
+引数なしでは共通カタログでMP4指定のある全動画と全サムネイルを出力する。動画IDを渡すと該当する教材をMP4に書き出せる。各フレームは `frame / 30` 秒で評価し、静止区間では同じフレームを再利用する。教材カタログは `src/movies/catalog.ts`、章と日本語字幕は `timeline.ts`、図形は `frames.ts` と既存の `src/lessons/scenes.ts`、中学校教材は `secondary.ts` と `secondary-frames.ts`、小学校準備教材は `foundations.ts` などにある。
+
+## フェーズ4の再生検証
+
+静的サイトは `npm run build` と `npm run preview` の後、`node scripts/movies/check-playback.mjs http://127.0.0.1:4173/` で検査できる。図鑑から全動画を開き、章送り、確認課題のリンク、スマートフォン幅の数式、MP4の再生・シークとRangeリクエストを確認する。
+
+`node scripts/movies/verify.mjs` はH.264の解像度とフレームレート、AACのサンプルレート、音声モデルのクレジットを検査する。音声は各ファイルをPCMに復号し、日本語字幕の各時間帯で信号強度を測る。
+
+公開時と同じ `/katachi-no-hoshi/` 配下の静的ビルドで、Chromeから75本を開いた。320・375・768・1024・1366pxを各動画に割り振り、章送りと横幅を確認した。18本のMP4は合計18,571,347バイト。全18本でブラウザの再生、60%地点へのシーク、字幕トラックの7件の読み込み、Range応答が成功した。全126字幕区間に復号した音声信号がある。スマートフォン実機と教室での読み上げの聞き取りやすさは未検証。
 
 ## フェーズ3の再生検証
 

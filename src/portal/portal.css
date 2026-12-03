@@ -17,14 +17,14 @@
 .portal-nav a {
   display: inline-flex;
   align-items: center;
-  min-height: 46px;
+  min-height: var(--atlas-tap);
   font-size: 14px;
   border-bottom: 3px solid transparent;
   padding: 3px 2px;
   line-height: 1.65;
 }
 .portal-nav a[aria-current='page'] {
-  border-color: var(--green);
+  border-color: var(--primary);
   font-weight: 700;
 }
 .portal-main {
@@ -68,8 +68,8 @@
   overflow: hidden;
 }
 .portal-today {
-  background: #e4ede1;
-  border: 1px solid #becfbf;
+  background: var(--atlas-blue-wash);
+  border: 1px solid var(--atlas-rule);
   padding: clamp(20px, 4vw, 45px);
 }
 .today-copy h1 {
@@ -81,14 +81,14 @@
   margin: 0 0 22px;
 }
 .today-copy p {
-  color: #506956;
+  color: var(--atlas-muted);
 }
 .today-figure,
 .unit-cover {
-  background-color: #f6f5e9;
+  background-color: var(--atlas-page);
   background-image:
-    linear-gradient(#647e6a14 1px, transparent 1px),
-    linear-gradient(90deg, #647e6a14 1px, transparent 1px);
+    linear-gradient(#20314e13 1px, transparent 1px),
+    linear-gradient(90deg, #20314e13 1px, transparent 1px);
   background-size: 18px 18px;
 }
 .today-figure {
@@ -117,18 +117,18 @@
   align-items: center;
   gap: 10px;
   padding: 11px 4px;
-  min-height: 44px;
+  min-height: var(--atlas-tap);
   border-bottom: 1px solid var(--line);
 }
 .portal-indices span,
 .portal-theme > span:last-child,
 .portal-item > span:last-child {
-  color: #536e61;
+  color: var(--atlas-muted);
 }
 .seed-link {
   position: relative;
-  background: #f7ead2;
-  border: 1px solid #deccaa;
+  background: var(--atlas-gold-wash);
+  border: 1px solid var(--atlas-rule);
   padding: 18px 25px;
   margin-block: 18px;
 }
@@ -137,7 +137,7 @@
   margin-left: auto;
 }
 .seed-link small {
-  color: #785e3a;
+  color: var(--atlas-gold-ink);
 }
 .seed-link h3 {
   font-size: 24px;
@@ -156,7 +156,7 @@
 .portal-chips a,
 .portal-filters select,
 .portal-search input {
-  min-height: 44px;
+  min-height: var(--atlas-tap);
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -164,8 +164,8 @@
   color: inherit;
 }
 .portal-chips a[aria-current='page'] {
-  background: #d6e6d4;
-  border-color: #597763;
+  background: var(--atlas-rule);
+  border-color: var(--atlas-muted);
 }
 .portal-list {
   border-bottom: 1px solid var(--line);
@@ -174,7 +174,7 @@
 .portal-list summary {
   padding: 12px 4px;
   cursor: pointer;
-  min-height: 46px;
+  min-height: var(--atlas-tap);
   font-weight: 700;
 }
 .portal-list small {
@@ -208,7 +208,7 @@
 }
 .portal-figure {
   display: block;
-  background: #eff2e8;
+  background: var(--atlas-blue-wash);
   border-radius: 8px;
 }
 .portal-figure svg {
@@ -236,7 +236,7 @@
 .portal-metrics > div {
   display: grid;
   padding: 12px 20px;
-  border-left: 3px solid #76a68f;
+  border-left: 3px solid var(--atlas-gold);
 }
 .portal-metrics strong {
   font-size: 24px;
@@ -262,7 +262,7 @@
 #backlinks a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--atlas-tap);
   margin: 0 12px 8px 0;
 }
 .ruby-off rt {
@@ -340,7 +340,7 @@
   padding: 14px 10px;
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: #faf6e9;
+  background: var(--atlas-gold-wash);
   font-weight: 700;
 }
 .portal-animal svg {
@@ -348,7 +348,7 @@
   height: 58px;
 }
 .portal-animal:focus-visible {
-  outline: 3px solid var(--green);
+  outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
 @media (max-width: 650px) {
@@ -381,7 +381,7 @@
 .movie-poster {
   position: relative;
   aspect-ratio: 16/9;
-  background: #eaf1e8;
+  background: var(--atlas-blue-wash);
 }
 .movie-poster img {
   width: 100%;
@@ -395,7 +395,7 @@
   border-radius: 100%;
   width: 26px;
   height: 26px;
-  background: #234e47;
+  background: var(--atlas-navy);
   color: white;
   text-align: center;
   font-size: 12px;
@@ -408,7 +408,7 @@
 }
 .movie-card-copy small,
 .film-link small {
-  color: #526759;
+  color: var(--atlas-muted);
 }
 .home-features {
   display: grid;
@@ -425,8 +425,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 18px 24px;
-  background: #e7eeef;
-  border: 1px solid #c6d6d6;
+  background: var(--atlas-blue-wash);
+  border: 1px solid var(--atlas-rule);
   border-radius: 18px;
 }
 .film-link h3 {
@@ -475,7 +475,7 @@
 }
 .term-note summary,
 .term-note select {
-  min-height: 44px;
+  min-height: var(--atlas-tap);
 }
 .term-note summary {
   cursor: pointer;
@@ -497,3 +497,24 @@
     display: none;
   }
 }
+
+/* Keep adjacent readings together when furigana wraps an unstructured link. */
+.portal-item:has(> ruby), .portal-nav a:has(> ruby) {
+  display: block;
+  align-content: center;
+}
+.portal-page :is(.portal-today, .unit-cover, .film-link, .seed-link) { border-radius: var(--atlas-corner); }
+.portal-theme, .portal-animal, .movie-card {
+  border: 0;
+  border-bottom: 1px solid var(--atlas-rule);
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.portal-theme { padding: 0 0 .8rem; }
+.portal-figure { background: var(--atlas-paper); border-radius: 0; border-top: 2px solid var(--atlas-navy); }
+.portal-animal { justify-content: start; }
+.movie-card-copy { padding-inline: 0; }
+.movie-poster { aspect-ratio: 4 / 3; background: var(--atlas-paper); border-block-start: 2px solid var(--atlas-navy); }
+.portal-page :where(p, .movie-description) { max-inline-size: 40em; }
+.portal-page .portal-chips a[aria-current='page'] { color: var(--atlas-navy); font-weight: 700; text-decoration: underline; text-underline-offset: .22em; }

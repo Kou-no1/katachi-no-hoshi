@@ -26,7 +26,7 @@ function silhouette(cells: Cell[]) {
           x +
           '" y="' +
           (h - 1 - y) +
-          '" width="1" height="1" fill="#a5c7ae" stroke="#355949" stroke-width=".07"/>'
+          '" width="1" height="1" fill="#b49ac5" stroke="#20314e" stroke-width=".07"/>'
       )
       .join('') +
     '</svg>'

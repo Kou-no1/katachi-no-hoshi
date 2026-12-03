@@ -1,3 +1,4 @@
+import { rotationChart } from './star-chart';
 import { researchLinks, researchUnit } from './research';
 import { stampLevel } from '../progress/evidence';
 import { LEARNING_LABS, labCompletedCount } from '../curriculum';
@@ -113,7 +114,7 @@ function home() {
   const suggested = portalProgress.recommend(candidates.map((t) => t.id));
   const next = last ?? TASK_BY_ID.get(suggested ?? '') ?? inTheme('P08')[0];
   const review = dueFigures(portalProgress.history(), Date.now(), ids).slice(0, 2);
-  const staticItem =
+  const staticItem = next.lab === 'senior' ? next :
     inTheme(next.unit).find((t) => t.level === 'transfer') ??
     TASKS.find((t) => t.lab === 'lesson' && t.level === 'transfer');
   const suggestedTask = suggested ? TASK_BY_ID.get(suggested) : undefined;
@@ -159,10 +160,10 @@ function home() {
       )
       .join('');
   return (
-    '<section class="sky-cover"><div><h1>星図の観測台</h1><p>かたちを まわして、てんせんの おてほんに かさねよう。</p><a class="sky-primary" href="#observatory">もんだいを ひらく</a></div><svg viewBox="0 0 300 165" aria-hidden="true" fill="none" stroke="currentColor"><path d="M144 105 95 25 170 48Z" fill="currentColor" fill-opacity=".08" stroke-width="3"/><circle cx="95" cy="25" r="5" fill="currentColor"/><path d="M144 105 224 56 201 131Z" stroke-width="3" stroke-dasharray="6 6"/><circle cx="224" cy="56" r="6" stroke-width="2"/><path d="M132 105h24m-12-12v24" stroke-width="2"/></svg></section>' +
+    '<section class="sky-cover"><div><h1>星図の観測台</h1><p>かたちを まわして、てんせんの おてほんに かさねよう。</p><a class="sky-primary" href="#observatory">もんだいを ひらく</a></div>' + rotationChart() + '</section>' +
     (last
       ? '<a class="portal-item" href="' +
-        (['elementary', 'auxiliary', 'junior'].includes(last.lab)
+        (['elementary', 'auxiliary', 'junior','senior'].includes(last.lab)
           ? stepHref(
               { id: last.id, seed: resumeSeed(last.id) ?? '0', role: 'retry', status: 'ready' },
               false
@@ -179,7 +180,7 @@ function home() {
     'movie-thumbs/cube-net.png"></a>' +
     studio() +
     '</div>' +
-    '<div class="portal-home-grid"><section><h2>自分でえらぶ</h2><div class="portal-indices">' +
+    '<div class="portal-home-grid"><section><h2>自分でえらぶ</h2><div class="portal-indices"><a href="#routes">図形の学習星図 →</a><a href="#mixed">総合問題・実力チェック →</a>' +
     Object.entries(sections)
       .filter(([k]) => k !== 'home' && k !== 'records')
       .map(([k, s]) => '<a href="#' + k + '"><span>' + s + '</span><span>→</span></a>')
@@ -189,7 +190,7 @@ function home() {
       ? review
           .map(({ taskId, seed }) => {
             const t = TASK_BY_ID.get(taskId)!;
-            return ['elementary', 'auxiliary', 'junior'].includes(t.lab)
+            return ['elementary', 'auxiliary', 'junior','senior'].includes(t.lab)
               ? '<a class="portal-item" href="' +
                   stepHref({ id: taskId, seed, role: 'retry', status: 'ready' }, false) +
                   '"><span>' +
@@ -202,7 +203,7 @@ function home() {
     (staticItem
       ? '<a class="portal-item" href="' +
         taskHref(staticItem.id) +
-        (staticItem.lab === 'lesson' ? '?view=check' : '') +
+        (staticItem.lab === 'senior' ? '?view=check&seed=' + ((Number(resumeSeed(staticItem.id) ?? 0) + 1) % 8) : staticItem.lab === 'lesson' ? '?view=check' : '') +
         '"><span>別の図でたしかめる</span><span>→</span></a>'
       : '') +
     suggestions +
@@ -242,6 +243,8 @@ function animalIndex() {
 }
 function unit(id: string) {
   if (id === 'hirosa') return animalIndex();
+  const senior = TASKS.filter(t => t.lab === 'senior' && t.unit === id);
+  if (senior.length) return '<h1>'+esc(senior[0].grades[0])+'</h1>'+taskList(senior,true)+'<h2>動画で見る</h2>'+movieCards(moviesForUnit(id));
   if (/^(j[1-3]|aux-(?:[1-9]|10))$/.test(id)) return researchUnit(id, TASKS);
   const theme = LESSON_THEMES.find((u) => u.id === id);
   const school = TASKS.filter((t) => t.lab === 'elementary' && t.unit === id);
@@ -437,7 +440,7 @@ export function mountIndex(host: HTMLElement, section: string, filter: string) {
       const tag = filter as Subskill;
       const tagged = SUBSKILL_TASKS.get(tag);
       html =
-        '<h1>図形の問題集</h1>' +
+        '<h1>図形の問題集</h1><p>基準課題　' + TASKS.length + '系統</p><a class="portal-item" href="#mixed">総合問題・実力チェック →</a>' +
         (tagged
           ? '<h2>' +
             SUBSKILL_LABELS[tag] +

@@ -13,7 +13,7 @@ export function recordGeometry(element: HTMLElement, id: string, seed: string, e
       portalProgress.open(id, {
         seed,
         eligible: true,
-        level: level >= 6 ? 'transfer' : level >= 4 ? 'applied' : 'basic',
+        level: id.startsWith('hs') ? 'basic' : level >= 6 ? 'transfer' : level >= 4 ? 'applied' : 'basic',
       });
     }
   }

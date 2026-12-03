@@ -1,3 +1,6 @@
+import { drawingPaint } from '../geometry/paints';
+import { SENIOR, isSeniorFilm } from './senior';
+import { seniorDrawing } from './senior-frames';
 import { SECONDARY,isSecondary } from './secondary';
 import { secondaryDrawing } from './secondary-frames';
 import { foundationDrawing } from './foundation-frames';
@@ -7,16 +10,16 @@ import { EXAMPLES } from '../lessons/catalog';
 import type { MovieId } from './catalog';
 import { chapterAt, chaptersFor, motionAt, SCRIPTS } from './timeline';
 
-const ink = '#254e49',
-  mint = '#80bba4',
-  ochre = '#edb473',
-  blue = '#9ec5d6',
-  paper = '#fbfaf3';
+const ink = drawingPaint.ink,
+  lavender = drawingPaint.lavender,
+  ochre = drawingPaint.ochre,
+  blue = drawingPaint.blue,
+  paper = drawingPaint.paper;
 const radians = (angle: number) => (angle * Math.PI) / 180;
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const pos = (n: number) => Math.round(n * 1000) / 1000;
 type Point = [number, number];
-function polygon(points: Point[], fill = mint, stroke = ink) {
+function polygon(points: Point[], fill = lavender, stroke = ink) {
   return (
     '<polygon points="' +
     points.map((p) => p.map(pos).join(',')).join(' ') +
@@ -105,12 +108,12 @@ function areaPerimeter(t: number) {
   for (let i = 0; i < 6; i++) {
     const x = i % 3,
       y = Math.floor(i / 3);
-    markup += tile(33 + x * size, 95 + y * size, size, y ? ochre : mint);
+    markup += tile(33 + x * size, 95 + y * size, size, y ? ochre : lavender);
     markup += tile(
       150 + x * size + (y ? 3 * size * t : 0),
       95 + y * size * (1 - t) + (y ? 18 * Math.sin(Math.PI * t) : 0),
       size,
-      y ? ochre : mint
+      y ? ochre : lavender
     );
   }
   return markup + stageLabels('6 cm² · 10 cm', t === 1 ? '6 cm² · 14 cm' : '1 マス = 1 cm²');
@@ -189,11 +192,11 @@ function triangles(t: number) {
 }
 function circleLines(t: number) {
   return (
-    '<circle cx="150" cy="104" r="68" fill="#e4f0e6" stroke="' +
+    '<circle cx="150" cy="104" r="68" fill="#e8eef4" stroke="' +
     ink +
     '" stroke-width="2"/>' +
     segment([82, 104], [150, 104], ink, false, 3) +
-    segment([150, 104], [150 + t * 68, 104], '#a75535', false, 3) +
+    segment([150, 104], [150 + t * 68, 104], drawingPaint.annotation, false, 3) +
     dot(150, 104) +
     dot(82, 104) +
     dot(218, 104) +
@@ -210,7 +213,7 @@ function rectangle(t: number) {
   for (let i = 0; i < 12; i++) {
     const x = 85 + 32 * (i % 4),
       y = 51 + 32 * Math.floor(i / 4);
-    cells += tile(x, y, 32, i < 4 + Math.floor(8 * t + 0.0001) ? (i % 2 ? mint : blue) : paper);
+    cells += tile(x, y, 32, i < 4 + Math.floor(8 * t + 0.0001) ? (i % 2 ? lavender : blue) : paper);
   }
   return cells + label(149, 168, '4 cm') + label(56, 99, '3 cm') + label(150, 198, '1 マス = 1 cm²', 12);
 }
@@ -233,7 +236,7 @@ function parallelogram(t: number) {
         [x + base, y],
         [x + dx, y],
       ],
-      mint
+      lavender
     ) +
     polygon(
       cut.map(([a, b]) => [a + t * base, b]),
@@ -251,7 +254,7 @@ function trianglePair(t: number) {
   const pivot: Point = [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2];
   const aroundPivot = (p: Point) => around(...pivot, p[0] - pivot[0], p[1] - pivot[1], -180 * t);
   return (
-    polygon([a, b, c], mint) +
+    polygon([a, b, c], lavender) +
     polygon([a, b, c].map(aroundPivot), t === 0 ? 'none' : ochre) +
     segment(c, [c[0], a[1]], ink, true) +
     label(114, 168, '6 cm') +
@@ -284,7 +287,7 @@ function compound(t: number) {
             [167, 148],
           ],
           'none',
-          '#a47744'
+          '#74571f'
         )
       : '') +
     label(68, 51, '2 cm') +
@@ -349,10 +352,10 @@ function symmetry(t: number) {
   ];
   const s = around(225, 109, 172 - 225, 137 - 109, 180 * t);
   return (
-    polygon(left, '#e2efe5') +
+    polygon(left, '#e8eef4') +
     segment([75, 42], [75, 156], ink, true) +
     dot(75 - 48 * Math.cos(t * Math.PI), 135, 4) +
-    polygon(right, '#dcecf1') +
+    polygon(right, drawingPaint.blueWash) +
     dot(225, 109, 2) +
     label(227, 123, 'O') +
     dot(...s, 4) +
@@ -364,7 +367,7 @@ function scaling(t: number) {
   const size = 25;
   for (let y = 0; y < 2; y++)
     for (let x = 0; x < 4; x++) {
-      if (x < 2 && y === 0) cells += tile(26 + x * size, 99, size, mint);
+      if (x < 2 && y === 0) cells += tile(26 + x * size, 99, size, lavender);
     }
   const s = 1 + t;
   cells += polygon(
@@ -413,7 +416,7 @@ function rearrangeCircle(t: number) {
     const delta = ((endAngle - startAngle + 540) % 360) - 180;
     shapes +=
       '<g fill="' +
-      (i % 2 ? ochre : mint) +
+      (i % 2 ? ochre : lavender) +
       '" transform="translate(' +
       (150 + (endX - 150) * t) +
       ' ' +
@@ -446,11 +449,15 @@ function layers(t: number) {
         blocks +=
           polygon([a, b, c, d], ochre) +
           polygon([b, project(x + 1, y, z), project(x + 1, y, z + 1), c], blue) +
-          polygon([c, project(x + 1, y, z + 1), project(x, y, z + 1), d], mint);
+          polygon([c, project(x + 1, y, z + 1), project(x, y, z + 1), d], lavender);
       }
   return blocks + label(150, 197, levels + ' だん · ' + 6 * levels + ' cm³');
 }
 export function movieDiagram(id: MovieId, seconds: number) {
+  if (isSeniorFilm(id)) {
+    const chapters = chaptersFor(SENIOR[id].duration), index = chapterAt(seconds, chapters);
+    return svg(seniorDrawing(id, motionAt(seconds, chapters), index), SCRIPTS[id][index]);
+  }
   if (isSecondary(id)) {
     const chapters = chaptersFor(SECONDARY[id].duration);
     const index = chapterAt(seconds, chapters);
