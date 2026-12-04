@@ -184,6 +184,39 @@
 .portal-list .portal-item {
   padding-left: 20px;
 }
+.stamp-collection {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .5rem 1rem;
+  padding: 0;
+  list-style: none;
+}
+.stamp-collection a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .75rem;
+  height: 100%;
+  min-height: var(--atlas-tap);
+  padding: .5rem .25rem;
+  border-block-end: 1px solid var(--atlas-rule);
+  color: var(--atlas-navy);
+  text-decoration: none;
+}
+.stamp-collection .stamp-imprint {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--atlas-gold);
+  border-radius: 50%;
+  color: var(--atlas-gold-ink);
+  background: var(--atlas-gold-wash);
+}
+.stamp-imprint svg { width: 1.85rem; height: 1.85rem; }
+.stamp-collection strong, .stamp-collection small { display: block; }
+.stamp-collection small { margin: 0; color: var(--atlas-muted); }
+.stamp-collection a:is(:hover, :focus-visible) strong { text-decoration: underline; }
 .portal-search,
 .portal-filters label {
   display: grid;

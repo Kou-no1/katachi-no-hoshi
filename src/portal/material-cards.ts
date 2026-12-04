@@ -1,6 +1,6 @@
 import { svgEscape as esc } from '../geometry/diagram';
 import { portalProgress } from '../progress';
-import { earnedStamps } from './learner-growth';
+import { earnedStamps } from '../progress/evidence';
 import type { PortalTask } from './catalog';
 import type { PreviewKind } from './card-art';
 import type { MovieId } from '../movies/catalog';

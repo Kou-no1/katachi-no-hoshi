@@ -1,6 +1,6 @@
 import { cardHome } from './home-cards';
 import { researchLinks, researchUnit } from './research';
-import { growthSummary, learnerGrowth, revisitHref } from './learner-growth';
+import { growthSummary, learnerGrowth, revisitHref, stampMark } from './learner-growth';
 import { LEARNING_LABS, labCompletedCount } from '../curriculum';
 import { SILHOUETTES, WORDS } from '../hirosa/catalog';
 import { pictureThumbnail } from '../hirosa/thumbnail';
@@ -180,19 +180,17 @@ function records() {
       .map(([k, v]) => '<div><strong>' + v + '</strong><span>' + k + '</span></div>')
       .join('') +
     '</div>' +
-    '<details class="portal-list"><summary>れんしゅうスタンプ</summary>' +
-    (completed
-      .map(
-        (row) =>
-          '<a class="portal-item" href="' +
-          esc(revisitHref(row)) +
-          '">' +
-          esc(row.taskId === 'obs-quarter' ? '星図の観測台' : TASK_BY_ID.get(row.taskId)!.title) +
-          '　' +
-          stamps.get(row.taskId) +
-          '／3かい</a>'
-      )
-      .join('') || '<p>問題ができると、ここにスタンプがつくよ。</p>') +
+    '<details class="portal-list"><summary>あつめた スタンプを みる</summary>' +
+    (completed.length
+      ? '<p>スタンプを おすと、その おだいを もういちど できるよ。</p><ul class="stamp-collection">' +
+        completed.map(row => {
+          const level = stamps.get(row.taskId) ?? 1;
+          const title = row.taskId === 'obs-quarter' ? '星図の観測台' : TASK_BY_ID.get(row.taskId)!.title;
+          return '<li><a href="' + esc(revisitHref(row)) + '"><span class="stamp-imprint">' +
+            stampMark(level) + '</span><span><strong>' + esc(title) + '</strong><small>' +
+            ['','てん','せん','さんかく'][level] + 'の スタンプ</small></span></a></li>';
+        }).join('') + '</ul>'
+      : '<p>問題ができると、ここにスタンプがつくよ。</p>') +
     '</details>' +
     '<p><a class="button" href="#dashboard">くわしい記録とバックアップ</a></p>' +
     '<h2>図形の力ごとの記録</h2>' +

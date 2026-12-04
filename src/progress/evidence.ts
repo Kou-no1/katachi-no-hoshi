@@ -59,6 +59,21 @@ export function stampLevel(rows: readonly Episode[], id: string): number {
   const separateStar = star && !completed.some((e) => e.source === 'v1' || e.openedAt <= star.updatedAt);
   return Math.min(3, new Set(completed.map((e) => e.key)).size + (separateStar ? 1 : 0));
 }
+export function earnedStamps(history: readonly Episode[]) {
+  const byTask = new Map<string, Episode[]>();
+  for (const row of history) {
+    const group = byTask.get(row.taskId);
+    if (group) group.push(row);
+    else byTask.set(row.taskId, [row]);
+  }
+  const stamps = new Map<string, number>();
+  for (const [id, rows] of byTask) {
+    const count = stampLevel(rows, id);
+    if (count > 0) stamps.set(id, count);
+  }
+  return stamps;
+}
+
 export interface Backup {
   version: 2;
   migratedV1: true;

@@ -1,24 +1,11 @@
-import { stepHref } from '../daily/planner';
+import { currentDailyStep, reconcile, stepHref } from '../daily/planner';
+import { loadDaily, localDay, movieViews } from '../daily/session';
 import { svgEscape } from '../geometry/diagram';
-import { stampLevel, type Episode } from '../progress/evidence';
+import { earnedStamps, type Episode } from '../progress/evidence';
 import { TASK_BY_ID } from './catalog';
+import { growthArt } from './growth-art';
 import { OBSERVATORY_ID } from './observatory';
 import './learner-growth.css';
-
-export function earnedStamps(history: readonly Episode[]) {
-  const byTask = new Map<string, Episode[]>();
-  for (const row of history) {
-    const group = byTask.get(row.taskId);
-    if (group) group.push(row);
-    else byTask.set(row.taskId, [row]);
-  }
-  const stamps = new Map<string, number>();
-  for (const [id, rows] of byTask) {
-    const count = stampLevel(rows, id);
-    if (count > 0) stamps.set(id, count);
-  }
-  return stamps;
-}
 
 function finished(row: Episode) {
   return (
@@ -54,40 +41,78 @@ function recentLabel(row: Episode) {
   return row.geometry?.self ? 'じぶんでたしかめた' : 'クリア';
 }
 
+const stampNames = ['', 'てん', 'せん', 'さんかく'];
+const stampShapes = [
+  '',
+  '<circle cx="16" cy="16" r="3.2" fill="currentColor"/>',
+  '<path d="m9 21 14-10"/><circle cx="9" cy="21" r="2" fill="currentColor"/><circle cx="23" cy="11" r="2" fill="currentColor"/>',
+  '<path d="m8 22 8-14 8 14Z"/><g fill="currentColor"><circle cx="8" cy="22" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="24" cy="22" r="1.8"/></g>',
+];
+
+export function stampMark(level: number): string {
+  return '<svg class="growth-stamp-symbol" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+    '<circle cx="16" cy="16" r="14" stroke-width="1.3" stroke-dasharray="2 1.8"/>' +
+    (stampShapes[level] ?? '') + '</svg>';
+}
+
+const iconPaths = {
+  completed: '<path d="M5 5h15v17H5zM8 3v4m8-4v4M9 14l3 3 5-6"/>',
+  repeated: '<path d="M5 11a8 8 0 1 1 1 7M5 5v6h6"/><path d="m9 14 3 3 5-6"/>',
+  replay: '<path d="M5 10a8 8 0 1 1 1 9M5 4v6h6"/>',
+  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+};
+function icon(kind: keyof typeof iconPaths) {
+  return '<svg class="growth-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + iconPaths[kind] + '</svg>';
+}
+
 function recentItem(row: Episode, level: number) {
   const title = row.taskId === OBSERVATORY_ID ? '星図の観測台' : TASK_BY_ID.get(row.taskId)!.title;
-  const stamp = ['', '点', '線', '三角形'][level];
-  return (
-    '<li><a href="' +
-    svgEscape(revisitHref(row)) +
-    '"><span><strong>' +
-    svgEscape(title) +
-    '</strong><small>' +
-    recentLabel(row) +
-    ' ・ ' +
-    stamp +
-    'のスタンプ</small></span><span>もういちど →</span></a></li>'
-  );
+  return `<li><a class="growth-card" href="${svgEscape(revisitHref(row))}">
+    <span class="growth-picture" aria-hidden="true">${growthArt(row)}</span>
+    <span class="growth-card-body">
+      <strong class="growth-title">${svgEscape(title)}</strong>
+      <span class="growth-outcome">${recentLabel(row)}</span>
+      <span class="growth-earned" data-stamp-level="${level}">${stampMark(level)}<span>${stampNames[level]}の <span class="growth-word">スタンプ</span></span></span>
+    </span>
+    <span class="growth-replay">${icon('replay')}<span>もういちど <span class="growth-word">やる</span></span></span>
+  </a></li>`;
+}
+
+function dailyLink(history: readonly Episode[]) {
+  const saved = loadDaily();
+  const today = saved?.day === localDay(Date.now()) ? reconcile(saved, history, movieViews()) : undefined;
+  const pending = today && currentDailyStep(today);
+  const label = pending ? 'きょうの おだいを つづける' : today ? 'きょうの けっかを みる' : 'きょうの おだいを みる';
+  return `<a class="growth-daily" href="${pending ? '#daily/start' : '#daily'}"><span>${label}</span>${icon('arrow')}</a>`;
+}
+
+function stampKey() {
+  const stages = [1, 2, 3].map(level =>
+    `<li>${stampMark(level)}<span>${level}かい${level === 3 ? '〜' : ''}</span><strong>${stampNames[level]}</strong></li>`
+  ).join('');
+  return '<div class="growth-stamp-key"><h3>スタンプの そだちかた</h3>' +
+    '<p>おなじ おだいが できるたびに そだつよ。</p><ol>' + stages + '</ol></div>';
 }
 
 export function learnerGrowth(history: readonly Episode[], view: 'home' | 'records') {
   const { completed, stamps, repeated } = growthSummary(history);
   const home = view === 'home';
-  const items = completed.slice(0, home ? 1 : 3);
+  const items = completed.slice(0, 3);
   return (
-    '<section class="learner-growth" aria-label="わたしのあしあと"><h2>わたしのあしあと</h2>' +
-    '<dl><div><dt>できたおだい</dt><dd>' +
+    '<section class="learner-growth" aria-label="わたしのあしあと"><div class="growth-heading"><h2>わたしの あしあと</h2>' +
+    (home ? '' : dailyLink(history)) + '</div>' +
+    '<dl class="growth-counts"><div><dt>' + icon('completed') + '<span>できた おだい</span></dt><dd>' +
     completed.length +
     '<small>こ</small></dd></div>' +
-    '<div><dt>2回いじょうできたおだい</dt><dd>' +
+    '<div><dt>' + icon('repeated') + '<span>2かい いじょう できた おだい</span></dt><dd>' +
     repeated +
     '<small>こ</small></dd></div></dl>' +
     (items.length
-      ? '<h3>さいきんできたおだい</h3><ul>' +
+      ? '<h3>さいきん できた おだい</h3><ul class="growth-cards">' +
         items.map((row) => recentItem(row, stamps.get(row.taskId)!)).join('') +
         '</ul>'
-      : '<p>おだいが ひとつできると、ここに のるよ。</p>') +
-    (home ? '' : '<p>同じおだいをくり返すと、スタンプが 点 → 線 → 三角形 にそだつよ。</p>') +
+      : '<p class="growth-empty">おだいが ひとつ できると、ここに えが ならぶよ。</p>') +
+    (home ? '' : stampKey()) +
     '</section>'
   );
 }
