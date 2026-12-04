@@ -246,7 +246,7 @@ export function cardHome(prefs: Preferences) {
     '<section class="atlas-resume"><h2>前回のつづき</h2>' +
     resumeLink(plan, lastId, last) +
     (rows.length ? entry('#records','わたしの あしあとを見る') : '') +
-    '</section>' +
+    '<button type="button" class="mb-share" data-share-url="https://manabitane.jp/katachi-no-hoshi/" data-share-title="カタチのほし" data-share-kind="material" hidden>この教材を共有</button></section>' +
     '<section class="atlas-section" aria-labelledby="home-choices"><div class="atlas-section-head"><h2 id="home-choices">えを おして えらぼう</h2><button type="button" class="motion-button" data-card-motion>カードの動き</button></div>' +
     cardGrid(picked, { id: 'home-materials' }) +
     '</section>' +
