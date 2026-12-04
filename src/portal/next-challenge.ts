@@ -1,4 +1,4 @@
-import { currentDailyStep, reconcile, stepHref } from '../daily/planner';
+import { currentDailyStep, reconcile, stepHref, stepTitle } from '../daily/planner';
 import { loadDaily, localDay, movieViews, saveDaily } from '../daily/session';
 import { elementaryHref } from '../elementary/catalog';
 import { portalProgress } from '../progress';
@@ -16,14 +16,17 @@ function activityKey(hash: string) {
 
 // A bookmarked daily activity can be opened without visiting the day's list first.
 export function openDailyActivity(id: string, hash: string) {
-  const plan = loadDaily();
-  if (!plan || plan.day !== localDay(Date.now())) return;
+  const saved = loadDaily();
+  if (!saved || saved.day !== localDay(Date.now())) return '#daily';
+  const plan = reconcile(saved, portalProgress.history(), movieViews());
   const step = plan.steps.find((s) => s.id === id && activityKey(stepHref(s)) === activityKey(hash));
   if (step?.status === 'ready') {
     step.status = 'opened';
     step.startedAt = Date.now();
-    saveDaily(plan);
   }
+  saveDaily(plan);
+  if (!step) return '#daily';
+  if (step.status !== 'opened') return currentDailyStep(plan) ? '#daily/start' : '#daily';
 }
 
 function dailyNotice(id: string, heading: string): ClearNotice {
@@ -46,7 +49,8 @@ function dailyNotice(id: string, heading: string): ClearNotice {
   const end = !current || !credited;
   return {
     heading,
-    detail: 'きょうは ' + plan.steps.length + ' こ のうち ' + done + ' こ できたよ。',
+    detail: 'きょうは ' + plan.steps.length + ' こ のうち ' + done + ' こ できたよ。' +
+      (current && credited ? 'つぎは「' + stepTitle(current) + '」。' : ''),
     next: end ? 'きょうの きろくへ' : current.role === 'movie' ? 'つぎの どうがへ' : 'つぎの おだいへ',
     advance: jump(end ? '#daily' : '#daily/start'),
     end,

@@ -6,6 +6,7 @@ import './player.css';
 interface MovieContext {
   onWatch?: (id: string) => void;
   onRead?: (text: string) => void;
+  dailyExit?: { label(): string; leave(): string };
 }
 const stamp = (time: number) =>
   Math.floor(time / 60) + ':' + String(Math.floor(time % 60)).padStart(2, '0');
@@ -92,9 +93,11 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
     watch('sheet', 'ばめんカードを いんさつ') +
     '</div>' +
     '<div data-free hidden><label>ずの うごき <input type="range" min="0" max="100" step="1" value="0" data-motion></label><p>やじるしキーでも うごかせるよ。</p></div>' +
-    '<p class="film-message" role="status"></p><div class="film-links"><a class="button button-primary" href="' +
-    lessonURL(movie) +
-    '">べつの ずで たしかめる</a><a href="#unit/' +
+    '<p class="film-message" role="status"></p><div class="film-links">' +
+    (context.dailyExit
+      ? '<button type="button" class="button button-primary" data-film="daily-exit">' + context.dailyExit.label() + '</button>'
+      : '<a class="button button-primary" href="' + lessonURL(movie) + '">べつの ずで たしかめる</a>') +
+    '<a href="#unit/' +
     movie.unitId +
     '">この 単元へ</a></div>' +
     (related ? '<p class="film-prereqs">さきに みる　' + related + '</p>' : '') +
@@ -177,7 +180,10 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
     if (completed) return;
     completed = true;
     context.onWatch?.(id);
-    notes.textContent = 'さいごまで みたね。べつの ずで ためそう。';
+    if (context.dailyExit) {
+      button('daily-exit').textContent = context.dailyExit.label();
+      notes.textContent = 'さいごまで みたね。';
+    } else notes.textContent = 'さいごまで みたね。べつの ずで ためそう。';
   }
   function render() {
     const index = at(time);
@@ -241,7 +247,9 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
     if (time >= movie!.duration) {
       pause();
       if (taught.size >= movie!.duration - 1) complete();
-      else notes.textContent = 'べつの ずで ためそう。';
+      else notes.textContent = context.dailyExit
+        ? 'とばした ばめんが あるよ。もういちど みるか、あとに できるよ。'
+        : 'べつの ずで ためそう。';
       return;
     }
     request = requestAnimationFrame(tick);
@@ -273,6 +281,9 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
         return;
       }
       switch (target.dataset.film) {
+        case 'daily-exit':
+          if (context.dailyExit) location.hash = context.dailyExit.leave();
+          break;
         case 'play':
           play();
           break;

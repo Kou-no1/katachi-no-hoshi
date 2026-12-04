@@ -5,6 +5,7 @@ import { baseText } from '../shared/furigana';
 import './player.css';
 
 interface LessonContext {
+  daily?: boolean;
   onOpen: (id: string) => void;
   onResult: (
     id: string,
@@ -264,8 +265,10 @@ export function mountLesson(container: HTMLElement, taskId: string, ctx: LessonC
           '<p>たしかめた こたえ：' +
           assessment.answer +
           '</p>' +
-          (next ? button('next', 'つぎの 図へ', true) : '') +
-          button('practice', 'れんしゅうに もどる');
+          (ctx.daily
+            ? '<a class="button button-primary" data-journey-next href="#daily/start">きょうの おだいを つづける</a>'
+            : next ? button('next', 'つぎの 図へ', true) : '') +
+          button('practice', ctx.daily ? 'この 図を はじめから れんしゅう' : 'れんしゅうに もどる');
         break;
     }
     if (step === 'move' || step === 'predict') {

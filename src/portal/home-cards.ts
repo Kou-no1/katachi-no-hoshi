@@ -12,10 +12,10 @@ import {
   type PortalTask,
 } from './catalog';
 import { OBSERVATORY_ID } from './observatory';
-import { resumeActivity, resumeSeed } from './resume';
+import { resumeActivity, resumeSeed, resumeVariant } from './resume';
 import { portalProgress } from '../progress';
 import { dueFigures, type Episode } from '../progress/evidence';
-import { loadDaily, localDay, movieViews, type DailyStep } from '../daily/session';
+import { loadDaily, localDay, movieViews, type DailyPlan, type DailyStep } from '../daily/session';
 import { currentDailyStep, makePlan, reconcile, stepHref, stepTitle } from '../daily/planner';
 import { svgEscape as esc } from '../geometry/diagram';
 import { readingSegments } from '../shared/furigana';
@@ -68,14 +68,17 @@ function dailyTrack(steps: DailyStep[]) {
     '</svg>'
   );
 }
-function mission(rows: readonly Episode[], prefs: Preferences) {
+function homePlan(rows: readonly Episode[], prefs: Preferences) {
   const now = Date.now(),
     saved = loadDaily(),
     views = movieViews();
-  const plan =
+  return (
     saved?.day === localDay(now) && saved.steps.every((s) => stepTitle(s))
       ? reconcile(saved, rows, views)
-      : makePlan(rows, views, now, prefs);
+      : makePlan(rows, views, now, prefs)
+  );
+}
+function mission(plan: DailyPlan) {
   const done = plan.steps.filter((s) => s.status === 'done').length,
     pending = currentDailyStep(plan);
   const startLabel = pending?.status === 'opened' ? 'つづきを やる' : pending?.role === 'movie' ? 'どうがを みる' : 'おだいを やる';
@@ -89,6 +92,27 @@ function mission(rows: readonly Episode[], prefs: Preferences) {
     (pending ? startLabel : '記録を見る') +
     '</span><span aria-hidden="true">→</span></a></section>'
   );
+}
+function resumeLink(plan: DailyPlan, lastId: string, last?: PortalTask) {
+  const bookmark = resumeVariant(lastId);
+  const movie = lastId.startsWith('movie:') ? MOVIE_BY_ID.get(lastId.slice(6)) : undefined;
+  const previous = plan.steps.find(s =>
+    (s.role === 'movie' ? 'movie:' + s.id : s.id) === lastId && s.seed === (bookmark?.seed ?? '')
+  );
+  let dailyStep = bookmark?.dailyDay === plan.day ? previous : undefined;
+  if (bookmark?.dailyDay === undefined) {
+    // Older bookmarks lost the day both on resume and when following a film's companion exercise.
+    dailyStep = plan.steps.find(s => s.status === 'opened' &&
+      (s === previous || (s.role === 'movie' && MOVIE_BY_ID.get(s.id)?.taskId === lastId)));
+  }
+  if (dailyStep) {
+    const next = dailyStep.status === 'opened' ? dailyStep : currentDailyStep(plan);
+    return next ? entry(stepHref(next), 'きょうの おだい　' + stepTitle(next)) : entry('#daily', 'きょうの きろくを みる');
+  }
+  if (movie) return entry('#movie/' + movie.id, movie.title);
+  if (last) return entry(last.lab === 'lesson' ? taskHref(last.id) : unitHref(last, resumeSeed(last.id)), last.title);
+  if (lastId === OBSERVATORY_ID) return entry('#observatory', '星図の観測台');
+  return '<p>はじめた教材がここに出るよ。</p>';
 }
 function schoolSettings(prefs: Preferences) {
   const options = (map: Record<string, string>, selected: string, keys: boolean) =>
@@ -189,11 +213,7 @@ export function cardHome(prefs: Preferences) {
   const rows = portalProgress.history(),
     lastId = resumeActivity() ?? portalProgress.lastTaskId() ?? '',
     last = TASK_BY_ID.get(lastId);
-  const resume = last
-    ? entry(last.lab === 'lesson' ? taskHref(last.id) : unitHref(last, resumeSeed(last.id)), last.title)
-    : lastId === OBSERVATORY_ID
-      ? entry('#observatory', '星図の観測台')
-      : '<p>はじめた教材がここに出るよ。</p>';
+  const plan = homePlan(rows, prefs);
   const picked = recommendations(prefs),
     used = new Set(picked.map((c) => c.id));
   const remaining = (group: string[]) =>
@@ -222,9 +242,9 @@ export function cardHome(prefs: Preferences) {
   const followUp = practiceLinks(last, prefs);
   return (
     '<div class="atlas-home">' +
-    mission(rows, prefs) +
+    mission(plan) +
     '<section class="atlas-resume"><h2>前回のつづき</h2>' +
-    resume +
+    resumeLink(plan, lastId, last) +
     (rows.length ? entry('#records','わたしの あしあとを見る') : '') +
     '</section>' +
     '<section class="atlas-section" aria-labelledby="home-choices"><div class="atlas-section-head"><h2 id="home-choices">えを おして えらぼう</h2><button type="button" class="motion-button" data-card-motion>カードの動き</button></div>' +

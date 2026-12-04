@@ -6,6 +6,7 @@ import { MOVIES } from '../movies/catalog';
 import { TASKS } from '../portal/catalog';
 import { makePlan, reconcile, relatedChecks, stepHref, stepTitle } from './planner';
 import { learningReport } from './report';
+import { dailyMovieExit } from './movie-exit';
 import {
   localDay,
   loadDaily,
@@ -214,6 +215,48 @@ describe('generated diagrams and individual review', () => {
     resetDailyRecords();
     expect(loadDaily()).toBeUndefined();
     expect(movieViews()).toEqual([]);
+  });
+  it('leaves an unwatched daily movie for later and opens the next planned activity', () => {
+    vi.stubGlobal('localStorage', new Store());
+    const now = Date.now();
+    saveDaily({ version: 1, day: localDay(now), steps: [
+      { role: 'movie', id: 'tile-gap', seed: '', status: 'opened', startedAt: now },
+      { role: 'check', id: 'preschool-P01-03', seed: '', status: 'ready' },
+    ] });
+    const action = dailyMovieExit('tile-gap');
+    expect(action.label()).toContain('あとにして');
+    expect(loadDaily()!.steps[0].status).toBe('opened');
+    expect(action.leave()).toBe('#daily/start');
+    expect(loadDaily()!.steps.map(s => s.status)).toEqual(['skipped', 'ready']);
+    expect(movieViews()).toEqual([]);
+  });
+  it('retains a finished movie and opens the daily result after the last activity', () => {
+    vi.stubGlobal('localStorage', new Store());
+    const now = Date.now();
+    saveDaily({ version: 1, day: localDay(now), steps: [
+      { role: 'movie', id: 'tile-gap', seed: '', status: 'opened', startedAt: now },
+    ] });
+    const action = dailyMovieExit('tile-gap');
+    expect(action.label()).toContain('あとにして');
+    markMovieWatched('tile-gap', now);
+    expect(action.label()).toBe('きょうの きろくへ');
+    expect(action.leave()).toBe('#daily');
+    expect(loadDaily()!.steps[0].status).toBe('done');
+  });
+  it('does not skip a new day’s movie from an old open player', () => {
+    vi.stubGlobal('localStorage', new Store());
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(at(0));
+    try {
+      const old = dailyMovieExit('tile-gap');
+      clock.mockReturnValue(at(1));
+      saveDaily({ version: 1, day: localDay(at(1)), steps: [
+        { role: 'movie', id: 'tile-gap', seed: '', status: 'opened', startedAt: at(1) },
+      ] });
+      expect(old.leave()).toBe('#daily');
+      expect(loadDaily()!.steps[0].status).toBe('opened');
+    } finally {
+      clock.mockRestore();
+    }
   });
   it('groups activity by local calendar weeks and combines movies and questions on the same day', () => {
     const p = make();

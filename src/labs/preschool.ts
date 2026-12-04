@@ -26,7 +26,7 @@ export function mountPreschool(container: HTMLElement, context: GameContext): ()
   let setRemaining: number | null = null;
   let edits: typeof state[] = [];
 
-  container.innerHTML = `<details class="panel pre-welcome"><summary>ほかの あそびを えらぶ</summary><div class="pre-unit-nav" aria-label="あそびをえらぶ"></div></details><div class="pre-task-area"></div>`;
+  container.innerHTML = (context.daily ? '' : `<details class="panel pre-welcome"><summary>ほかの あそびを えらぶ</summary><div class="pre-unit-nav" aria-label="あそびをえらぶ"></div></details>`) + '<div class="pre-task-area"></div>';
   const get = <T extends HTMLElement=HTMLElement>(selector:string) => container.querySelector<T>(selector)!;
   const done = (id:string) => !!context.getCompleted?.()[id] || sessionCompleted.has(id);
   const snapshot = () => JSON.parse(JSON.stringify(state)) as typeof state;
@@ -54,13 +54,20 @@ export function mountPreschool(container: HTMLElement, context: GameContext): ()
     });
   }
   function renderTask() {
-    renderUnits();
+    if (!context.daily) renderUnits();
     const summary=deriveUnitSummary(records,LEARNING_TASKS,unit);
     const tasks=tasksForUnit(unit);
     const currentUnit=LEARNING_UNITS.find(u=>u.id===unit)!;
-    get('.pre-task-area').innerHTML = `<section class="panel pre-intro"><div class="pre-task-top"><span class="badge">${LEVEL_NAMES[task.level]} · ${tasks.indexOf(task)+1} / 12</span><button type="button" class="button button-soft" data-play="short-set">３もん あそぶ</button></div><h3 class="task-title">${escapeText(task.title)}</h3><p class="task-description">${escapeText(task.prompt)}</p><details class="pre-picker"><summary>ほかの おだいを えらぶ</summary><div class="pre-task-list" aria-label="もんだいをえらぶ">${tasks.map((t,i)=>`<button type="button" class="button ${t.id===task.id?'selected':'button-soft'}" data-task="${t.id}" aria-label="${i+1}ばん ${escapeText(t.title)} ${LEVEL_NAMES[t.level]}${done(t.id)?' たしかめた':''}" aria-pressed="${t.id===task.id}">${i+1}${done(t.id)?' ✓':''}</button>`).join('')}</div><p class="small-text">さわってみる２こ → ためしてみる４こ → 考えてみる４こ → はじめての図２こ。むずかしいときは、いつでも もどれるよ。</p></details>${task.kind==='build'&&task.mode==='projections'?'<p class="hint">もっとむずかしく、の あそび。２つのずにあえば、ちがうつくりかたも いいよ。</p>':''}</section>
-      <section class="lab-stage pre-stage"><div class="stage-workspace pre-workspace ${(task.kind==='build'||task.kind==='position')?'pre-workspace-wide':''}"><div class="pre-figure"></div><aside class="stage-controller pre-controller" aria-label="あそびのそうさ"></aside></div><div class="pre-result"><p class="feedback" role="status" aria-live="polite" aria-atomic="true"></p><p class="pre-explanation small-text" hidden></p><div class="button-row"><button type="button" class="button button-primary" data-play="next">つぎへ</button><button type="button" class="button button-soft" data-play="easier">やさしいもんだい</button><button type="button" class="button button-soft" data-play="recommended">おすすめ</button></div><p class="pre-save-status small-text"></p></div></section>
-      <details class="panel pre-adult"><summary>おうちの方・先生へ：実物でも遊ぼう</summary><div><h4>実物でためす</h4><p>${escapeText(task.realActivity)}</p><h4>声をかける・見るところ</h4><p>${escapeText(task.observe)}</p><h4>このあそびの記録</h4><p>${summary.completed}この課題を完成。お手伝いで完成：${summary.supported}こ。初見用の図を、初回の確認・ヒントなしで：${summary.independentTransfer}こ。</p><p>星はヒントを使っても同じです。完成の数だけで、理解したと決めません。初見用の課題で数回試した場合や、支援を使った場合も記録を分けます。課題の途中を離れた場合は、確認した答えまでを記録します。開いただけで答えていない課題は記録しません。ピースと積み木の制作途中は、このあそびでは保存しません。</p><a class="button" href="#${currentUnit.nextLab}">つながるラボへ</a></div></details>`;
+    const badge = context.daily ? 'きょうの おだい' : `${LEVEL_NAMES[task.level]} · ${tasks.indexOf(task) + 1} / 12`;
+    const shortSet = context.daily ? '' : '<button type="button" class="button button-soft" data-play="short-set">３もん あそぶ</button>';
+    const picker = context.daily ? '' : `<details class="pre-picker"><summary>ほかの おだいを えらぶ</summary><div class="pre-task-list" aria-label="もんだいをえらぶ">${tasks.map((t,i)=>`<button type="button" class="button ${t.id===task.id?'selected':'button-soft'}" data-task="${t.id}" aria-label="${i+1}ばん ${escapeText(t.title)} ${LEVEL_NAMES[t.level]}${done(t.id)?' たしかめた':''}" aria-pressed="${t.id===task.id}">${i+1}${done(t.id)?' ✓':''}</button>`).join('')}</div><p class="small-text">さわってみる２こ → ためしてみる４こ → 考えてみる４こ → はじめての図２こ。むずかしいときは、いつでも もどれるよ。</p></details>`;
+    const nextControls = context.daily
+      ? '<a class="button button-primary" data-journey-next href="#daily/start" hidden>きょうの おだいを つづける</a>'
+      : '<button type="button" class="button button-primary" data-play="next">つぎへ</button><button type="button" class="button button-soft" data-play="easier">やさしいもんだい</button><button type="button" class="button button-soft" data-play="recommended">おすすめ</button>';
+    const nextLab = context.daily ? '' : `<a class="button" href="#${currentUnit.nextLab}">つながるラボへ</a>`;
+    get('.pre-task-area').innerHTML = `<section class="panel pre-intro"><div class="pre-task-top"><span class="badge">${badge}</span>${shortSet}</div><h3 class="task-title">${escapeText(task.title)}</h3><p class="task-description">${escapeText(task.prompt)}</p>${picker}${task.kind==='build'&&task.mode==='projections'?'<p class="hint">もっとむずかしく、の あそび。２つのずにあえば、ちがうつくりかたも いいよ。</p>':''}</section>
+      <section class="lab-stage pre-stage"><div class="stage-workspace pre-workspace ${(task.kind==='build'||task.kind==='position')?'pre-workspace-wide':''}"><div class="pre-figure"></div><aside class="stage-controller pre-controller" aria-label="あそびのそうさ"></aside></div><div class="pre-result"><p class="feedback" role="status" aria-live="polite" aria-atomic="true"></p><p class="pre-explanation small-text" hidden></p><div class="button-row">${nextControls}</div><p class="pre-save-status small-text"></p></div></section>
+      <details class="panel pre-adult"><summary>おうちの方・先生へ：実物でも遊ぼう</summary><div><h4>実物でためす</h4><p>${escapeText(task.realActivity)}</p><h4>声をかける・見るところ</h4><p>${escapeText(task.observe)}</p><h4>このあそびの記録</h4><p>${summary.completed}この課題を完成。お手伝いで完成：${summary.supported}こ。初見用の図を、初回の確認・ヒントなしで：${summary.independentTransfer}こ。</p><p>星はヒントを使っても同じです。完成の数だけで、理解したと決めません。初見用の課題で数回試した場合や、支援を使った場合も記録を分けます。課題の途中を離れた場合は、確認した答えまでを記録します。開いただけで答えていない課題は記録しません。ピースと積み木の制作途中は、このあそびでは保存しません。</p>${nextLab}</div></details>`;
     renderPlay();
     ensurePreview();
   }
@@ -69,7 +76,8 @@ export function mountPreschool(container: HTMLElement, context: GameContext): ()
     const action=active?.dataset.play, value=active?.dataset.value;
     get('.pre-figure').innerHTML=boardMarkup(task,state,preview);
     get('.pre-controller').innerHTML=`${controlsMarkup(task,state)}<div class="pre-common-controls"><button type="button" class="button button-primary" data-play="check">たしかめる</button><button type="button" class="button button-soft" data-play="hint" aria-expanded="${state.hint>0}" ${state.hint===2?'disabled':''}>${state.hint===0?'ヒント':state.hint===1?'もうひとつ<br>ヒント':'ヒントをみた'}</button>${state.hint?`<p class="hint">${escapeText(task.hints[state.hint-1])}</p>`:''}<button type="button" class="button button-soft" data-play="undo" ${edits.length?'':'disabled'}>もどす</button><button type="button" class="button button-soft" data-play="restart">もういちど</button><button type="button" class="button button-soft" data-play="read">よんで</button></div>`;
-    get('[data-play="next"]').toggleAttribute('data-set-finished',setRemaining===0);
+    if (context.daily) get('[data-journey-next]').hidden = !completed;
+    else get('[data-play="next"]').toggleAttribute('data-set-finished', setRemaining === 0);
     get('.feedback').textContent=message;
     get('.feedback').classList.toggle('success',completed);
     get('.pre-explanation').hidden=!completed;

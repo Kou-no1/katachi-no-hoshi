@@ -108,7 +108,7 @@ describe('complete learner backup', () => {
     const b = fixture();
     b.progress = parseBackup(p.exportJSON());
     b.resume = 'jr-proof';
-    b.resumeSeed = { id: 'jr-proof', seed: 'proof:3' };
+    b.resumeSeed = { id: 'jr-proof', seed: 'proof:3', dailyDay: 0 };
     b.plan = {
       version: 1,
       day: 0,

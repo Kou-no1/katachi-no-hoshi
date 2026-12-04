@@ -9,9 +9,10 @@ import { resetLearningRecords } from './learning/records';
 import { baseText, observeFurigana } from './shared/furigana';
 import { portalProgress, type Confidence } from './progress';
 import { mountLanguage } from './portal/language';
+import { dailyMovieExit } from './daily/movie-exit';
 import { rememberActivity } from './portal/resume';
 import { canonicalSeed } from './elementary/catalog';
-import { markMovieWatched, resetDailyRecords } from './daily/session';
+import { localDay, markMovieWatched, resetDailyRecords } from './daily/session';
 import { mountIndex, sections } from './portal/home';
 import { observeMaterialCards } from './portal/card-motion';
 import { mountClearNotice } from './portal/clear-notice';
@@ -146,6 +147,8 @@ async function route() {
   const rawId = value;
   const params = new URLSearchParams(query);
   const directCheck = params.get('view') === 'check';
+  const remember = (id: string, seed?: string) =>
+    rememberActivity(id, seed, params.get('daily') === '1' ? localDay(Date.now()) : null);
   try {
     value = decodeURIComponent(rawId);
   } catch {
@@ -225,11 +228,24 @@ async function route() {
     const version = generation, address = location.hash;
     // A player finishes rendering the answer and writing evidence before we select its next action.
     queueMicrotask(() => {
-      if (version === generation && request === sequence && location.hash === address)
-        clearNotice.show(challengeNotice(host, id, key, params, heading));
+      if (version !== generation || request !== sequence || location.hash !== address) return;
+      const notice = challengeNotice(host, id, key, params, heading);
+      if (params.get('daily') === '1') {
+        for (const control of host.querySelectorAll<HTMLElement>('[data-journey-next],[data-ls="next"]')) {
+          control.textContent = notice.next;
+          if (control instanceof HTMLAnchorElement) control.setAttribute('href', notice.end ? '#daily' : '#daily/start');
+        }
+      }
+      clearNotice.show(notice);
     });
   }
-  if (params.get('daily') === '1') openDailyActivity(value, location.hash);
+  if (params.get('daily') === '1') {
+    const redirect = openDailyActivity(value, location.hash);
+    if (redirect) {
+      location.replace(redirect);
+      return;
+    }
+  }
   host.addEventListener('geometry-retry', resetChallenge, { signal: activeJourney.signal });
   if (key === 'proof') {
     host.addEventListener('click', e => {
@@ -262,7 +278,7 @@ async function route() {
     if (request !== sequence) return;
     resetChallenge();
     if (task && id !== task.id) params.delete('daily');
-    rememberActivity(id, task?.lab === 'elementary' ? seed : undefined);
+    remember(id, task?.lab === 'elementary' ? seed : undefined);
     currentTaskId = id;
     recordOpen(id, seed);
     if (task?.lab === 'elementary' && seed !== undefined) {
@@ -308,7 +324,7 @@ async function route() {
               : lab === 'senior' ? (await import('./senior')).mountSenior : (await import('./junior')).mountJunior;
       if (request !== sequence) return;
       const recordedSeed = speciality ? key + ':' + seed : String(seed);
-      if (params.get('print') !== '1') rememberActivity(task.id, recordedSeed);
+      if (params.get('print') !== '1') remember(task.id, recordedSeed);
       const stop = recordGeometry(host, task.id, recordedSeed, params.get('print') === '1');
       try {
         const unmount = mount(host, task.id, seed, directCheck);
@@ -333,10 +349,15 @@ async function route() {
       }
       const { mountMovie } = await import('./movies/player');
       if (request !== sequence) return;
-      cleanup = mountMovie(host, value, { onRead, onWatch: id => {
-        markMovieWatched(id);
-        if (params.get('daily') === '1') celebrate(id, 'どうがを 見おわったよ！');
-      } });
+      remember('movie:' + value);
+      cleanup = mountMovie(host, value, {
+        onRead,
+        dailyExit: params.get('daily') === '1' ? dailyMovieExit(value) : undefined,
+        onWatch(id) {
+          markMovieWatched(id);
+          if (params.get('daily') === '1') celebrate(id, 'どうがを 見おわったよ！');
+        },
+      });
     } else if (key === 'print') {
       if (TASK_BY_ID.get(value)?.lab !== 'elementary') {
         host.innerHTML = '<p>このプリントは見つかりません。</p><a href="#problems">問題集へ</a>';
@@ -372,19 +393,30 @@ async function route() {
     } else if (lab === 'lesson') {
       const { mountLesson } = await import('./lessons/player');
       if (request !== sequence) return;
-      cleanup = mountLesson(host, task!.id, {
+      const lessonId = task!.id;
+      const mountAt = (startAtTest: boolean): (() => void) => mountLesson(host, lessonId, {
+        daily: params.get('daily') === '1',
         onOpen: activeOpen,
         onResult: checked,
-        onNavigate: navigate,
+        onNavigate(id, startAtQuestion = false) {
+          if (id === lessonId && !startAtQuestion && params.get('daily') === '1') {
+            resetChallenge();
+            stopLesson();
+            stopLesson = mountAt(false);
+          } else navigate(id, startAtQuestion);
+        },
         onRead,
-        startAtTest: directCheck,
+        startAtTest,
         onSupport: (id, level) => portalProgress.support(id, level),
       });
+      let stopLesson = mountAt(directCheck);
+      cleanup = () => stopLesson();
     } else if (lab && Object.hasOwn(modules, lab)) {
       const mount = await modules[lab as LabId]();
       if (request !== sequence) return;
       const context: GameContext = {
         initialTaskId: task?.id,
+        daily: params.get('daily') === '1',
         reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
         onNarrate: speak,
         onRead,
@@ -423,7 +455,7 @@ async function route() {
         old?.();
       };
     }
-    if (task?.lab === 'lesson') rememberActivity(task.id);
+    if (task?.lab === 'lesson') remember(task.id);
     if (key === 'movie' || key === 'net-atlas' || task)
       mountLanguage(language, key, value, task?.unit ?? '');
     window.scrollTo(0, 0);

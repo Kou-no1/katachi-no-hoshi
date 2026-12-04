@@ -69,4 +69,23 @@ describe('daily challenge handoff', () => {
     result.advance();
     expect(location.hash).toBe('#daily');
   });
+
+  it('resumes at the next pending activity when a completed daily question is reopened', () => {
+    const plan = loadDaily()!;
+    plan.steps[1].status = 'done';
+    saveDaily(plan);
+    expect(openDailyActivity(id, hash)).toBe('#daily/start');
+    expect(loadDaily()!.steps[2].status).toBe('ready');
+    plan.steps[2].status = 'skipped';
+    saveDaily(plan);
+    expect(openDailyActivity(id, hash)).toBe('#daily');
+  });
+
+  it('opens the daily overview for a stale bookmark without changing its old plan', () => {
+    const plan = loadDaily()!;
+    plan.day--;
+    saveDaily(plan);
+    expect(openDailyActivity(id, hash)).toBe('#daily');
+    expect(loadDaily()).toEqual(plan);
+  });
 });

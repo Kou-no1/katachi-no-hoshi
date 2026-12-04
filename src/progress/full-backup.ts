@@ -17,6 +17,7 @@ import {
 } from '../daily/session';
 import { parseBackup, validId, type Backup } from './evidence';
 import { portalProgress } from './index';
+import type { ResumeVariant } from '../portal/resume';
 import { commitRestore, keys, withRestoreLock } from './restore-transaction';
 
 export interface FullBackup {
@@ -33,7 +34,7 @@ export interface FullBackup {
   movies: MovieVisit[];
   prefs: { grade: string; skill: string } | null;
   resume: string | null;
-  resumeSeed?: { id: string; seed: string } | null;
+  resumeSeed?: ResumeVariant | null;
   terms?: 'easy' | 'standard' | null;
   ruby: 'on' | 'off' | null;
 }
@@ -113,7 +114,8 @@ export function parseFullBackup(text: string): FullBackup {
       (!object(x.resumeSeed) ||
         !validId(x.resumeSeed.id) ||
         typeof x.resumeSeed.seed !== 'string' ||
-        x.resumeSeed.seed.length > 128)) ||
+        x.resumeSeed.seed.length > 128 ||
+        (x.resumeSeed.dailyDay != null && !Number.isSafeInteger(x.resumeSeed.dailyDay)))) ||
     (x.prefs !== null &&
       (!object(x.prefs) ||
         typeof x.prefs.grade !== 'string' ||

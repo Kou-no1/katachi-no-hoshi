@@ -138,6 +138,86 @@ async function standalone() {
   assert.equal(await p.locator(notice).count(), 0);
   await p.waitForTimeout(8500);
   assert.equal(p.url(), returned, 'the old timer must not navigate after Back');
+  await goto(p, 'home');
+  await p.locator('.atlas-resume a').first().click();
+  await p.locator('[data-number]').waitFor();
+  assert.equal(new URL(p.url()).hash, new URL(returned).hash, 'standalone resume keeps its own diagram');
+  await p.close();
+}
+
+// Recreate the reported day using the real planner, without preloading a plan
+// or writing any learning records. Only the date and playback clock are controlled.
+async function generatedMission(watchFilm) {
+  const p = await openPage(watchFilm ? 1024 : 390);
+  await p.clock.install({ time: new Date(2026, 11, 4, 12) });
+  await goto(p, 'home');
+  await p.locator('.mission-link').click();
+  await p.locator('.el-controls [data-choice="B"]').waitFor();
+  const original = new URL(p.url()).hash;
+  assert.match(original, /el-split-shape.*seed=3.*daily=1/);
+  if (!watchFilm) {
+    await goto(p, 'home');
+    await p.reload();
+    await p.locator('.atlas-resume a').first().click();
+    await p.locator('.el-controls [data-choice="B"]').waitFor();
+    assert.equal(new URL(p.url()).hash, original, 'resuming at home keeps the daily exercise and seed');
+  }
+  await p.locator('.el-controls [data-choice="B"]').click();
+  await p.locator('[data-act="submit"]').click();
+  await p.locator(next).click();
+  await setNumber(p, 2);
+  await p.locator(next).click();
+  await p.locator('.film').waitFor();
+  assert.match(new URL(p.url()).hash, /movie\/tile-gap\?daily=1/);
+  await checkCounts(p, ['done', 'done', 'opened', 'ready', 'ready']);
+  const movieExit = p.locator('[data-film="daily-exit"]');
+  assert.equal(await movieExit.isVisible(), true, 'the primary movie action belongs to the mission');
+
+  if (watchFilm) {
+    const play = p.locator('[data-film="play"]');
+    const seek = p.locator('[data-seek]');
+    const duration = Number(await seek.getAttribute('max'));
+    await play.click();
+    // The first pause invites the learner to predict before watching the rest.
+    await p.clock.runFor(duration * 1000);
+    const predictedAt = Number(await seek.inputValue());
+    assert.ok(predictedAt > 0 && predictedAt < duration);
+    await play.click();
+    await p.clock.runFor((duration - predictedAt) * 1000 + 250);
+    await p.locator(notice).waitFor();
+    await checkCounts(p, ['done', 'done', 'done', 'ready', 'ready']);
+    await p.locator(next).click();
+  } else {
+    await movieExit.click();
+  }
+  const filmStatus = watchFilm ? 'done' : 'skipped';
+  for (const [index, id] of ['preschool-P01-03', 'preschool-P01-04'].entries()) {
+    await p.waitForURL(url => {
+      const [path, query] = url.hash.split('?');
+      return path === '#task/' + id && new URLSearchParams(query).get('daily') === '1';
+    });
+    const choice = p.locator('[data-play="choice"][data-value="0"]');
+    await choice.waitFor();
+    await checkCounts(p, ['done', 'done', filmStatus, index ? 'done' : 'opened', index ? 'opened' : 'ready']);
+    const unrelatedNext = p.locator('[data-play="next"]:visible:enabled');
+    assert.equal(await unrelatedNext.count(), 0, 'an unanswered daily exercise cannot open a standalone problem');
+    const dailyNext = p.locator('.pre-result [data-journey-next]');
+    assert.equal(await dailyNext.isVisible(), false, 'solve the question before continuing');
+    await choice.click();
+    await p.locator('[data-play="check"]').click();
+    if (!watchFilm && index === 0) {
+      await p.locator(notice).waitFor();
+      await p.keyboard.press('Escape');
+      await p.locator(notice).waitFor({ state: 'hidden' });
+      await dailyNext.click();
+    } else {
+      await p.locator(next).click();
+    }
+  }
+  await p.locator('.daily-now h2').waitFor();
+  assert.equal(new URL(p.url()).hash, '#daily');
+  await checkCounts(p, ['done', 'done', filmStatus, 'done', 'done']);
+  assert.match(await p.locator('.daily-now h2').innerText(), watchFilm ? /ぜんぶクリア/ : /ここまで/);
   await p.close();
 }
 
@@ -166,10 +246,12 @@ try {
   await mkdir(output, { recursive: true });
   await dailyJourney();
   await standalone();
+  await generatedMission(false);
+  await generatedMission(true);
   await mixed();
   assert.deepEqual(failures, []);
   console.log(
-    'Passed: daily start, incorrect response, automatic and manual advance, pause, final summary, repeated family, saved growth, standalone variants, Back and mixed practice.'
+    'Passed: daily start, incorrect response, automatic and manual advance, pause, final summary, repeated family, saved growth, standalone and daily resume, generated daily missions with a deferred or fully watched film, Back and mixed practice.'
   );
 } finally {
   await browser.close();
