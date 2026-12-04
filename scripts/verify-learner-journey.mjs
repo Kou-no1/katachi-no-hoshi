@@ -40,6 +40,23 @@ async function checkCounts(page, expected) {
   );
 }
 
+async function tileWorksheetRoundTrip(page, useHeader, daily) {
+  await page.locator('[data-number]').waitFor();
+  const [path, query] = new URL(page.url()).hash.split('?');
+  assert.equal(path, '#task/el-missing-tiles');
+  const seed = new URLSearchParams(query).get('seed');
+  assert.ok(seed && seed !== '0', 'use a non-default diagram to detect a lost seed');
+  await page.locator('.el-links a[href^="#print/"]').click();
+  await page.locator('.el-paper').waitFor();
+  const link = page.locator((useHeader ? '#backlinks' : '.el-paper-controls') + ' a[href^="#task/"]');
+  await link.click();
+  await page.locator('[data-number]').waitFor();
+  const [returned, params] = new URL(page.url()).hash.split('?');
+  assert.equal(returned, path);
+  assert.equal(new URLSearchParams(params).get('seed'), seed, 'return from the worksheet to the original diagram');
+  assert.equal(new URLSearchParams(params).has('daily'), daily, 'return with the original daily or standalone context');
+}
+
 async function dailyJourney() {
   const p = await openPage(390);
   // A valid saved day containing two distinct diagrams from the same family.
@@ -92,21 +109,23 @@ async function dailyJourney() {
     true,
     'tapping a margin keeps the next challenge scheduled'
   );
-  await p.waitForURL((u) => u.hash.includes('el-missing-tiles') && u.hash.includes('seed=1'), {
+  await p.waitForURL((u) => u.hash.includes('el-split-shape') && u.hash.includes('seed=0'), {
     timeout: 20000,
   });
-  await p.locator('[data-number]').waitFor();
   assert(p.url().includes('daily=1'), 'automatic advance stays inside the day');
+  await p.locator('.el-controls [data-choice="C"]').waitFor();
   await checkCounts(p, ['done', 'opened', 'ready']);
-  await setNumber(p, 2);
+  await p.locator('.el-controls [data-choice="C"]').click();
+  await p.locator('[data-act="submit"]').click();
   await p.locator(notice).waitFor();
   await p.locator(pause).click();
   const pausedUrl = p.url();
   await p.waitForTimeout(8500);
   assert.equal(p.url(), pausedUrl, 'the child can keep reading after pausing');
   await p.locator(next).click();
-  await p.locator('.el-controls [data-choice="C"]').click();
-  await p.locator('[data-act="submit"]').click();
+  await p.waitForURL((u) => u.hash.includes('el-missing-tiles') && u.hash.includes('seed=1') && u.hash.includes('daily=1'));
+  await checkCounts(p, ['done', 'done', 'opened']);
+  await setNumber(p, 2);
   await p.locator(notice).waitFor();
   await checkCounts(p, ['done', 'done', 'done']);
   assert.equal(await p.locator(pause).isVisible(), false, 'last activity offers the daily results');
@@ -142,6 +161,9 @@ async function standalone() {
   await p.locator('.atlas-resume a').first().click();
   await p.locator('[data-number]').waitFor();
   assert.equal(new URL(p.url()).hash, new URL(returned).hash, 'standalone resume keeps its own diagram');
+  await goto(p, 'task/el-missing-tiles?seed=3&view=check');
+  await tileWorksheetRoundTrip(p, true, false);
+  await tileWorksheetRoundTrip(p, false, false);
   await p.close();
 }
 
@@ -165,6 +187,15 @@ async function generatedMission(watchFilm) {
   await p.locator('.el-controls [data-choice="B"]').click();
   await p.locator('[data-act="submit"]').click();
   await p.locator(next).click();
+  await tileWorksheetRoundTrip(p, watchFilm, true);
+  await checkCounts(p, ['done', 'opened', 'ready', 'ready', 'ready']);
+  if (!watchFilm) {
+    const dailyTile = new URL(p.url()).hash;
+    await goto(p, 'task/el-missing-tiles?seed=1&view=check');
+    await p.locator('#backlinks a[href="#daily/start"]').click();
+    await p.locator('[data-number]').waitFor();
+    assert.equal(new URL(p.url()).hash, dailyTile, 'the child can return to an interrupted daily tile problem');
+  }
   await setNumber(p, 2);
   await p.locator(next).click();
   await p.locator('.film').waitFor();

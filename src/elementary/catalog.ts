@@ -224,5 +224,6 @@ export function canonicalSeed(id: string, raw: string | number = 0): string {
   const n = typeof raw === 'number' ? raw : /^\d{1,15}$/.test(raw) ? Number(raw) : 0;
   return String(Number.isSafeInteger(n) && n >= 0 ? n % elementaryTask(id).variantCount : 0);
 }
-export const elementaryHref = (id: string, seed: number | string = 0) =>
-  '#task/' + encodeURIComponent(id) + '?seed=' + canonicalSeed(id, seed) + '&view=check';
+export const elementaryHref = (id: string, seed: number | string = 0, daily = false) =>
+  '#task/' + encodeURIComponent(id) + '?seed=' + canonicalSeed(id, seed) + '&view=check' +
+  (daily ? '&daily=1' : '');

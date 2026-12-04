@@ -11,8 +11,8 @@ import { portalProgress, type Confidence } from './progress';
 import { mountLanguage } from './portal/language';
 import { dailyMovieExit } from './daily/movie-exit';
 import { rememberActivity } from './portal/resume';
-import { canonicalSeed } from './elementary/catalog';
-import { localDay, markMovieWatched, resetDailyRecords } from './daily/session';
+import { canonicalSeed, elementaryHref } from './elementary/catalog';
+import { loadDaily, localDay, markMovieWatched, resetDailyRecords } from './daily/session';
 import { mountIndex, sections } from './portal/home';
 import { observeMaterialCards } from './portal/card-motion';
 import { mountClearNotice } from './portal/clear-notice';
@@ -185,8 +185,13 @@ async function route() {
   if (key === 'dashboard') header.innerHTML += '<a href="#records">学習記録</a>';
   if (key === 'net-atlas') header.innerHTML += '<a href="#box">はこづくり研究所</a>';
   if (key === 'print' && TASK_BY_ID.get(value)?.lab === 'elementary')
-    header.innerHTML += '<a href="' + taskHref(value) + '">問題へ</a>';
+    header.innerHTML += '<a href="' + elementaryHref(value, params.get('seed') ?? 0, params.get('daily') === '1') + '">問題へ</a>';
   if (params.get('daily') === '1') header.innerHTML += '<a href="#daily">今日の学習へ</a>';
+  else if (task?.lab === 'elementary') {
+    const plan = loadDaily();
+    if (plan?.day === localDay(Date.now()) && plan.steps.some(s => s.status === 'opened'))
+      header.innerHTML += '<a href="#daily/start">きょうの おだいを つづける</a>';
+  }
   if ((key === 'auxiliary' || key === 'proof' || key === 'compass') && !value) {
     host.innerHTML = '<article class="portal-page">' + researchIndex(key) + '</article>';
     refreshCards();
@@ -239,7 +244,7 @@ async function route() {
       clearNotice.show(notice);
     });
   }
-  if (params.get('daily') === '1') {
+  if (key !== 'print' && params.get('daily') === '1') {
     const redirect = openDailyActivity(value, location.hash);
     if (redirect) {
       location.replace(redirect);
@@ -365,14 +370,17 @@ async function route() {
       }
       const { mountWorksheet } = await import('./elementary/player');
       if (request !== sequence) return;
-      cleanup = mountWorksheet(host, value, params.get('seed') ?? '0', (id, seed) =>
-        portalProgress.example(id, seed)
+      cleanup = mountWorksheet(
+        host, value, params.get('seed') ?? '0',
+        (id, seed) => portalProgress.example(id, seed),
+        params.get('daily') === '1'
       );
     } else if (lab === 'elementary' && task) {
       const { mountElementary } = await import('./elementary/player');
       if (request !== sequence) return;
       cleanup = mountElementary(host, task.id, {
         seed: canonicalSeed(task.id, params.get('seed') ?? 0),
+        daily: params.get('daily') === '1',
         startAtTest: directCheck,
         onRead,
         onOpen: activeOpen,

@@ -5,6 +5,7 @@ import './player.css';
 
 interface ElementaryContext {
   seed?: string;
+  daily?: boolean;
   startAtTest?: boolean;
   onOpen: (id: string, seed: string) => void;
   onResult: (
@@ -33,8 +34,8 @@ function drawing(
     grid,
   });
 }
-function printHref(id: string, seed: string) {
-  return '#print/' + encodeURIComponent(id) + '?seed=' + encodeURIComponent(seed);
+function printHref(id: string, seed: string, daily = false) {
+  return '#print/' + encodeURIComponent(id) + '?seed=' + encodeURIComponent(seed) + (daily ? '&daily=1' : '');
 }
 export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryContext): () => void {
   const task = elementaryTask(id),
@@ -147,7 +148,7 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
       '<div class="el-links">' +
       (!isExample ? '<button class="button" data-act="example">べつの れいだいを 見る</button>' : '') +
       '<button class="button" data-act="read">よんで</button><a class="button" href="' +
-      printHref(id, seed) +
+      printHref(id, seed, ctx.daily) +
       '">プリント</a></div>' +
       '<details><summary>図を ことばで よむ</summary><p>' +
       svgEscape(p.diagram.description) +
@@ -327,7 +328,8 @@ export function mountWorksheet(
   host: HTMLElement,
   id: string,
   rawSeed: string = '0',
-  onExposure?: (id: string, seed: string) => void
+  onExposure?: (id: string, seed: string) => void,
+  daily = false
 ): () => void {
   const task = elementaryTask(id),
     seed = canonicalSeed(id, rawSeed),
@@ -345,7 +347,7 @@ export function mountWorksheet(
     '<label>むずかしさ <select data-level><option value="basic">きほん</option><option value="standard">ひょうじゅん</option><option value="extra">ちょうせん</option></select></label>' +
     '<label><input type="checkbox" data-grid> ほうがんを つける</label><label><input type="checkbox" data-solutions checked> 答えと 考え方を つける</label>' +
     '<button class="button button-primary" data-print>いんさつする</button><a class="button" href="' +
-    elementaryHref(id, seed) +
+    elementaryHref(id, seed, daily) +
     '">問題へ</a></div><div class="el-sheets"></div></section>';
   const query = <T extends HTMLElement>(s: string) => host.querySelector<T>(s)!;
   const exposed = new Set<number>();

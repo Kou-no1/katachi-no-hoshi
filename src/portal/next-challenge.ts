@@ -87,7 +87,7 @@ export function challengeNotice(
   if (page === 'mixed') return native('[data-pass]');
   if (!task) return finish();
   if (task.lab === 'elementary')
-    return next(jump(elementaryHref(id, Number(params.get('seed') ?? 0) + 1)));
+    return next(jump(elementaryHref(id, Number(params.get('seed') ?? 0) + 1)), 'べつの 図で れんしゅう');
   if (page === 'proof' && host.querySelector<HTMLSelectElement>('[data-stage]')?.value === '6') {
     const writeProof = host.querySelector<HTMLButtonElement>('[data-act="next"]');
     if (writeProof) return next(() => writeProof.click(), 'じぶんの ことばで 書く');

@@ -4,7 +4,7 @@ import { dueFigures, parseBackup, type Episode } from '../progress/evidence';
 import { ELEMENTARY_TASKS } from '../elementary/catalog';
 import { MOVIES } from '../movies/catalog';
 import { TASKS } from '../portal/catalog';
-import { makePlan, reconcile, relatedChecks, stepHref, stepTitle } from './planner';
+import { currentDailyStep, makePlan, reconcile, relatedChecks, stepHref, stepTitle } from './planner';
 import { learningReport } from './report';
 import { dailyMovieExit } from './movie-exit';
 import {
@@ -98,25 +98,56 @@ describe('generated diagrams and individual review', () => {
       expect(dueFigures(p.history(), at(next + 1)).some((e) => e.seed === '0')).toBe(false);
     }
   });
-  it('links to a never-exposed related diagram and to the exact due diagram', () => {
+  it('inserts another activity between a new tile diagram and the exact tile diagram due for review', () => {
     const p = make();
-    answer(p, '2', 0, false);
+    const tile = 'el-missing-tiles';
+    p.open(tile, { seed: '2', at: at(0), eligible: true, level: 'basic' });
+    p.answer(tile, false, false, '0', { at: at(0) });
     const plan = makePlan(p.history(), [], at(2), { grade: '小1' });
     expect(plan.steps.map((s) => s.role)).toEqual([
       'related',
-      'retry',
       'basic',
+      'retry',
       'basic',
       'movie',
       'check',
       'check',
     ]);
-    const [related, retry] = plan.steps;
-    expect(retry).toMatchObject({ id: family.id, seed: '2' });
-    expect(related.id).toBe(family.id);
+    const [related, different, retry] = plan.steps;
+    expect(retry).toMatchObject({ id: tile, seed: '2' });
+    expect(different.id).not.toBe(tile);
+    expect(related.id).toBe(tile);
     expect(related.seed).not.toBe('2');
     expect(stepHref(retry)).toContain('seed=2&view=check&daily=1');
     expect(new Set(plan.steps.map((s) => s.id + '/' + s.seed)).size).toBe(plan.steps.length);
+  });
+  it('spaces an existing plan around skipped activities and resumes each exact unsolved diagram', () => {
+    const tile = 'el-missing-tiles';
+    const plan: DailyPlan = { version: 1, day: localDay(at(0)), steps: [
+      { id: tile, role: 'related', seed: '1', status: 'done', startedAt: at(0) },
+      { id: 'tile-gap', role: 'movie', seed: '', status: 'skipped' },
+      { id: tile, role: 'retry', seed: '2', status: 'ready' },
+      { id: 'el-split-shape', role: 'basic', seed: '0', status: 'ready' },
+    ] };
+    const [done, skipped, retry, different] = plan.steps;
+    reconcile(plan, [], []);
+    expect(plan.steps).toEqual([done, skipped, different, retry]);
+    expect(currentDailyStep(plan)).toBe(different);
+    different.status = 'done';
+    different.startedAt = at(0, 13);
+    expect(currentDailyStep(reconcile(plan, [], []))).toBe(retry);
+    retry.status = 'done';
+    expect(currentDailyStep(reconcile(plan, [], []))).toBeUndefined();
+  });
+  it('preserves an already opened retry even if a different activity is still available', () => {
+    const plan: DailyPlan = { version: 1, day: localDay(at(0)), steps: [
+      { id: 'el-missing-tiles', role: 'related', seed: '1', status: 'done', startedAt: at(0) },
+      { id: 'el-missing-tiles', role: 'retry', seed: '2', status: 'opened', startedAt: at(0, 13) },
+      { id: 'el-split-shape', role: 'basic', seed: '0', status: 'ready' },
+    ] };
+    const before = structuredClone(plan);
+    expect(currentDailyStep(reconcile(plan, [], []))).toEqual(before.steps[1]);
+    expect(plan).toEqual(before);
   });
   it('uses answer-reporting tasks for every video, including a film with a star-only suggested lab', () => {
     const pool = TASKS.filter(

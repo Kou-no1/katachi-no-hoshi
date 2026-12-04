@@ -64,6 +64,25 @@ export function stepHref(step: DailyStep, daily = true) {
 export function currentDailyStep(plan: DailyPlan) {
   return plan.steps.find(s => s.status === 'opened') ?? plan.steps.find(s => s.status === 'ready');
 }
+
+function spaceRepeatedQuestions(plan: DailyPlan): DailyPlan {
+  const { steps } = plan;
+  const completed = steps.filter(s => s.status === 'done')
+    .sort((a, b) => (a.startedAt ?? 0) - (b.startedAt ?? 0));
+  // Opened activities resume first. Reorder only the slots that have yet to start.
+  let previous = steps.filter(s => s.status === 'opened').at(-1) ?? completed.at(-1);
+  for (const [index, step] of steps.entries()) {
+    if (step.status !== 'ready') continue;
+    if (step.role !== 'movie' && previous?.id === step.id && previous.role !== 'movie') {
+      const different = steps.findIndex((s, i) => i > index && s.status === 'ready' &&
+        (s.id !== step.id || s.role === 'movie'));
+      if (different !== -1) [steps[index], steps[different]] = [steps[different], step];
+    }
+    previous = steps[index];
+  }
+  return plan;
+}
+
 export function stepTitle(step: DailyStep) {
   return (step.role === 'movie' ? movies.get(step.id)?.title : byEligibleId.get(step.id)?.title) ?? '';
 }
@@ -237,7 +256,7 @@ export function makePlan(
   })).sort((a, b) => b.weight - a.weight || a.rotate - b.rotate)[0]?.movie;
   if (film) add('movie', film.id);
   fill('check', 2, relatedChecks(pool, film));
-  return { version: 1, day, steps };
+  return spaceRepeatedQuestions({ version: 1, day, steps });
 }
 
 export function reconcile(plan: DailyPlan, history: readonly Episode[], views: readonly MovieVisit[]) {
@@ -258,5 +277,5 @@ export function reconcile(plan: DailyPlan, history: readonly Episode[], views: r
           );
     if (done) step.status = 'done';
   }
-  return plan;
+  return spaceRepeatedQuestions(plan);
 }
