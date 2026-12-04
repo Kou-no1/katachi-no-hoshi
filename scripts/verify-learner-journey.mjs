@@ -221,6 +221,45 @@ async function generatedMission(watchFilm) {
   await p.close();
 }
 
+async function repeatDailyLesson() {
+  const p = await openPage(768);
+  const ids = ['lesson-E11-03', 'lesson-P08-01'];
+  await p.addInitScript((ids) => {
+    if (localStorage.getItem('katachi-planet:daily:v1')) return;
+    const date = new Date();
+    localStorage.setItem('katachi-planet:daily:v1', JSON.stringify({
+      version: 1,
+      day: Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000,
+      steps: ids.map(id => ({ id, seed: '', role: 'check', status: 'ready' })),
+    }));
+  }, ids);
+  const answer = async (name) => {
+    await p.getByRole('button', { name, exact: true }).click();
+    await p.locator('[data-ls="check"]').click();
+    await p.locator(notice).waitFor();
+  };
+  await goto(p, 'daily/start');
+  await answer('いいえ');
+  const first = new URL(p.url()).hash;
+  await p.locator('[data-ls="practice"]').click();
+  await p.locator('[data-ls="test"]').waitFor();
+  assert.equal(new URL(p.url()).hash, first, 'practising the same lesson preserves its daily address');
+  assert.equal(await p.locator(notice).count(), 0, 'the previous result does not interrupt practice');
+  await p.locator('[data-ls="test"]').click();
+  await answer('いいえ');
+  await checkCounts(p, ['done', 'ready']);
+  await p.keyboard.press('Escape');
+  await p.locator('[data-journey-next]').click();
+  await p.waitForURL(u => u.hash.includes(ids[1]) && u.hash.includes('daily=1'));
+  await answer('E');
+  await p.keyboard.press('Escape');
+  await p.locator('[data-journey-next]').click();
+  await p.locator('.daily-now h2').waitFor();
+  assert.equal(new URL(p.url()).hash, '#daily');
+  await checkCounts(p, ['done', 'done']);
+  await p.close();
+}
+
 async function mixed() {
   const p = await openPage(1366);
   // Deterministically draw the first catalog exercise and its first diagram.
@@ -248,6 +287,7 @@ try {
   await standalone();
   await generatedMission(false);
   await generatedMission(true);
+  await repeatDailyLesson();
   await mixed();
   assert.deepEqual(failures, []);
   console.log(
