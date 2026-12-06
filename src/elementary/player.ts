@@ -1,4 +1,5 @@
 import { diagramSvg, svgEscape } from '../geometry/diagram';
+import { answerDraft } from '../shared/answer-draft';
 import { canonicalSeed, elementaryHref, elementaryTask } from './catalog';
 import { answerText, makeProblem, matchesAnswer, type Problem } from './model';
 import './player.css';
@@ -18,6 +19,26 @@ interface ElementaryContext {
   onSupport?: (id: string, hintLevel: number) => void;
   onRead?: (text: string) => void;
   onExample?: (id: string) => void;
+}
+interface ElementaryDraft {
+  answer: string | string[];
+  hints: 0 | 1;
+}
+
+const numericAnswerLength = 30;
+
+function decodeDraft(problem: Problem, value: unknown): ElementaryDraft | undefined {
+  if (!value || typeof value !== 'object') return;
+  const { answer, hints } = value as Partial<ElementaryDraft>;
+  if (hints !== 0 && hints !== 1) return;
+  if (problem.kind === 'number') {
+    if (typeof answer === 'string' && answer.length <= numericAnswerLength) return { answer, hints };
+    return;
+  }
+  if (!Array.isArray(answer) || answer.length > (problem.kind === 'multi' ? problem.options.length : 1)) return;
+  const choices = new Set(problem.options.map(option => option.id));
+  if (answer.every(option => choices.has(option)) && new Set(answer).size === answer.length)
+    return { answer, hints };
 }
 function drawing(
   problem: Problem,
@@ -42,11 +63,12 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
     seed = canonicalSeed(id, ctx.seed ?? 0);
   const problem = makeProblem(id, seed),
     example = makeProblem(id, 'example');
+  const draft = answerDraft({ id, seed, version: task.version, daily: ctx.daily }, value => decodeDraft(problem, value));
   const abort = new AbortController();
   let mode: 'example' | 'check' = 'check';
   let chosen: string[] = [],
     number = '',
-    hints = 0,
+    hints: 0 | 1 = 0,
     solved = false,
     wrong = false,
     opened = false;
@@ -55,6 +77,11 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
   const current = () => (mode === 'example' ? example : problem);
   const status = () =>
     solved ? 'できた！　' + problem.explanation : wrong ? 'もういちど 図と くらべてみよう。' : '';
+  function saveAnswer() {
+    const answer = problem.kind === 'number' ? number : chosen;
+    if (answer.length || hints) draft.save({ answer, hints });
+    else draft.clear();
+  }
   function choiceButtons() {
     return problem.options
       .map(
@@ -111,7 +138,9 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
     } else {
       controls =
         (p.kind === 'number'
-          ? '<label>答え<input data-number inputmode="decimal" autocomplete="off" maxlength="30" aria-label="答え ' +
+          ? '<label>答え<input data-number inputmode="decimal" autocomplete="off" maxlength="' +
+            numericAnswerLength +
+            '" aria-label="答え ' +
             svgEscape(p.unit) +
             '"></label><span>' +
             svgEscape(p.unit) +
@@ -132,7 +161,7 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
       '</p>' +
       (!isExample && !solved ? '<p class="el-answer-guide" data-answer-guide aria-live="polite"></p>' : '') +
       '<div class="el-play"><div><div class="el-board">' +
-      drawing(p, chosen, isExample || solved, !isExample && !solved) +
+      drawing(p, isExample ? [] : chosen, isExample || solved, !isExample && !solved) +
       '</div><button class="button" data-act="zoom">図を 大きく</button></div><aside class="el-controls">' +
       controls +
       '</aside></div>' +
@@ -159,14 +188,17 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
     updateInstructions();
   }
   function enterCheck(recentExample: boolean) {
+    const saved = draft.read();
     mode = 'check';
     solved = wrong = false;
-    chosen = [];
-    number = '';
-    hints = recentExample && opened ? 1 : 0;
+    chosen = Array.isArray(saved?.answer) ? saved.answer : [];
+    number = typeof saved?.answer === 'string' ? saved.answer : '';
+    const exampleUsed = recentExample && (opened || !!saved);
+    hints = exampleUsed ? 1 : saved?.hints ?? 0;
     ctx.onOpen(id, seed);
     opened = true;
-    if (hints) ctx.onSupport?.(id, 1);
+    if (hints) ctx.onSupport?.(id, hints);
+    if (exampleUsed && !saved?.hints) saveAnswer();
     render();
   }
   function choose(choice: string) {
@@ -177,6 +209,7 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
           ? chosen.filter((k) => k !== choice)
           : [...chosen, choice]
         : [choice];
+    saveAnswer();
     wrong = false;
     q('.el-result').textContent = '';
     q('.el-board').innerHTML = drawing(problem, chosen, false, true);
@@ -196,6 +229,7 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
     const answer = problem.kind === 'number' ? number : chosen;
     solved = matchesAnswer(problem, answer);
     wrong = !solved;
+    if (solved) draft.clear();
     ctx.onResult(
       id,
       solved,
@@ -213,7 +247,8 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
     (e) => {
       const el = e.target as HTMLInputElement;
       if (el.matches('[data-number]')) {
-        number = el.value;
+        number = el.value.slice(0, numericAnswerLength);
+        saveAnswer();
         if (wrong) {
           wrong = false;
           q('.el-result').textContent = '';
@@ -260,6 +295,10 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
           submit();
           break;
         case 'example':
+          if (!solved) {
+            hints = 1;
+            saveAnswer();
+          }
           mode = 'example';
           ctx.onExample?.(id);
           render();
@@ -269,11 +308,13 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
           enterCheck(true);
           break;
         case 'retry':
+          draft.clear();
           enterCheck(false);
           break;
         case 'hint':
           hints = 1;
           ctx.onSupport?.(id, 1);
+          saveAnswer();
           q('.el-hint').hidden = false;
           break;
         case 'read':
@@ -289,7 +330,7 @@ export function mountElementary(host: HTMLElement, id: string, ctx: ElementaryCo
         case 'zoom':
           q('[data-large]').innerHTML = drawing(
             current(),
-            chosen,
+            mode === 'example' ? [] : chosen,
             mode === 'example' || solved,
             mode === 'check' && !solved
           );

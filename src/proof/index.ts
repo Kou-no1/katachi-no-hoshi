@@ -1,5 +1,7 @@
 import { diagramSvg, svgEscape as esc } from '../geometry/diagram';
+import { answerDraft } from '../shared/answer-draft';
 import { makeProof } from './catalog';
+import { restoreProofDraft } from './draft';
 import { checkProof, checkStep, ruleStep, sampleSteps, type Step } from './model';
 import './style.css';
 
@@ -33,7 +35,8 @@ export function mountProof(
   root: HTMLElement,
   id: string,
   rawSeed: number,
-  check: boolean
+  check: boolean,
+  daily = false
 ): () => void {
   const seed = Number.isSafeInteger(rawSeed) ? ((rawSeed % 8) + 8) % 8 : 0;
   const task = makeProof(id, seed),
@@ -96,31 +99,43 @@ export function mountProof(
     root.querySelector('button')!.addEventListener('click', () => print(), { signal });
     return () => abort.abort();
   }
-  let level = 1,
-    simple = false,
-    inspected = '',
-    selection: string[] = [],
-    choice = '',
-    message = '',
-    showRef = false,
-    draft = '',
-    selfChecked = false;
-  let order = [...reference].reverse(),
-    steps: Step[] = [],
-    done = false,
-    ruleChoice = '',
-    claimChoice = '',
-    needs: string[] = [],
-    left = '',
-    right = '';
-  const passed = new Set<number>();
-  const safe = (x: string) => esc(x);
   const labels = [
     ...task.diagram.angles.map((x) => x.id),
     ...task.diagram.edges.map((x) => x.id),
     ...task.diagram.points.map((x) => x.id),
   ];
+  const cloze = byRule.get(reference[0].rule)!;
+  const clozeChoices = [...new Set([cloze.name, '図の長さを目で比べる', '結論を仮定として使う'])].reverse();
+  const savedAnswer = answerDraft({ id, seed: 'proof:' + seed, daily },
+    stored => restoreProofDraft(stored, task, labels, clozeChoices, reference.length));
+  const saved = savedAnswer.read();
+  let level = saved?.level ?? 1,
+    simple = false,
+    inspected = '',
+    selection = saved?.selection ?? [],
+    choice = saved?.choice ?? '',
+    message = '',
+    showRef = saved?.comparing ?? false,
+    draft = saved?.text ?? '',
+    supported = saved?.supported ?? false,
+    selfChecked = false;
+  const order = saved ? saved.order.map(index => reference[index]) : [...reference].reverse();
+  const steps = saved?.steps ?? [];
+  let done = checkProof(task, steps).valid,
+    ruleChoice = saved?.ruleChoice ?? '',
+    claimChoice = saved?.claimChoice ?? '',
+    needs = saved?.needs ?? [],
+    left = saved?.left ?? '',
+    right = saved?.right ?? '';
+  const passed = new Set(saved?.passed);
+  if (done) passed.add(6);
   const known = () => checkProof(task, steps).known;
+  function saveAnswer() {
+    savedAnswer.save({
+      level, selection, choice, order: order.map(step => reference.indexOf(step)), steps,
+      passed: [...passed], ruleChoice, claimChoice, needs, left, right, text: draft, supported, comparing: showRef,
+    });
+  }
   function alternativeText() {
     const path =
       id === 'jr-congruence'
@@ -164,7 +179,6 @@ export function mountProof(
     if (level === 6) return '結論に向かって、使う事実・定理・言えることを一段ずつつなごう。';
     return '仮定から結論まで、自分の言葉で書こう。';
   }
-  const cloze = byRule.get(reference[0].rule)!;
   const entityDeck = () =>
     '<div class="proof-tokens">' +
     labels
@@ -262,10 +276,7 @@ export function mountProof(
         '。したがって（　　　）より、' +
         esc(factText(cloze.yields)) +
         '。</p>' +
-        radio(
-          [...new Set([cloze.name, '図の長さを目で比べる', '結論を仮定として使う'])].reverse(),
-          '空欄に入る根拠'
-        ) +
+        radio(clozeChoices, '空欄に入る根拠') +
         button('test', 'たしかめる', true)
       );
     if (level === 5)
@@ -376,6 +387,7 @@ export function mountProof(
     choice = '';
     message = '';
     showRef = false;
+    saveAnswer();
     render('[data-heading]');
   }
   function inspect(id: string, select: boolean) {
@@ -385,6 +397,7 @@ export function mountProof(
         ? selection.filter((x) => x !== id)
         : [...selection.slice(-1), id];
       message = '';
+      saveAnswer();
     }
     render('[data-entity-pick="' + id + '"],[data-choice="' + id + '"]');
   }
@@ -405,6 +418,7 @@ export function mountProof(
       passed.add(level);
       message = '根拠を確かめられました。';
     } else message = reason || '仮定と図の印を見て、もう一度選ぼう。';
+    saveAnswer();
     emit(level <= 2 ? 'discovery' : 'theorem', valid, stages[level - 1]);
     render('[data-act="' + (valid ? 'next' : 'test') + '"]');
   }
@@ -413,8 +427,10 @@ export function mountProof(
     (ev) => {
       const e = ev.target as HTMLInputElement;
       if (e.hasAttribute('data-draft')) draft = e.value;
-      if (e.hasAttribute('data-left')) left = e.value;
-      if (e.hasAttribute('data-right')) right = e.value;
+      else if (e.hasAttribute('data-left')) left = e.value;
+      else if (e.hasAttribute('data-right')) right = e.value;
+      else return;
+      saveAnswer();
     },
     { signal }
   );
@@ -422,9 +438,15 @@ export function mountProof(
     'change',
     (ev) => {
       const e = ev.target as HTMLInputElement;
-      if (e.hasAttribute('data-stage')) nextLevel(Number(e.value));
-      else if (e.hasAttribute('data-inspect')) inspect(e.value, false);
-      else if (e.hasAttribute('data-choice-index')) choice = e.value;
+      if (e.hasAttribute('data-stage')) {
+        nextLevel(Number(e.value));
+        return;
+      }
+      if (e.hasAttribute('data-inspect')) {
+        inspect(e.value, false);
+        return;
+      }
+      if (e.hasAttribute('data-choice-index')) choice = e.value;
       else if (e.hasAttribute('data-rule')) {
         ruleChoice = e.value;
         render('[data-rule]');
@@ -437,11 +459,14 @@ export function mountProof(
         selfChecked = e.checked;
         if (selfChecked) {
           passed.add(7);
+          savedAnswer.clear();
           emit('self', undefined, '自由記述を参考解答と自己比較');
         }
         message = selfChecked ? '自分で見直したことを記録しました。' : '';
         render('[data-self]');
-      }
+        return;
+      } else return;
+      saveAnswer();
     },
     { signal }
   );
@@ -490,6 +515,8 @@ export function mountProof(
             : next
               ? '使える根拠を一つ調べよう。' + byRule.get(next.rule)!.name
               : '結論に必要な条件を確かめよう。';
+        supported = true;
+        saveAnswer();
         emit('hint', undefined, message, 1);
         render('[data-act="hint"]');
         return;
@@ -499,6 +526,7 @@ export function mountProof(
           j = i + (k.startsWith('up-') ? -1 : 1);
         [order[i], order[j]] = [order[j], order[i]];
         message = '順序を変えました。';
+        saveAnswer();
         render('[data-act="' + (j ? 'up-' : 'down-') + j + '"]');
         return;
       }
@@ -535,16 +563,19 @@ export function mountProof(
           emit('theorem', true, byRule.get(step.rule)!.name);
           if (done) {
             passed.add(6);
+            savedAnswer.clear();
             emit('answer', true, '根拠から結論までを構築');
             message = '根拠をつないで、結論を示せました。';
           } else message = 'この事実を、つぎの段で使えます。';
         }
+        if (!done) saveAnswer();
         render(done ? '[data-act="next"]' : '[data-rule]');
         return;
       }
       if (k === 'undo') {
         steps.pop();
         message = 'ひとつ前の証明にもどしました。';
+        saveAnswer();
         render('[data-rule]');
         return;
       }
@@ -555,7 +586,9 @@ export function mountProof(
           return;
         }
         showRef = true;
+        supported = true;
         message = '仮定、定理、結論がつながっているかを比べよう。';
+        saveAnswer();
         emit('example', undefined, '自由記述の参考解答');
         render('[data-self]');
       }
@@ -563,5 +596,6 @@ export function mountProof(
     { signal }
   );
   render();
+  if (supported) emit('hint', undefined, '下書きに引き継いだヒント', 1);
   return () => abort.abort();
 }

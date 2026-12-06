@@ -1,6 +1,7 @@
 import { EXAMPLES, LESSON_TASKS, LESSON_THEMES, type ThemeId } from './catalog';
 import { question } from './questions';
 import { sceneSvg } from './scenes';
+import { answerDraft } from '../shared/answer-draft';
 import { baseText } from '../shared/furigana';
 import './player.css';
 
@@ -13,7 +14,7 @@ interface LessonContext {
     supported: boolean,
     answer?: string,
     hintLevel?: number,
-    confidence?: 'sure' | 'unsure' | 'difficult'
+    confidence?: Confidence
   ) => void;
   onSupport?: (id: string, hintLevel: number) => void;
   startAtTest?: boolean;
@@ -21,6 +22,12 @@ interface LessonContext {
   onNavigate: (id: string, startAtQuestion?: boolean) => void;
 }
 type Step = 'intro' | 'predict' | 'move' | 'reason' | 'test' | 'done';
+type Confidence = 'sure' | 'unsure' | 'difficult';
+
+function confidenceValue(value: unknown): Confidence | undefined {
+  return value === 'sure' || value === 'unsure' || value === 'difficult' ? value : undefined;
+}
+
 const names: Record<Step, string> = {
   intro: 'まず、図を みよう',
   predict: '予想する',
@@ -106,6 +113,16 @@ export function mountLesson(container: HTMLElement, taskId: string, ctx: LessonC
   const practice = EXAMPLES[theme.id],
     practiceQ = question(practice, 1);
   const assessment = question(task.model, Number(task.id.slice(-2)));
+  const draft = answerDraft({ id: taskId, version: task.version, daily: ctx.daily }, (stored) => {
+    if (!stored || typeof stored !== 'object') return;
+    const value = stored as { choice?: unknown; confidence?: unknown; hintLevel?: unknown };
+    const choice = typeof value.choice === 'string' && assessment.choices.includes(value.choice)
+      ? value.choice : undefined;
+    const confidence = confidenceValue(value.confidence);
+    const hintLevel = value.hintLevel === 1 || value.hintLevel === 2 ? value.hintLevel : 0;
+    if (choice || confidence || hintLevel) return { choice, confidence, hintLevel };
+  });
+  const saved = draft.read();
   const tasks = LESSON_TASKS.filter((t) => t.themeId === theme.id);
   const next = tasks[tasks.indexOf(task) + 1];
   const prereq = LESSON_TASKS.find((t) => t.themeId === theme.prerequisiteIds[0]);
@@ -116,12 +133,12 @@ export function mountLesson(container: HTMLElement, taskId: string, ctx: LessonC
     frame = 0,
     speed = 1,
     playing = false;
-  let prediction: string | undefined, reasonChosen: number | undefined, choice: string | undefined;
+  let prediction: string | undefined, reasonChosen: number | undefined, choice = saved?.choice;
   let feedback = '',
-    hintLevel = 0,
+    hintLevel = saved?.hintLevel ?? 0,
     opened = false,
     answered = false;
-  let confidence: 'sure' | 'unsure' | 'difficult' | undefined;
+  let confidence = saved?.confidence;
   const reasonIndex = (Number(task.id.slice(-2)) + theme.id.length) % 2;
   const reasons =
     reasonIndex === 0 ? [theme.reason, theme.misconception] : [theme.misconception, theme.reason];
@@ -198,9 +215,14 @@ export function mountLesson(container: HTMLElement, taskId: string, ctx: LessonC
     if (step === 'test' && !opened) {
       opened = true;
       ctx.onOpen(taskId);
+      if (hintLevel) ctx.onSupport?.(taskId, hintLevel);
     }
     render();
     el<HTMLElement>('.ls-step-title').focus({ preventScroll: true });
+  }
+  function saveDraft() {
+    if (choice || confidence || hintLevel) draft.save({ choice, confidence, hintLevel });
+    else draft.clear();
   }
   function render() {
     const test = step === 'test' || step === 'done';
@@ -333,8 +355,8 @@ export function mountLesson(container: HTMLElement, taskId: string, ctx: LessonC
         speed = Number(select.value);
       }
       if (select.matches('[data-confidence]')) {
-        const value = select.value;
-        confidence = value === 'sure' || value === 'unsure' || value === 'difficult' ? value : undefined;
+        confidence = confidenceValue(select.value);
+        saveDraft();
       }
     },
     { signal: abort.signal }
@@ -352,6 +374,7 @@ export function mountLesson(container: HTMLElement, taskId: string, ctx: LessonC
         }
         if (step === 'test') {
           choice = assessment.choices[i];
+          saveDraft();
           el<HTMLButtonElement>('[data-ls="check"]').disabled = false;
         }
         if (step === 'reason') {
@@ -406,6 +429,7 @@ export function mountLesson(container: HTMLElement, taskId: string, ctx: LessonC
         case 'hint':
           hintLevel = Math.min(2, hintLevel + 1);
           ctx.onSupport?.(taskId, hintLevel);
+          saveDraft();
           render();
           el(hintLevel >= 2 ? '[data-option]' : '[data-ls="hint"]').focus();
           break;
@@ -413,11 +437,14 @@ export function mountLesson(container: HTMLElement, taskId: string, ctx: LessonC
           if (!choice || answered) return;
           answered = choice === assessment.answer;
           ctx.onResult(taskId, answered, hintLevel > 0, choice, hintLevel, confidence);
-          if (answered) change('done');
-          else {
+          if (answered) {
+            draft.clear();
+            change('done');
+          } else {
             feedback = 'もういちど 図と こたえを くらべよう。';
             el('.ls-feedback').textContent = feedback;
             choice = undefined;
+            saveDraft();
             container
               .querySelectorAll('[data-option]')
               .forEach((b) => b.setAttribute('aria-pressed', 'false'));
@@ -437,7 +464,7 @@ export function mountLesson(container: HTMLElement, taskId: string, ctx: LessonC
     },
     { signal: abort.signal }
   );
-  if (ctx.startAtTest) change('test');
+  if (ctx.startAtTest || saved) change('test');
   else render();
   return () => {
     pause();

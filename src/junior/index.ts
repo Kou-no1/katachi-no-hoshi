@@ -1,4 +1,5 @@
 import { svgEscape as esc } from '../geometry/diagram';
+import { answerDraft } from '../shared/answer-draft';
 import { DIFFICULTIES, JUNIOR_TASKS, juniorHref, juniorSeed } from './catalog';
 import { drawFigure } from './figures';
 import { easyWords, juniorWording } from './glossary';
@@ -7,11 +8,16 @@ import { COMPASS_IDS, PROOF_IDS, juniorPaper } from './print';
 import { matches } from './types';
 import './style.css';
 
+function hintLevel(value: unknown): number {
+  return value === 1 || value === 2 ? value : 0;
+}
+
 export function mountJunior(
   root: HTMLElement,
   id: string,
   rawSeed: number,
-  check: boolean
+  check: boolean,
+  daily = false
 ): () => void {
   const task = JUNIOR_TASKS.find((t) => t.id === id);
   if (!task) throw Error('Unknown junior task ' + id);
@@ -22,12 +28,24 @@ export function mountJunior(
   const abort = new AbortController();
   const href = juniorHref(id, seed, check);
   const qs = new URLSearchParams(location.hash.split('?')[1]);
-  let printing = qs.get('print') === '1',
-    answers = false,
+  const printing = qs.get('print') === '1';
+  const draft = answerDraft({ id, seed: String(seed), version: task.version, daily }, (stored) => {
+    if (!stored || typeof stored !== 'object') return;
+    const value = stored as Record<string, unknown>;
+    const guess = typeof value.guess === 'string' &&
+      (p.choices ? p.choices.includes(value.guess) : value.guess.length <= 40) ? value.guess : '';
+    const hint = hintLevel(value.hint);
+    const stage = hintLevel(value.stage);
+    const support = Math.max(hint, stage, hintLevel(value.support));
+    if (guess || support) return { guess, hint, stage, support };
+  });
+  const saved = printing ? undefined : draft.read();
+  let answers = false,
     easy = false,
-    stage = 0,
-    hint = 0,
-    guess = '',
+    stage = saved?.stage ?? 0,
+    hint = saved?.hint ?? 0,
+    guess = saved?.guess ?? '',
+    support = saved?.support ?? 0,
     solved = false,
     feedback = '';
   const emit = (kind: string, detail: { correct?: boolean; level?: number; value?: string } = {}) => {
@@ -45,6 +63,11 @@ export function mountJunior(
     label +
     '</button>';
   const action = (s: string) => root.querySelector<HTMLElement>('[data-jr="' + s + '"]');
+  function saveDraft() {
+    if (printing || solved) return;
+    if (guess || support) draft.save({ guess, hint, stage, support });
+    else draft.clear();
+  }
   function status() {
     const live = root.querySelector<HTMLElement>('.jr-feedback');
     if (live) live.textContent = feedback;
@@ -172,6 +195,7 @@ export function mountJunior(
     solved = matches(p, guess);
     emit('answer', { correct: solved, value: guess });
     if (solved) {
+      draft.clear();
       stage = 2;
       feedback = 'できた！　答えは ' + p.answer + (p.unit ? ' ' + p.unit : '') + '。';
       render();
@@ -197,6 +221,7 @@ export function mountJunior(
       const el = e.target as HTMLInputElement;
       if (el.name !== 'jr-answer') return;
       guess = p.choices ? (p.choices[Number(el.value)] ?? '') : el.value;
+      saveDraft();
       feedback = '';
       status();
     },
@@ -215,18 +240,25 @@ export function mountJunior(
           break;
         case 'hint':
           hint = Math.min(hint + 1, 2);
+          support = Math.max(hint, support);
           emit('hint', { level: hint });
+          saveDraft();
           render();
           focus('[data-jr="hint"]');
           break;
         case 'step':
           stage = Math.min(stage + 1, 2);
-          if (!solved) emit(stage === 2 ? 'example' : 'hint', { level: stage });
+          if (!solved) {
+            support = Math.max(stage, support);
+            emit(stage === 2 ? 'example' : 'hint', { level: stage });
+            saveDraft();
+          }
           render();
           (action('step') ?? action('back'))?.focus({ preventScroll: true });
           break;
         case 'back':
           stage = Math.max(stage - 1, 0);
+          saveDraft();
           render();
           (action('back') ?? action('step'))?.focus({ preventScroll: true });
           break;
@@ -254,6 +286,7 @@ export function mountJunior(
     emit('example', { value: String(seed), level: 1 });
     emit('example', { value: String(seed % 2 ? seed - 1 : seed + 1), level: 1 });
   }
+  if (support) emit('hint', { level: support });
   render();
   return () => abort.abort();
 }

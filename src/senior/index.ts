@@ -8,7 +8,7 @@ import { mountSeniorLab } from './labs';
 import '../junior/style.css';
 import './style.css';
 
-export function mountSenior(host: HTMLElement, id: string, seed: number, _check: boolean): () => void {
+export function mountSenior(host: HTMLElement, id: string, seed: number, _check: boolean, daily = false): () => void {
   const family = seniorById.get(id)!;
   const p = family.make(seed);
   const href = (key: string) =>
@@ -40,7 +40,8 @@ export function mountSenior(host: HTMLElement, id: string, seed: number, _check:
     (ok) => {
       if (ok || p.answer.kind === 'proof')
         host.querySelector<HTMLElement>('[data-next]')!.hidden = false;
-    }
+    },
+    { id, seed: String(seed), version: family.version, daily }
   );
   const lab = host.querySelector<HTMLDetailsElement>('[data-lab]')!;
   let close: (() => void) | undefined;

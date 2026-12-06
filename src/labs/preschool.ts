@@ -4,7 +4,9 @@ import { transformPolygon } from '../geometry/puzzle';
 import { LEARNING_UNITS, LEARNING_TASKS, LEVEL_NAMES, tasksForUnit, evaluateLearningTask, copyAnswer } from '../learning/catalog';
 import { readLearningRecords, saveLearningRecords, addAttempt, deriveUnitSummary, recommendTask, type LearningAttempt } from '../learning/records';
 import { initialState, answerFromState, boardMarkup, controlsMarkup, escapeText, type BlockPreview } from '../learning/render';
+import { restorePreschoolDraft } from '../learning/preschool-draft';
 import type { UnitId, LearningTask } from '../learning/types';
+import { answerDraft } from '../shared/answer-draft';
 import './preschool.css';
 
 export function mountPreschool(container: HTMLElement, context: GameContext): () => void {
@@ -12,6 +14,11 @@ export function mountPreschool(container: HTMLElement, context: GameContext): ()
   let unit: UnitId = 'P01';
   let task: LearningTask = tasksForUnit(unit)[0];
   let state = initialState(task);
+  const draftFor = (item: LearningTask) => answerDraft(
+    { id: item.id, version: item.version, daily: context.daily },
+    value => restorePreschoolDraft(item, value)
+  );
+  let draft = draftFor(task);
   let records = readLearningRecords();
   let checks = 0;
   let firstAnswer: LearningAttempt['firstAnswer'] | undefined;
@@ -67,7 +74,7 @@ export function mountPreschool(container: HTMLElement, context: GameContext): ()
     const nextLab = context.daily ? '' : `<a class="button" href="#${currentUnit.nextLab}">つながるラボへ</a>`;
     get('.pre-task-area').innerHTML = `<section class="panel pre-intro"><div class="pre-task-top"><span class="badge">${badge}</span>${shortSet}</div><h3 class="task-title">${escapeText(task.title)}</h3><p class="task-description">${escapeText(task.prompt)}</p>${picker}${task.kind==='build'&&task.mode==='projections'?'<p class="hint">もっとむずかしく、の あそび。２つのずにあえば、ちがうつくりかたも いいよ。</p>':''}</section>
       <section class="lab-stage pre-stage"><div class="stage-workspace pre-workspace ${(task.kind==='build'||task.kind==='position')?'pre-workspace-wide':''}"><div class="pre-figure"></div><aside class="stage-controller pre-controller" aria-label="あそびのそうさ"></aside></div><div class="pre-result"><p class="feedback" role="status" aria-live="polite" aria-atomic="true"></p><p class="pre-explanation small-text" hidden></p><div class="button-row">${nextControls}</div><p class="pre-save-status small-text"></p></div></section>
-      <details class="panel pre-adult"><summary>おうちの方・先生へ：実物でも遊ぼう</summary><div><h4>実物でためす</h4><p>${escapeText(task.realActivity)}</p><h4>声をかける・見るところ</h4><p>${escapeText(task.observe)}</p><h4>このあそびの記録</h4><p>${summary.completed}この課題を完成。お手伝いで完成：${summary.supported}こ。初見用の図を、初回の確認・ヒントなしで：${summary.independentTransfer}こ。</p><p>星はヒントを使っても同じです。完成の数だけで、理解したと決めません。初見用の課題で数回試した場合や、支援を使った場合も記録を分けます。課題の途中を離れた場合は、確認した答えまでを記録します。開いただけで答えていない課題は記録しません。ピースと積み木の制作途中は、このあそびでは保存しません。</p>${nextLab}</div></details>`;
+      <details class="panel pre-adult"><summary>おうちの方・先生へ：実物でも遊ぼう</summary><div><h4>実物でためす</h4><p>${escapeText(task.realActivity)}</p><h4>声をかける・見るところ</h4><p>${escapeText(task.observe)}</p><h4>このあそびの記録</h4><p>${summary.completed}この課題を完成。お手伝いで完成：${summary.supported}こ。初見用の図を、初回の確認・ヒントなしで：${summary.independentTransfer}こ。</p><p>星はヒントを使っても同じです。完成の数だけで、理解したと決めません。初見用の課題で数回試した場合や、支援を使った場合も記録を分けます。選んだ答えや制作途中の図は、このブラウザから同じ課題を開くと続けられます。学習の記録には、答え合わせをした結果が残ります。</p>${nextLab}</div></details>`;
     renderPlay();
     ensurePreview();
   }
@@ -85,14 +92,22 @@ export function mountPreschool(container: HTMLElement, context: GameContext): ()
     get('.pre-save-status').textContent=saveAvailable?'記録は このブラウザに のこるよ。':'保存できないので、この画面を閉じるまで記録するよ。';
     if(action){const buttons=Array.from(container.querySelectorAll<HTMLElement>('[data-play]'));buttons.find(b=>b.dataset.play===action && b.dataset.value===value && !b.hasAttribute('disabled'))?.focus({preventScroll:true});}
   }
+  function renderEdit() {
+    if (!completed) draft.save(state);
+    renderPlay();
+  }
   function loadTask(next: LearningTask, keepSet=false) {
     recordAttempt(completed);
-    unit=next.unit;task=next;state=initialState(task);checks=0;firstAnswer=undefined;completed=false;attemptFinished=false;edits=[];
+    unit=next.unit;task=next;checks=0;firstAnswer=undefined;completed=false;attemptFinished=false;edits=[];
+    draft=draftFor(task);
+    const restored=draft.read();
+    state=restored??initialState(task);
     attemptId=typeof crypto.randomUUID==='function'?crypto.randomUUID():`${Date.now()}-${Math.random()}`;
     if(!keepSet)setRemaining=null;
-    message='';
+    message=restored?'つづきから できるよ。':'';
     renderTask();context.onNarrate?.(`${task.title}。${task.prompt}`);
     context.onTaskOpen?.(task.id);
+    if(state.hint || state.support)context.onTaskSupport?.(task.id,state.hint);
   }
   function check() {
     const answer=answerFromState(task,state);
@@ -103,6 +118,7 @@ export function mountPreschool(container: HTMLElement, context: GameContext): ()
     context.onTaskCheck?.(task.id,completed,state.support || state.hint > 0,JSON.stringify(answer),state.hint);
     recordAttempt(completed);
     if(completed){
+      draft.clear();
       sessionCompleted.add(task.id);context.onComplete(task.id,task.title);
       if(setRemaining!==null)setRemaining--;
       message=setRemaining===0?'３もん たしかめたね！ ここで おやすみしても、つづけても いいよ。':'できた！ どこをみて わかったかな？';
@@ -127,12 +143,12 @@ export function mountPreschool(container: HTMLElement, context: GameContext): ()
     const next={...pose,x:pose.x+dx,y:pose.y+dy};
     const poly=transformPolygon(task.pieces[state.piece].points,next);
     if(poly.some(p=>p.x< -1.5 || p.x>7.5 || p.y< -1.5 || p.y>7.5))return;
-    beginAnswerEdit();rememberEdit();state.poses[state.piece]=next;renderPlay();
+    beginAnswerEdit();rememberEdit();state.poses[state.piece]=next;renderEdit();
   }
   container.addEventListener('click', event=>{
     const target=event.target as Element;
     const piece=target.closest<SVGElement>('[data-board-piece]');
-    if(piece && task.kind==='compose'){state.piece=Number(piece.dataset.boardPiece);renderPlay();return;}
+    if(piece && task.kind==='compose'){state.piece=Number(piece.dataset.boardPiece);renderEdit();return;}
     const svg=target.closest<SVGSVGElement>('.pre-compose-board');
     if(svg && task.kind==='compose'){
       const point=svg.createSVGPoint();point.x=(event as MouseEvent).clientX;point.y=(event as MouseEvent).clientY;
@@ -155,30 +171,30 @@ export function mountPreschool(container: HTMLElement, context: GameContext): ()
     }
     if(action==='easier'){const tasks=tasksForUnit(unit),index=tasks.indexOf(task);loadTask(tasks[Math.max(0,index-1)]);return;}
     if(action==='recommended'){loadTask(recommendTask(LEARNING_TASKS,records,unit)??tasksForUnit(unit)[0]);return;}
-    if(action==='restart'){loadTask(task);return;}
-    if(action==='hint'){state.hint=Math.min(2,state.hint+1) as 1|2;context.onTaskSupport?.(task.id,state.hint);recordAttempt(completed);renderPlay();return;}
+    if(action==='restart'){draft.clear();loadTask(task);return;}
+    if(action==='hint'){state.hint=Math.min(2,state.hint+1) as 1|2;context.onTaskSupport?.(task.id,state.hint);recordAttempt(completed);renderEdit();return;}
     if(action==='undo'){
       const previous=edits.pop();if(previous){beginAnswerEdit();const hint=state.hint,support=state.support;state=previous;state.hint=hint;state.support=support;}
-      renderPlay();return;
+      renderEdit();return;
     }
-    if(action==='choice'){if(state.choice!==Number(value))beginAnswerEdit();state.choice=Number(value);renderPlay();return;}
-    if(action==='cell'){if(state.cell!==Number(value))beginAnswerEdit();state.cell=Number(value);renderPlay();return;}
-    if(action==='piece'){state.piece=Number(value);renderPlay();return;}
+    if(action==='choice'){if(state.choice!==Number(value))beginAnswerEdit();state.choice=Number(value);renderEdit();return;}
+    if(action==='cell'){if(state.cell!==Number(value))beginAnswerEdit();state.cell=Number(value);renderEdit();return;}
+    if(action==='piece'){state.piece=Number(value);renderEdit();return;}
     if(action==='move'){const directions={up:[0,-.5],down:[0,.5],left:[-.5,0],right:[.5,0]} as const;const d=directions[value as keyof typeof directions];if(d)move(d[0],d[1]);return;}
     if(action==='rotate' && task.kind==='compose'){
       const pose=state.poses[state.piece],next={...pose,rotation:(pose.rotation+90)%360};
       if(transformPolygon(task.pieces[state.piece].points,next).every(p=>p.x>=-1.5&&p.x<=7.5&&p.y>=-1.5&&p.y<=7.5)){beginAnswerEdit();rememberEdit();state.poses[state.piece]=next;}
-      renderPlay();return;
+      renderEdit();return;
     }
-    if(action==='column' && task.kind==='build'){const cell=Number(value),blocks=editColumn(state.blocks,cell%3,Math.floor(cell/3),state.action);if(JSON.stringify(blocks)!==JSON.stringify(state.blocks)){beginAnswerEdit();rememberEdit();state.blocks=blocks;}renderPlay();return;}
-    if(action==='action'){state.action=value as typeof state.action;renderPlay();return;}
-    if(action==='view'){state.view=value as typeof state.view;if(task.kind==='build'&&task.mode==='copy'){state.support=true;context.onTaskSupport?.(task.id);}recordAttempt(completed);renderPlay();return;}
+    if(action==='column' && task.kind==='build'){const cell=Number(value),blocks=editColumn(state.blocks,cell%3,Math.floor(cell/3),state.action);if(JSON.stringify(blocks)!==JSON.stringify(state.blocks)){beginAnswerEdit();rememberEdit();state.blocks=blocks;}renderEdit();return;}
+    if(action==='action'){state.action=value as typeof state.action;renderEdit();return;}
+    if(action==='view'){state.view=value as typeof state.view;if(task.kind==='build'&&task.mode==='copy'){state.support=true;context.onTaskSupport?.(task.id);}recordAttempt(completed);renderEdit();return;}
     if(action==='normalize'){state.normalized=true;state.support=true;}
     if(action==='align'){state.aligned=true;state.support=true;}
     if(action==='units'){state.units=true;state.support=true;}
     if(action==='reveal'){state.support=true;}
     if(state.support)context.onTaskSupport?.(task.id,state.hint);
-    recordAttempt(completed);renderPlay();
+    recordAttempt(completed);renderEdit();
   },{signal:abort.signal});
   container.addEventListener('keydown',event=>{
     if(task.kind!=='compose' || !(event.target as Element).closest('.pre-stage'))return;

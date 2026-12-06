@@ -7,6 +7,7 @@ import { stampLevel } from './progress/evidence';
 import { readProgress, saveProgress } from './storage';
 import { resetLearningRecords } from './learning/records';
 import { baseText, observeFurigana } from './shared/furigana';
+import { clearAnswerDrafts } from './shared/answer-draft';
 import { portalProgress, type Confidence } from './progress';
 import { mountLanguage } from './portal/language';
 import { dailyMovieExit } from './daily/movie-exit';
@@ -333,7 +334,7 @@ async function route() {
       if (params.get('print') !== '1') remember(task.id, recordedSeed);
       const stop = recordGeometry(host, task.id, recordedSeed, params.get('print') === '1');
       try {
-        const unmount = mount(host, task.id, seed, directCheck);
+        const unmount = mount(host, task.id, seed, directCheck, inDaily);
         cleanup = () => {
           stop();
           unmount?.();
@@ -531,6 +532,7 @@ dialog.onclose = () => {
   saveProgress(progress);
   portalProgress.reset();
   resetDailyRecords();
+  clearAnswerDrafts();
   rememberActivity(null);
   void route();
 };

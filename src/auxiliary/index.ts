@@ -1,8 +1,10 @@
 import { diagramSvg, svgEscape as esc, type Diagram } from '../geometry/diagram';
 import { readingSegments } from '../shared/furigana';
+import { answerDraft } from '../shared/answer-draft';
 import { AUX_TASKS, makeAuxProblem } from './catalog';
 import { position } from './arrangement';
 import { DrawingSession, TOOLS, type Tool } from './engine';
+import { restoreAuxiliaryDraft } from './draft';
 import type { AuxProblem } from './types';
 import './style.css';
 
@@ -75,7 +77,7 @@ function printSheets(title: string, p: AuxProblem) {
   );
 }
 
-export function mountAuxiliary(root: HTMLElement, id: string, seed: number, check: boolean): () => void {
+export function mountAuxiliary(root: HTMLElement, id: string, seed: number, check: boolean, daily = false): () => void {
   const problem = makeAuxProblem(id, seed),
     task = AUX_TASKS.find((t) => t.id === id)!;
   const session = new DrawingSession(problem.diagram),
@@ -85,6 +87,7 @@ export function mountAuxiliary(root: HTMLElement, id: string, seed: number, chec
   const tiers = ['基本', '標準', '応用', '初見確認'];
   const tier = Math.floor(seed / 2);
   let forecast = '',
+    forecastDraft = '',
     observation = '';
   let phase: Phase = 'predict',
     tool: Tool = 'join',
@@ -128,6 +131,27 @@ export function mountAuxiliary(root: HTMLElement, id: string, seed: number, chec
       .querySelector('button')!
       .addEventListener('click', () => window.print(), { signal: abort.signal });
     return () => abort.abort();
+  }
+  const answer = answerDraft({ id, seed, daily, version: task.version }, stored => restoreAuxiliaryDraft(stored, problem));
+  const restored = answer.read();
+  if (restored) {
+    session.restore(restored.commands);
+    ({ phase, prediction, discovery, result, forecast, forecastDraft, observation, hints, referenceShown, self } = restored);
+    if (phase === 'answer') {
+      const solution = session.solutions(problem.solutions)[0];
+      if (solution) matched = problem.solutions.indexOf(solution);
+      else if (!self) phase = 'draw';
+      if (phase === 'answer') mode = 'inspect';
+    }
+    if (hints) emit('hint', undefined, undefined, hints);
+    if (referenceShown) emit('example');
+  }
+  function saveAnswer() {
+    if (phase === 'done') answer.clear();
+    else answer.save({
+      phase, commands: session.snapshot(), prediction, discovery, result, forecast,
+      forecastDraft, observation, hints, referenceShown, self,
+    });
   }
   const label = (id: string) => session.pointLabel(id);
   function names() {
@@ -295,7 +319,8 @@ export function mountAuxiliary(root: HTMLElement, id: string, seed: number, chec
             '</div>'
           : '') +
         (tier === 3 && !forecast
-          ? '<label>線を引いて分かったことを、数かことばで先に予想しよう。<input data-forecast maxlength="120"></label>' +
+          ? '<label>線を引いて分かったことを、数かことばで先に予想しよう。<input data-forecast maxlength="120" value="' +
+            esc(forecastDraft) + '"></label>' +
             btn('forecast', '予想を残す')
           : '') +
         (tier === 3 && !forecast
@@ -580,6 +605,7 @@ export function mountAuxiliary(root: HTMLElement, id: string, seed: number, chec
     if (action === 'back') {
       observation = '';
       forecast = '';
+      forecastDraft = '';
       phase = 'draw';
       self = false;
       resetSelection('draw');
@@ -625,8 +651,9 @@ export function mountAuxiliary(root: HTMLElement, id: string, seed: number, chec
   }
   let currentCleanup: (() => void) | undefined;
   function mountAgain() {
+    answer.clear();
     abort.abort();
-    currentCleanup = mountAuxiliary(root, id, seed, check);
+    currentCleanup = mountAuxiliary(root, id, seed, check, daily);
     root.dispatchEvent(new CustomEvent('geometry-retry', { bubbles: true }));
   }
   root.addEventListener(
@@ -636,6 +663,7 @@ export function mountAuxiliary(root: HTMLElement, id: string, seed: number, chec
       if (!item) return;
       if (item.hasAttribute('data-choice')) pick(item.getAttribute('data-choice')!, e);
       else handle(item.dataset.act!);
+      if (!abort.signal.aborted && item.dataset.act !== 'print') saveAnswer();
     },
     { signal: abort.signal }
   );
@@ -643,7 +671,13 @@ export function mountAuxiliary(root: HTMLElement, id: string, seed: number, chec
     'change',
     (e) => {
       const el = e.target as HTMLInputElement;
-      if (el.name === 'prediction') prediction = Number(el.value);
+      if (el.name === 'prediction') {
+        prediction = Number(el.value);
+        saveAnswer();
+      } else if (el.name === 'discovery' || el.name === 'answer-choice') {
+        captureAnswer();
+        saveAnswer();
+      }
       if (el.hasAttribute('data-tool')) {
         tool = el.value as Tool;
         resetSelection('draw');
@@ -659,12 +693,20 @@ export function mountAuxiliary(root: HTMLElement, id: string, seed: number, chec
     },
     { signal: abort.signal }
   );
+  root.addEventListener('input', (e) => {
+    const input = e.target as HTMLInputElement;
+    if (input.hasAttribute('data-answer')) captureAnswer();
+    else if (input.hasAttribute('data-forecast')) forecastDraft = input.value;
+    else return;
+    saveAnswer();
+  }, { signal: abort.signal });
   root.addEventListener(
     'keydown',
     (e) => {
       if ((e.key === 'Enter' || e.key === ' ') && (e.target as Element).matches('g[data-choice]')) {
         e.preventDefault();
         pick((e.target as Element).getAttribute('data-choice')!);
+        saveAnswer();
       }
     },
     { signal: abort.signal }

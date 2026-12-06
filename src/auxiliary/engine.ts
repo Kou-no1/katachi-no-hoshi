@@ -219,6 +219,12 @@ export class DrawingSession {
   get count() {
     return this.commands.length;
   }
+  snapshot(): Construction[] {
+    return this.commands.map(command => ({ ...command, refs: [...command.refs] }));
+  }
+  restore(commands: Construction[]) {
+    this.replay(commands);
+  }
   /** Replaying constructions also drops children of a removed intersection or line. */
   private replay(commands: Construction[]) {
     const layer = blank(),
