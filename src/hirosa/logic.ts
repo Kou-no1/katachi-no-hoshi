@@ -17,6 +17,13 @@ export interface Round {
   piece: number;
 }
 
+/** Saved rounds use the decimal representation of an unsigned 32-bit seed. */
+export function parseRoundSeed(value?: string | null): number | undefined {
+  if (!value || !/^(0|[1-9]\d{0,9})$/.test(value)) return undefined;
+  const seed = Number(value);
+  return seed <= 0xffffffff ? seed : undefined;
+}
+
 export function mulberry32(seed: number) {
   let state = seed >>> 0;
   return () => {

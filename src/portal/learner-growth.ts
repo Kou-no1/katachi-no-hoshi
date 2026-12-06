@@ -1,6 +1,7 @@
 import { currentDailyStep, reconcile, stepHref } from '../daily/planner';
 import { loadDaily, localDay, movieViews } from '../daily/session';
 import { svgEscape } from '../geometry/diagram';
+import { parseRoundSeed } from '../hirosa/logic';
 import { earnedStamps, type Episode } from '../progress/evidence';
 import { TASK_BY_ID } from './catalog';
 import { growthArt } from './growth-art';
@@ -32,8 +33,17 @@ export function growthSummary(history: readonly Episode[]) {
 }
 
 export function revisitHref(row: Episode) {
-  if (row.taskId === OBSERVATORY_ID) return '#observatory';
-  return stepHref({ id: row.taskId, seed: row.seed, role: 'retry', status: 'ready' }, false);
+  if (row.taskId === OBSERVATORY_ID) {
+    return row.source !== 'completion' && /^[0-5]$/.test(row.seed)
+      ? '#observatory?seed=' + row.seed
+      : '#observatory';
+  }
+  const href = stepHref({ id: row.taskId, seed: row.seed, role: 'retry', status: 'ready' }, false);
+  if (TASK_BY_ID.get(row.taskId)?.lab === 'hirosa') {
+    const seed = parseRoundSeed(row.seed);
+    if (seed !== undefined) return href + '&seed=' + seed;
+  }
+  return href;
 }
 
 function recentLabel(row: Episode) {

@@ -148,6 +148,42 @@ async function checkDailyReturn() {
   }
 }
 
+async function checkObservatoryReplay() {
+  const page = await makePage(390, 'standard', [solved('obs-quarter', '3', 0)], 'off');
+  try {
+    const card = page.locator('.growth-card');
+    await card.click();
+    await page.waitForURL(url => url.hash === '#observatory?seed=3');
+    const sky = page.frameLocator('iframe.astro-frame');
+    await sky.locator('[data-go="undo"]').waitFor();
+    assert.equal(await sky.locator('#view').evaluate(() =>
+      JSON.parse(sessionStorage.getItem('katachi-observatory:v1:sessionportal')).current.index
+    ), 3, 'the observatory opens the recorded constellation');
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkAreaReplay() {
+  const id = 'hirosa-kotori';
+  const seed = '2718281828';
+  const page = await makePage(390, 'standard', [solved(id, seed, 0)], 'off');
+  try {
+    await page.locator('.growth-card').click();
+    await page.locator('.hirosa-board').waitFor();
+    const url = new URLSearchParams(new URL(page.url()).hash.split('?')[1]);
+    assert.equal(url.get('seed'), seed);
+    await page.waitForFunction(({ id, seed, portalKey }) => Object.keys(localStorage)
+      .filter(key => key.startsWith(portalKey + ':cards:'))
+      .some(key => {
+        const attempt = JSON.parse(localStorage.getItem(key));
+        return attempt.taskId === id && attempt.seed === seed && attempt.checks === 0;
+      }), { id, seed, portalKey });
+  } finally {
+    await page.close();
+  }
+}
+
 try {
   await mkdir(output, { recursive: true });
   const blank = await makePage(390, 'standard', [], 'off');
@@ -160,6 +196,8 @@ try {
     for (const size of ['standard', 'large']) await check(width, size);
   }
   await checkDailyReturn();
+  await checkObservatoryReplay();
+  await checkAreaReplay();
   assert.deepEqual(errors, [], 'no application exceptions');
   console.log('Passed: empty and earned records, three illustrated activities, exact saved diagrams, keyboard and touch targets, four widths and two text sizes.');
 } finally {

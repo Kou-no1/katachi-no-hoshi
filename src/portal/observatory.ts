@@ -2,11 +2,17 @@ import { portalProgress } from '../progress';
 import { stampLevel } from '../progress/evidence';
 import { rememberActivity } from './resume';
 export const OBSERVATORY_ID = 'obs-quarter';
-export function mountObservatory(host: HTMLElement, onWin?: (advance: () => void) => void, onReset?: () => void) {
+export function mountObservatory(
+  host: HTMLElement,
+  onWin?: (advance: () => void) => void,
+  onReset?: () => void,
+  seed?: string
+) {
   const frame = document.createElement('iframe');
   frame.className = 'astro-frame';
   frame.title = '星図の観測台';
-  frame.src = import.meta.env.BASE_URL + 'observatory.html';
+  frame.src = import.meta.env.BASE_URL + 'observatory.html' +
+    (seed && /^[0-5]$/.test(seed) ? '?seed=' + seed : '');
   let active = '';
   let won = false;
   const controller = new AbortController();

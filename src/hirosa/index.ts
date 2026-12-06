@@ -2,13 +2,14 @@ import { createChime } from './sound';
 import { pictureThumbnail } from './thumbnail';
 import { mountBoard } from './board.js';
 import { SILHOUETTES, WORDS, type Silhouette } from './catalog';
-import { cellsOf, mulberry32 } from './logic';
+import { cellsOf, mulberry32, parseRoundSeed } from './logic';
 import { loadAlbum, nextPicture, saveWork } from './album';
 import './board.css';
 import './hirosa.css';
 
 interface HirosaContext {
   taskId?: string;
+  seed?: string | null;
   onOpen: (id: string, seed?: string) => void;
   onResult: (id: string, correct: boolean, supported: boolean, answer?: string) => void;
   onRead: (text: string) => void;
@@ -23,11 +24,10 @@ export function mountHirosa(container: HTMLElement, context: HirosaContext): () 
   let book = loadAlbum();
   const query = <T extends HTMLElement>(s: string) => container.querySelector<T>(s)!;
 
-  function showPicture(next: Silhouette) {
+  function showPicture(next: Silhouette, seed = Math.floor(Math.random() * 0x100000000)) {
     disposeBoard?.();
     picture = next;
     const id = 'hirosa-' + picture.id;
-    const seed = Math.floor(Math.random() * 0x100000000);
     context.onOpen(id, String(seed));
     const total = cellsOf(picture.rows).length;
     let supported = picture.level === 1;
@@ -136,7 +136,7 @@ export function mountHirosa(container: HTMLElement, context: HirosaContext): () 
     },
     { signal: abort.signal }
   );
-  showPicture(picture);
+  showPicture(picture, parseRoundSeed(context.seed));
   return () => {
     abort.abort();
     disposeBoard?.();

@@ -621,8 +621,7 @@
           '</p></div></div>'
         );
       }
-      function start() {
-        const index = current ? (current.index + 1) % SkyGeometry.count : 0;
+      function start(index = current ? (current.index + 1) % SkyGeometry.count : 0) {
         current = {
           id:
             globalThis.crypto?.randomUUID?.() ||
@@ -771,7 +770,12 @@
           if (display) display.outerHTML = showStamp();
         }
       });
-      render();
+      const seed = new URLSearchParams(location.search).get('seed');
+      if (embedded && seed !== null && /^[0-5]$/.test(seed) && (page !== 'play' || current?.index !== Number(seed))) {
+        start(Number(seed));
+      } else {
+        render();
+      }
       if (embedded) {
         tell('ready', { attempt: current?.id, index: current?.index, playing: page === 'play' });
         new ResizeObserver(() => tell('height', { height: view.offsetHeight + 2 })).observe(view);

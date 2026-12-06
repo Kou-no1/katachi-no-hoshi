@@ -52,6 +52,9 @@ describe('learner progress', () => {
     expect(revisitHref(result('proof', { taskId: 'jr-proof', seed: 'proof:5' }))).toBe(
       '#proof/jr-proof?view=check&seed=5'
     );
+    expect(revisitHref(result('sky', { taskId: 'obs-quarter', seed: '3' }))).toBe(
+      '#observatory?seed=3'
+    );
   });
   it('remembers a legacy star but never infers an independent answer from it', () => {
     const history = [

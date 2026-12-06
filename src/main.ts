@@ -310,7 +310,7 @@ async function route() {
         if (request === sequence) clearNotice.show({
           heading: 'クリア！', detail: 'おてほんと 同じ むきに できたよ。', next: 'つぎの かたちへ', advance
         });
-      }, resetChallenge);
+      }, resetChallenge, params.get('seed') ?? undefined);
     } else if (key === 'space-lab') {
       const { mountSpatial } = await import('./spatial');
       if (request !== sequence) return;
@@ -393,6 +393,7 @@ async function route() {
       if (request !== sequence) return;
       cleanup = mountHirosa(host, {
         taskId: task!.id,
+        seed: params.get('seed'),
         onOpen: activeOpen,
         onResult: checked,
         onRead,
