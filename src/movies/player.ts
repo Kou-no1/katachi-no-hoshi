@@ -41,6 +41,7 @@ const mathWords: Record<string, string> = {
 export function mountMovie(container: HTMLElement, id: string, context: MovieContext = {}): () => void {
   const movie = MOVIE_BY_ID.get(id);
   if (!movie) throw Error('Unknown movie ' + id);
+  const dailyExit = context.dailyExit;
   const abort = new AbortController(),
     signal = abort.signal;
   const script = SCRIPTS[movie.id];
@@ -60,16 +61,26 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
   const related = movie.prerequisites
     .map((key) => '<a href="#movie/' + key + '">' + MOVIE_BY_ID.get(key)!.title + '</a>')
     .join('　');
+  const message = '<p class="film-message" role="status">';
+  const guided = dailyExit
+    ? '<div class="film-guided"><div class="film-guided-actions">' +
+      '<button type="button" class="button button-primary" data-film="play" aria-pressed="false">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16l12-8z"/><path d="M7 4h4v16H7zm7 0h4v16h-4z"/></svg>' +
+      '<span data-film-text>どうがを みる</span></button>' +
+      '<button type="button" class="button" data-film="daily-exit">あとで みる</button>' +
+      '</div>' + message + 'はじめから さいごまで みると、クリアだよ。</p></div>'
+    : '';
   container.innerHTML =
-    '<article class="film panel"' + (id.startsWith('hs') ? ' data-math-readings' : '') + '><header><p class="task-kicker">' +
-    movie.grade +
+    '<article class="film panel' + (dailyExit ? ' film-daily' : '') + '"' +
+    (id.startsWith('hs') ? ' data-math-readings' : '') + '><header><p class="task-kicker">' +
+    (dailyExit ? 'きょうの おだい' : movie.grade) +
     ' · ' + movie.duration + ' びょう</p><h1>' +
     movie.title +
     '</h1><p>' +
     movie.goal +
     '</p></header>' +
-    '<div class="film-play"><div class="film-stage"><div class="film-diagram"></div></div><aside class="film-controls" aria-label="どうがの そうさ">' +
-    watch('play', 'さいせい') +
+    '<div class="film-play">' + guided + '<div class="film-stage"><div class="film-diagram"></div></div><aside class="film-controls" aria-label="どうがの そうさ">' +
+    (dailyExit ? '' : watch('play', 'さいせい')) +
     watch('zoom', 'ずを おおきく') +
     '<details class="film-settings"' + (matchMedia('(min-width: 601px)').matches ? ' open' : '') + '><summary>せってい</summary><div>' +
     watch('reset', 'はじめへ') +
@@ -93,10 +104,8 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
     watch('sheet', 'ばめんカードを いんさつ') +
     '</div>' +
     '<div data-free hidden><label>ずの うごき <input type="range" min="0" max="100" step="1" value="0" data-motion></label><p>やじるしキーでも うごかせるよ。</p></div>' +
-    '<p class="film-message" role="status"></p><div class="film-links">' +
-    (context.dailyExit
-      ? '<button type="button" class="button button-primary" data-film="daily-exit">' + context.dailyExit.label() + '</button>'
-      : '<a class="button button-primary" href="' + lessonURL(movie) + '">べつの ずで たしかめる</a>') +
+    (dailyExit ? '' : message + '</p>') + '<div class="film-links">' +
+    (dailyExit ? '' : '<a class="button button-primary" href="' + lessonURL(movie) + '">べつの ずで たしかめる</a>') +
     '<a href="#unit/' +
     movie.unitId +
     '">この 単元へ</a></div>' +
@@ -136,6 +145,8 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
   const notes = get<HTMLElement>('.film-message'),
     player = get<HTMLElement>('.film');
   const button = (id: string) => get<HTMLButtonElement>('[data-film="' + id + '"]');
+  const playButton = button('play');
+  const playText = playButton.querySelector<HTMLElement>('[data-film-text]') ?? playButton;
   let time = 0,
     playing = false,
     free = false,
@@ -173,15 +184,20 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
     cancelAnimationFrame(request);
     playing = false;
     stopSpeech();
-    button('play').textContent = time >= movie!.duration ? 'もういちど' : 'さいせい';
-    button('play').setAttribute('aria-pressed', 'false');
+    playText.textContent = dailyExit
+      ? time >= movie!.duration ? 'もういちど みる' : time > 0 ? 'つづきを みる' : 'どうがを みる'
+      : time >= movie!.duration ? 'もういちど' : 'さいせい';
+    playButton.setAttribute('aria-pressed', 'false');
   }
   function complete() {
     if (completed) return;
     completed = true;
     context.onWatch?.(id);
-    if (context.dailyExit) {
-      button('daily-exit').textContent = context.dailyExit.label();
+    if (dailyExit) {
+      const next = button('daily-exit');
+      next.textContent = dailyExit.label();
+      next.classList.add('button-primary');
+      playButton.classList.remove('button-primary');
       notes.textContent = 'さいごまで みたね。';
     } else notes.textContent = 'さいごまで みたね。べつの ずで ためそう。';
   }
@@ -220,10 +236,10 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
     lastDraw = '';
   }
   function go(seconds: number) {
-    pause();
     leaveFree();
     native?.pause();
     time = Math.min(movie!.duration, Math.max(0, seconds));
+    pause();
     predicted = time >= predictionTime;
     notes.textContent = '';
     render();
@@ -239,7 +255,9 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
       render();
       pause();
       say(2);
-      notes.textContent = 'よそうしてから、さいせいを おしてね。';
+      notes.textContent = dailyExit
+        ? 'よそうしたら「つづきを みる」を おしてね。'
+        : 'よそうしてから、さいせいを おしてね。';
       return;
     }
     taught.add(Math.min(movie!.duration - 1, Math.floor(prev)));
@@ -247,7 +265,7 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
     if (time >= movie!.duration) {
       pause();
       if (taught.size >= movie!.duration - 1) complete();
-      else notes.textContent = context.dailyExit
+      else notes.textContent = dailyExit
         ? 'とばした ばめんが あるよ。もういちど みるか、あとに できるよ。'
         : 'べつの ずで ためそう。';
       return;
@@ -265,8 +283,8 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
     notes.textContent = '';
     playing = true;
     lastTime = performance.now();
-    button('play').textContent = 'いちじ ていし';
-    button('play').setAttribute('aria-pressed', 'true');
+    playText.textContent = 'いちじ ていし';
+    playButton.setAttribute('aria-pressed', 'true');
     say(at(time));
     request = requestAnimationFrame(tick);
   }
@@ -282,7 +300,7 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
       }
       switch (target.dataset.film) {
         case 'daily-exit':
-          if (context.dailyExit) location.hash = context.dailyExit.leave();
+          if (dailyExit) location.hash = dailyExit.leave();
           break;
         case 'play':
           play();
@@ -459,8 +477,9 @@ export function mountMovie(container: HTMLElement, id: string, context: MovieCon
       native.addEventListener(
         'error',
         () => {
-          notes.textContent =
-            'MP4を よみこめませんでした。うえの さいせいボタンで おなじ ずと じまくを みられます。';
+          notes.textContent = dailyExit
+            ? 'MP4を よみこめませんでした。うえの ▶ ボタンで おなじ ずと じまくを みられます。'
+            : 'MP4を よみこめませんでした。うえの さいせいボタンで おなじ ずと じまくを みられます。';
         },
         { signal }
       );

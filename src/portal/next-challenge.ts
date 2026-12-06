@@ -1,7 +1,8 @@
-import { currentDailyStep, reconcile, stepHref, stepTitle } from '../daily/planner';
+import { currentDailyStep, deferredDailyStep, reconcile, stepHref, stepTitle } from '../daily/planner';
 import { loadDaily, localDay, movieViews, saveDaily } from '../daily/session';
 import { elementaryHref } from '../elementary/catalog';
 import { portalProgress } from '../progress';
+import { baseText } from '../shared/furigana';
 import { TASK_BY_ID, TASKS, taskHref } from './catalog';
 import type { ClearNotice } from './clear-notice';
 
@@ -29,7 +30,7 @@ export function openDailyActivity(id: string, hash: string) {
   if (step.status !== 'opened') return currentDailyStep(plan) ? '#daily/start' : '#daily';
 }
 
-function dailyNotice(id: string, heading: string): ClearNotice {
+function dailyNotice(id: string, heading: string, explanation: string): ClearNotice {
   const previous = loadDaily();
   if (!previous || previous.day !== localDay(Date.now()))
     return {
@@ -47,11 +48,16 @@ function dailyNotice(id: string, heading: string): ClearNotice {
     (s) => s.id === id && s.status === 'done' && activityKey(stepHref(s)) === activityKey(location.hash)
   );
   const end = !current || !credited;
+  const deferred = current ? undefined : deferredDailyStep(plan);
+  const next = !end ? current.role === 'movie' ? 'つぎの どうがへ' : 'つぎの おだいへ'
+    : deferred ? 'のこりの おだいへ' : 'きょうの きろくへ';
   return {
-    heading,
-    detail: 'きょうは ' + plan.steps.length + ' こ のうち ' + done + ' こ できたよ。' +
-      (current && credited ? 'つぎは「' + stepTitle(current) + '」。' : ''),
-    next: end ? 'きょうの きろくへ' : current.role === 'movie' ? 'つぎの どうがへ' : 'つぎの おだいへ',
+    heading: done === plan.steps.length ? 'ぜんぶ クリア！' : heading,
+    detail: (explanation ? explanation + ' ' : '') +
+      'きょうは ' + plan.steps.length + ' こ のうち ' + done + ' こ できたよ。' +
+      (current && credited ? 'つぎは「' + stepTitle(current) + '」。' : deferred
+        ? deferred.role === 'movie' ? 'あとにした どうがが あるよ。' : 'あとにした おだいが あるよ。' : ''),
+    next,
     advance: jump(end ? '#daily' : '#daily/start'),
     end,
   };
@@ -64,7 +70,8 @@ export function challengeNotice(
   params: URLSearchParams,
   heading = 'クリア！'
 ): ClearNotice {
-  if (params.get('daily') === '1') return dailyNotice(id, heading);
+  if (params.get('daily') === '1')
+    return dailyNotice(id, heading, baseText(host.querySelector('.pre-explanation:not([hidden])')));
   const task = TASK_BY_ID.get(id);
   const detail = task?.title ?? '';
   const next = (advance: () => void, label = 'つぎの おだいへ'): ClearNotice => ({

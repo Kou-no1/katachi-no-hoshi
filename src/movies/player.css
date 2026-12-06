@@ -55,6 +55,55 @@
   gap: 8px;
   align-content: start;
 }
+.film-daily .film-play {
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 30%);
+  grid-template-areas:
+    "stage guided"
+    "stage controls"
+    "value value"
+    "caption caption";
+}
+.film-daily .film-stage { grid-area: stage; }
+.film-daily .film-controls { grid-area: controls; }
+.film-daily .film-value { grid-area: value; grid-column: auto; }
+.film-daily .film-caption { grid-area: caption; grid-column: auto; }
+.film-guided {
+  grid-area: guided;
+  min-width: 0;
+  border-block-start: 2px solid var(--atlas-navy);
+  padding-block-start: .55rem;
+}
+.film-guided-actions {
+  display: grid;
+  gap: .5rem;
+}
+.film-guided-actions .button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-width: 0;
+  min-height: var(--atlas-tap);
+  padding: .58rem .5rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.film-guided-actions svg {
+  flex: 0 0 1.1em;
+  width: 1.1em;
+  height: 1.1em;
+  fill: currentColor;
+}
+.film-guided-actions [data-film='play'][aria-pressed='true'] path:first-child,
+.film-guided-actions [data-film='play']:not([aria-pressed='true']) path:last-child {
+  display: none;
+}
+.film-guided .film-message {
+  margin: .45rem 0 0;
+  color: var(--atlas-navy);
+  line-height: 1.6;
+}
 .film-controls button,
 .film-controls select,
 .film-links select,
@@ -224,6 +273,16 @@
   }
   .film-controls {
     gap: 8px;
+  }
+  .film-daily .film-play {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "guided" "stage" "value" "caption" "controls";
+  }
+  .film-guided-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .film-daily .film-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (prefers-reduced-motion: reduce) {

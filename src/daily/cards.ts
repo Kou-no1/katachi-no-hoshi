@@ -1,6 +1,6 @@
 import { svgEscape as escape } from '../geometry/diagram';
 import { dailyArt } from '../portal/growth-art';
-import { currentDailyStep, stepHref, stepTitle } from './planner';
+import { currentDailyStep, deferredDailyStep, stepHref, stepTitle } from './planner';
 import type { DailyPlan, DailyStep } from './session';
 
 const states = {
@@ -31,26 +31,27 @@ function card(step: DailyStep, state: CardState, index: number) {
   const movie = step.role === 'movie';
   const title = escape(stepTitle(step));
   const progress = state === 'current' ? ' aria-current="step"' : '';
-  const action = state === 'done' ? (movie ? 'もういちど みる' : 'もういちど やる')
+  const action = state === 'skipped' ? (movie ? 'どうがを みる' : 'この おだいを やる')
+    : state === 'done' ? (movie ? 'もういちど みる' : 'もういちど やる')
     : state !== 'current' ? (movie ? 'さきに みる' : 'さきに やる')
-      : step.status === 'opened' ? 'つづきから' : movie ? 'どうがを みる' : 'はじめる';
+      : step.status === 'opened' ? 'つづきを やる' : movie ? 'どうがを みる' : 'はじめる';
   const body = '<span class="daily-illustration" aria-hidden="true">' + dailyArt(step) + '</span>' +
     '<span class="daily-card-copy">' + statusMark(state) + (movie ? '<span class="daily-format">どうが</span>' : '') +
     '<strong>' + title + '</strong>' +
-    (state === 'skipped' ? '' : '<span class="daily-card-action">' + action + ' <span aria-hidden="true">→</span></span>') +
+    '<span class="daily-card-action">' + action + ' <span aria-hidden="true">→</span></span>' +
     '</span>';
-  const button = state === 'skipped'
-    ? '<button type="button" class="button daily-secondary" data-again="' + index + '">おだいに もどす</button>'
-    : state === 'done' ? ''
-      : '<button type="button" class="button daily-secondary" data-skip="' + index + '">あとで やる</button>';
+  const button = state === 'skipped' || state === 'done' ? ''
+    : '<button type="button" class="button daily-secondary" data-skip="' + index + '">' +
+      (movie ? 'あとで みる' : 'あとで やる') + '</button>';
   return '<li class="daily-card" data-daily-state="' + state + '"' + progress + '>' +
-    (state === 'skipped' ? '<div class="daily-card-main">' + body + '</div>' :
+    (state === 'skipped' ? '<button type="button" class="daily-card-main daily-card-link" data-again="' + index + '">' + body + '</button>' :
       '<a class="daily-card-main daily-card-link" href="' + escape(stepHref(step, state !== 'done')) + '" data-open="' + index + '">' +
         body + '</a>') + button + '</li>';
 }
 
 export function dailyCards(plan: DailyPlan) {
   const current = currentDailyStep(plan);
+  const featuredDeferred = current ? undefined : deferredDailyStep(plan);
   const next = currentDailyStep({ ...plan, steps: plan.steps.filter(step => step !== current) });
   const items = plan.steps.map((step, index) => ({ step, index }));
   const currentIndex = current ? plan.steps.indexOf(current) : -1;
@@ -60,13 +61,22 @@ export function dailyCards(plan: DailyPlan) {
   const remaining = [
     ...following.map(({ step, index }) => card(step, step === next ? 'next' : 'later', index)),
     ...items.filter(({ step }) => step.status === 'done').map(({ step, index }) => card(step, 'done', index)),
-    ...items.filter(({ step }) => step.status === 'skipped').map(({ step, index }) => card(step, 'skipped', index)),
+    ...items.filter(({ step }) => step.status === 'skipped' && step !== featuredDeferred)
+      .map(({ step, index }) => card(step, 'skipped', index)),
   ].join('');
-  const result = plan.steps.every(step => step.status === 'done') ? 'きょうのおだいを ぜんぶクリア！' : 'きょうは ここまで';
+  const remainingCount = items.filter(({ step }) => step.status === 'skipped').length;
+  const result = featuredDeferred
+    ? remainingCount === 1 && featuredDeferred.role === 'movie'
+      ? 'あとにした どうがが あるよ'
+      : 'あとにした おだいが ' + remainingCount + 'こ あるよ'
+    : 'きょうのおだいを ぜんぶクリア！';
   return (current
     ? '<ul class="daily-current" aria-label="いま やる おだい">' + card(current, 'current', currentIndex) + '</ul>'
     : '<section class="daily-now"><h2 data-route-heading tabindex="-1">' + result + '</h2>' +
-      '<a class="button button-primary" href="#records">できた おだいを みる</a></section>') +
+      (featuredDeferred
+        ? '<ul class="daily-current">' +
+          card(featuredDeferred, 'skipped', plan.steps.indexOf(featuredDeferred)) + '</ul>'
+        : '<a class="button button-primary" href="#records">できた おだいを みる</a>') + '</section>') +
     (remaining
       ? '<section class="daily-card-group"><h2>おだいの いちらん</h2><ul class="daily-card-grid">' + remaining + '</ul></section>'
       : '');

@@ -3,7 +3,7 @@ import { portalProgress, SKILL_STATE_LABELS } from '../progress';
 import { SKILLS, TASK_BY_ID, TASKS } from '../portal/catalog';
 import { SUBSKILL_TASKS, SUBSKILL_LABELS } from '../portal/subskills';
 import { loadDaily, localDay, movieViews, saveDaily, type DailyPlan } from './session';
-import { currentDailyStep, makePlan, reconcile, stepHref, stepTitle } from './planner';
+import { currentDailyStep, deferredDailyStep, makePlan, reconcile, stepHref, stepTitle } from './planner';
 import { dailyCards, dailyProgress } from './cards';
 import { learningReport } from './report';
 import {
@@ -44,13 +44,14 @@ export function mountDaily(host: HTMLElement): () => void {
     step.status = 'opened';
     step.startedAt ??= Date.now();
   }
-  if (location.hash === '#daily/start') {
+  const action = location.hash;
+  if (action === '#daily/start' || action === '#daily/resume') {
     const plan = todayPlan();
-    const current = currentDailyStep(plan);
-    if (current) {
-      markOpened(current);
+    const step = action === '#daily/start' ? currentDailyStep(plan) : deferredDailyStep(plan);
+    if (step) {
+      markOpened(step);
       saveDaily(plan);
-      location.replace(stepHref(current));
+      location.replace(stepHref(step));
       return () => abort.abort();
     }
     history.replaceState(null, '', '#daily');
@@ -75,15 +76,19 @@ export function mountDaily(host: HTMLElement): () => void {
       const plan = todayPlan();
       const step = selected && plan.day === displayed.day
         ? plan.steps.find(item => stepHref(item) === stepHref(selected)) : undefined;
-      if (step && (skip ? step.status === 'ready' || step.status === 'opened' : step.status === 'skipped')) {
-        step.status = skip ? 'skipped' : 'ready';
+      if (!skip && step?.status === 'skipped') {
+        markOpened(step);
+        saveDaily(plan);
+        location.hash = stepHref(step);
+        return;
+      }
+      if (skip && (step?.status === 'ready' || step?.status === 'opened')) {
+        step.status = 'skipped';
         delete step.startedAt;
         saveDaily(plan);
       }
       render();
-      const index = step ? displayed.steps.findIndex(item => stepHref(item) === stepHref(step)) : -1;
-      const restored = skip || index < 0 ? null : host.querySelector<HTMLElement>('[data-open="' + index + '"]');
-      (restored ?? host.querySelector<HTMLElement>('[aria-current="step"] a, .daily-now h2') ??
+      (host.querySelector<HTMLElement>('[aria-current="step"] a, .daily-now h2') ??
         host.querySelector<HTMLElement>('h1'))?.focus();
     },
     { signal: abort.signal }

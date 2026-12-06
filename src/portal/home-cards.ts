@@ -16,7 +16,7 @@ import { resumeActivity, resumeSeed, resumeVariant } from './resume';
 import { portalProgress } from '../progress';
 import { dueFigures, type Episode } from '../progress/evidence';
 import { loadDaily, localDay, movieViews, type DailyPlan, type DailyStep } from '../daily/session';
-import { currentDailyStep, makePlan, reconcile, stepHref, stepTitle } from '../daily/planner';
+import { currentDailyStep, deferredAction, deferredDailyStep, makePlan, reconcile, stepHref, stepTitle } from '../daily/planner';
 import { svgEscape as esc } from '../geometry/diagram';
 import { readingSegments } from '../shared/furigana';
 import { suggestedPractice } from './mistakes';
@@ -81,17 +81,21 @@ function homePlan(rows: readonly Episode[], prefs: Preferences) {
 function mission(plan: DailyPlan) {
   const done = plan.steps.filter((s) => s.status === 'done').length,
     pending = currentDailyStep(plan);
-  const startLabel = pending?.status === 'opened' ? 'つづきを やる' : pending?.role === 'movie' ? 'どうがを みる' : 'おだいを やる';
+  const deferred = pending ? undefined : deferredDailyStep(plan);
+  const active = pending ?? deferred;
+  const startLabel = pending
+    ? pending.status === 'opened' ? 'つづきを やる' : pending.role === 'movie' ? 'どうがを みる' : 'おだいを やる'
+    : deferred ? deferredAction(deferred) : 'けっかを みる';
   return (
     '<section class="mission-strip"><div><h1>きょうの おだい</h1><p>' +
-    (pending ? esc(stepTitle(pending)) + '<small class="mission-count">' : '<small class="mission-count">') +
+    (active ? esc(stepTitle(active)) : '') + '<small class="mission-count">' +
     plan.steps.length + 'こ のうち ' + done + 'こ できた</small>' +
     '</p></div>' +
     dailyTrack(plan.steps) +
-    '<div class="mission-actions"><a class="mission-link" href="' + (pending ? '#daily/start' : '#daily') + '"><span>' +
-    (pending ? startLabel : 'けっかを みる') +
+    '<div class="mission-actions"><a class="mission-link" href="' + (pending ? '#daily/start' : deferred ? '#daily/resume' : '#daily') + '"><span>' +
+    startLabel +
     '</span><span aria-hidden="true">→</span></a>' +
-    (pending ? '<a class="mission-overview" href="#daily">ぜんぶの おだいを みる</a>' : '') +
+    (active ? '<a class="mission-overview" href="#daily">ぜんぶの おだいを みる</a>' : '') +
     '</div></section>'
   );
 }
@@ -109,7 +113,9 @@ function resumeLink(plan: DailyPlan, lastId: string, last?: PortalTask) {
   }
   if (dailyStep) {
     const next = dailyStep.status === 'opened' ? dailyStep : currentDailyStep(plan);
-    return next ? entry(stepHref(next), 'きょうの おだい　' + stepTitle(next)) : entry('#daily', 'きょうの きろくを みる');
+    if (next) return entry(stepHref(next), 'きょうの おだい　' + stepTitle(next));
+    const deferred = deferredDailyStep(plan);
+    return deferred ? entry('#daily/resume', deferredAction(deferred)) : entry('#daily', 'きょうの きろくを みる');
   }
   if (movie) return entry('#movie/' + movie.id, movie.title);
   if (last) return entry(last.lab === 'lesson' ? taskHref(last.id) : unitHref(last, resumeSeed(last.id)), last.title);

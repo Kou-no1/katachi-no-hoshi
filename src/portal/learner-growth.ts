@@ -1,4 +1,4 @@
-import { currentDailyStep, reconcile, stepHref } from '../daily/planner';
+import { currentDailyStep, deferredAction, deferredDailyStep, reconcile, stepHref } from '../daily/planner';
 import { loadDaily, localDay, movieViews } from '../daily/session';
 import { svgEscape } from '../geometry/diagram';
 import { parseRoundSeed } from '../hirosa/logic';
@@ -92,8 +92,10 @@ function dailyLink(history: readonly Episode[]) {
   const saved = loadDaily();
   const today = saved?.day === localDay(Date.now()) ? reconcile(saved, history, movieViews()) : undefined;
   const pending = today && currentDailyStep(today);
-  const label = pending ? 'きょうの おだいを つづける' : today ? 'きょうの けっかを みる' : 'きょうの おだいを みる';
-  return `<a class="growth-daily" href="${pending ? '#daily/start' : '#daily'}"><span>${label}</span>${icon('arrow')}</a>`;
+  const deferred = today && !pending ? deferredDailyStep(today) : undefined;
+  const label = pending ? 'きょうの おだいを つづける' : deferred ? deferredAction(deferred)
+    : today ? 'きょうの けっかを みる' : 'きょうの おだいを みる';
+  return `<a class="growth-daily" href="${pending ? '#daily/start' : deferred ? '#daily/resume' : '#daily'}"><span>${label}</span>${icon('arrow')}</a>`;
 }
 
 function stampKey() {

@@ -57,6 +57,12 @@ export function stepHref(step: DailyStep, daily = true) {
 export function currentDailyStep(plan: DailyPlan) {
   return plan.steps.find(s => s.status === 'opened') ?? plan.steps.find(s => s.status === 'ready');
 }
+export function deferredDailyStep(plan: DailyPlan) {
+  return plan.steps.find(step => step.status === 'skipped');
+}
+export function deferredAction(step: DailyStep) {
+  return step.role === 'movie' ? 'あとにした どうがを みる' : 'あとにした おだいを やる';
+}
 
 function spaceRepeatedQuestions(plan: DailyPlan): DailyPlan {
   const { steps } = plan;

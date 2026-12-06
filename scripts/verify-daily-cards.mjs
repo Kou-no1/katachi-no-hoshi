@@ -147,6 +147,13 @@ async function checkNavigation() {
     await page.waitForURL(url => url.hash === '#daily');
     await checkHeadingFocus(page);
 
+    const current = link(page, 'current');
+    await current.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    assert.ok(await current.evaluate(el => el.matches(':focus-visible') &&
+      (getComputedStyle(el).outlineStyle !== 'none' || getComputedStyle(el).boxShadow !== 'none')));
+
     const skip = card(page, 'current').locator('[data-skip]');
     await skip.focus();
     await page.keyboard.press('Enter');
@@ -154,14 +161,8 @@ async function checkNavigation() {
     assert.ok(await page.locator('.daily-page').evaluate(el => el.contains(document.activeElement)));
     await checkPlan(page, ['done', 'skipped', 'ready', 'skipped', 'ready']);
 
-    await page.locator('.daily-card [data-again="1"]').click();
-    const current = link(page, 'current');
-    assert.equal(await current.getAttribute('href'), tileHref);
-    await current.focus();
-    await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('Tab');
-    assert.ok(await current.evaluate(el => el.matches(':focus-visible') &&
-      (getComputedStyle(el).outlineStyle !== 'none' || getComputedStyle(el).boxShadow !== 'none')));
+    // A deferred card directly opens the original question.
+    await page.locator('.daily-card [data-again="1"]').focus();
     await page.keyboard.press('Enter');
     await page.waitForURL(url => url.hash === tileHref);
     const answer = page.locator('[data-number]');

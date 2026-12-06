@@ -66,6 +66,7 @@ describe('daily challenge handoff', () => {
     saveDaily(plan);
     const result = challengeNotice(noControls, id, 'task', query);
     expect(result.end).toBe(true);
+    expect(result.next).toBe('のこりの おだいへ');
     result.advance();
     expect(location.hash).toBe('#daily');
   });

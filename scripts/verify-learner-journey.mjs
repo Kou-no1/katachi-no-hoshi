@@ -10,12 +10,14 @@ const output = resolve(process.env.CHECK_OUTPUT || 'work/learner-journey');
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
 const failures = [];
 
-async function openPage(width) {
+async function openPage(width, options = {}) {
   const page = await browser.newPage({
     viewport: { width, height: width < 500 ? 844 : 900 },
     hasTouch: width < 1024,
     reducedMotion: 'reduce',
     locale: 'ja-JP',
+    timezoneId: 'Asia/Tokyo',
+    ...options,
   });
   page.on('pageerror', (e) => failures.push(e.message));
   page.on('response', (r) => {
@@ -28,6 +30,7 @@ const shot = (page, name) => page.screenshot({ path: join(output, name + '.png')
 const notice = '.clear-notice:not([hidden])';
 const pause = '[data-clear-pause]';
 const next = '[data-clear-next]';
+const dailyMovie = '#movie/tile-gap?daily=1';
 async function setNumber(page, answer) {
   await page.locator('[data-number]').fill(String(answer));
   await page.locator('[data-act="submit"]').click();
@@ -167,26 +170,53 @@ async function standalone() {
   await p.close();
 }
 
-// Recreate the reported day using the real planner, without preloading a plan
-// or writing any learning records. Only the date and playback clock are controlled.
+async function reopenOnHome(page, width, height) {
+  const storageState = await page.context().storageState();
+  const time = await page.evaluate(() => Date.now());
+  await page.close();
+  const reopened = await openPage(width, { viewport: { width, height }, isMobile: true, storageState });
+  await reopened.clock.install({ time: new Date(time + 1000) });
+  await goto(reopened, 'home');
+  return reopened;
+}
+
+async function watchDailyMovie(page) {
+  const play = page.locator('[data-film="play"]');
+  const seek = page.locator('[data-seek]');
+  const duration = Number(await seek.getAttribute('max'));
+  await play.tap();
+  // Playback pauses at the prediction, then continues only on the learner's action.
+  await page.clock.runFor(duration * 1000);
+  const predictedAt = Number(await seek.inputValue());
+  assert.ok(predictedAt > 0 && predictedAt < duration);
+  assert.match(await play.innerText(), /つづきを/);
+  await play.tap();
+  await page.clock.runFor((duration - predictedAt) * 1000 + 250);
+  await page.locator(notice).waitFor();
+}
+
+// Generate an ordinary learner's plan using a fixed local date.
 async function generatedMission(watchFilm) {
-  const p = await openPage(watchFilm ? 1024 : 390);
-  await p.clock.install({ time: new Date(2026, 11, 4, 12) });
+  const width = watchFilm ? 768 : 390;
+  const height = watchFilm ? 1024 : 844;
+  let p = await openPage(width, { viewport: { width, height }, isMobile: true });
+  await p.clock.install({ time: new Date('2026-12-04T12:00:00+09:00') });
   await goto(p, 'home');
-  await p.locator('.mission-link').click();
+  await p.locator('.mission-overview').tap();
+  await p.locator('.daily-card[data-daily-state="current"] .daily-illustration').tap();
   await p.locator('.el-controls [data-choice="B"]').waitFor();
   const original = new URL(p.url()).hash;
   assert.match(original, /el-split-shape.*seed=3.*daily=1/);
   if (!watchFilm) {
-    await goto(p, 'home');
-    await p.reload();
-    await p.locator('.atlas-resume a').first().click();
+    p = await reopenOnHome(p, width, height);
+    assert.match(await p.locator('.mission-link').innerText(), /つづきを やる/);
+    await p.locator('.mission-link').tap();
     await p.locator('.el-controls [data-choice="B"]').waitFor();
-    assert.equal(new URL(p.url()).hash, original, 'resuming at home keeps the daily exercise and seed');
+    assert.equal(new URL(p.url()).hash, original, 'closing and reopening keeps the daily exercise and seed');
   }
-  await p.locator('.el-controls [data-choice="B"]').click();
-  await p.locator('[data-act="submit"]').click();
-  await p.locator(next).click();
+  await p.locator('.el-controls [data-choice="B"]').tap();
+  await p.locator('[data-act="submit"]').tap();
+  await p.locator(next).tap();
   await tileWorksheetRoundTrip(p, watchFilm, true);
   await checkCounts(p, ['done', 'opened', 'ready', 'ready', 'ready']);
   if (!watchFilm) {
@@ -199,27 +229,23 @@ async function generatedMission(watchFilm) {
   await setNumber(p, 2);
   await p.locator(next).click();
   await p.locator('.film').waitFor();
-  assert.match(new URL(p.url()).hash, /movie\/tile-gap\?daily=1/);
+  assert.equal(new URL(p.url()).hash, dailyMovie);
   await checkCounts(p, ['done', 'done', 'opened', 'ready', 'ready']);
   const movieExit = p.locator('[data-film="daily-exit"]');
   assert.equal(await movieExit.isVisible(), true, 'the primary movie action belongs to the mission');
+  for (const control of [movieExit, p.locator('[data-film="play"]')]) {
+    const area = await control.boundingBox();
+    assert.ok(area && area.y >= 0 && area.y + area.height <= height && area.height >= 48,
+      'watch and defer actions fit in the opening viewport at ' + width);
+  }
+  await shot(p, 'daily-film-' + width);
 
   if (watchFilm) {
-    const play = p.locator('[data-film="play"]');
-    const seek = p.locator('[data-seek]');
-    const duration = Number(await seek.getAttribute('max'));
-    await play.click();
-    // The first pause invites the learner to predict before watching the rest.
-    await p.clock.runFor(duration * 1000);
-    const predictedAt = Number(await seek.inputValue());
-    assert.ok(predictedAt > 0 && predictedAt < duration);
-    await play.click();
-    await p.clock.runFor((duration - predictedAt) * 1000 + 250);
-    await p.locator(notice).waitFor();
+    await watchDailyMovie(p);
     await checkCounts(p, ['done', 'done', 'done', 'ready', 'ready']);
-    await p.locator(next).click();
+    await p.locator(next).tap();
   } else {
-    await movieExit.click();
+    await movieExit.tap();
   }
   const filmStatus = watchFilm ? 'done' : 'skipped';
   for (const [index, id] of ['preschool-P01-03', 'preschool-P01-04'].entries()) {
@@ -234,8 +260,8 @@ async function generatedMission(watchFilm) {
     assert.equal(await unrelatedNext.count(), 0, 'an unanswered daily exercise cannot open a standalone problem');
     const dailyNext = p.locator('.pre-result [data-journey-next]');
     assert.equal(await dailyNext.isVisible(), false, 'solve the question before continuing');
-    await choice.click();
-    await p.locator('[data-play="check"]').click();
+    await choice.tap();
+    await p.locator('[data-play="check"]').tap();
     if (!watchFilm && index === 0) {
       await p.locator(notice).waitFor();
       await p.keyboard.press('Escape');
@@ -248,7 +274,25 @@ async function generatedMission(watchFilm) {
   await p.locator('.daily-now h2').waitFor();
   assert.equal(new URL(p.url()).hash, '#daily');
   await checkCounts(p, ['done', 'done', filmStatus, 'done', 'done']);
-  assert.match(await p.locator('.daily-now h2').innerText(), watchFilm ? /ぜんぶクリア/ : /ここまで/);
+  if (!watchFilm) {
+    assert.match(await p.locator('.daily-now h2').innerText(), /あとにした どうがが あるよ/);
+    await shot(p, 'daily-deferred-' + width);
+    assert.equal(await p.evaluate(() => localStorage.getItem('katachi-planet:movie-history:v1')), null);
+    p = await reopenOnHome(p, width, height);
+    const resume = p.locator('.mission-link');
+    assert.equal(await resume.getAttribute('href'), '#daily/resume');
+    assert.match(await resume.innerText(), /あとにした どうがを みる/);
+    await resume.tap();
+    await p.waitForURL(url => url.hash === dailyMovie);
+    await checkCounts(p, ['done', 'done', 'opened', 'done', 'done']);
+    await watchDailyMovie(p);
+    await p.locator(next).tap();
+    await p.waitForURL(url => url.hash === '#daily');
+  }
+  assert.match(await p.locator('.daily-now h2').innerText(), /ぜんぶクリア/);
+  await checkCounts(p, ['done', 'done', 'done', 'done', 'done']);
+  assert.deepEqual(await p.locator('.daily-meter').evaluate(el => [el.value, el.max]), [5, 5]);
+  await shot(p, 'daily-all-clear-' + width);
   await p.close();
 }
 

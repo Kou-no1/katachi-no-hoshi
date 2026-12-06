@@ -57,11 +57,11 @@ export function mountClearNotice(app: HTMLElement, settings: HTMLElement) {
   }
   function sync() {
     cancel();
-    control.textContent = 'つぎへ自動ですすむ：' + (automatic ? 'オン' : 'オフ');
+    control.textContent = 'つぎへ じどうで すすむ：' + (automatic ? 'オン' : 'オフ');
     control.setAttribute('aria-pressed', String(automatic));
     if (!state) return;
     pause.hidden = !!state.end;
-    pause.textContent = automatic ? 'すすむのを とめる' : '自動で すすむ';
+    pause.textContent = automatic ? 'すすむのを とめる' : 'じどうで すすむ';
     timing.textContent = state.end
       ? ''
       : automatic

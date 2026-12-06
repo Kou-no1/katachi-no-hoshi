@@ -34,11 +34,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('continues a finished daily diagram with the scheduled film, then offers results when the day is finished', () => {
+it('continues from a finished diagram and makes an unfinished deferred film available from home', () => {
   rememberActivity(tile, '1', day);
   expect(resumeHref()).toBe('#movie/tile-gap?daily=1');
   plan.steps[1].status = 'skipped';
   plan.steps[2].status = 'done';
+  saveDaily(plan);
+  expect(resumeHref()).toBe('#daily/resume');
+  expect(cardHome({ grade: '', skill: '' })).toContain('あとにした どうがを みる');
+  plan.steps[1].status = 'done';
   saveDaily(plan);
   expect(resumeHref()).toBe('#daily');
 });
