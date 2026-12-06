@@ -61,7 +61,7 @@ export function mountClearNotice(app: HTMLElement, settings: HTMLElement) {
     control.setAttribute('aria-pressed', String(automatic));
     if (!state) return;
     pause.hidden = !!state.end;
-    pause.textContent = automatic ? 'とめて、図を見る' : '自動ですすむ';
+    pause.textContent = automatic ? 'すすむのを とめる' : '自動で すすむ';
     timing.textContent = state.end
       ? ''
       : automatic

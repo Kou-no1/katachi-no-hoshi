@@ -175,19 +175,20 @@ async function route() {
     if (a.dataset.section === section) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  header.innerHTML = key === 'home' ? '' : goHomeLink();
-  if (task)
+  const inDaily = params.get('daily') === '1';
+  header.innerHTML = inDaily ? '<a class="back-to-daily" href="#daily">← きょうの おだい</a>'
+    : key === 'home' ? '' : goHomeLink();
+  if (task && !inDaily)
     header.innerHTML +=
       task.lab === 'lesson' || task.lab === 'hirosa' || task.lab === 'elementary' || task.lab === 'senior'
         ? '<a href="#unit/' + task.unit + '">' + task.unitTitle + '</a>'
         : '<a href="#problems">問題集</a>';
-  if (key === 'movie') header.innerHTML += '<a href="#lessons">動く図形図鑑</a>';
+  if (key === 'movie' && !inDaily) header.innerHTML += '<a href="#lessons">動く図形図鑑</a>';
   if (key === 'dashboard') header.innerHTML += '<a href="#records">学習記録</a>';
   if (key === 'net-atlas') header.innerHTML += '<a href="#box">はこづくり研究所</a>';
   if (key === 'print' && TASK_BY_ID.get(value)?.lab === 'elementary')
     header.innerHTML += '<a href="' + elementaryHref(value, params.get('seed') ?? 0, params.get('daily') === '1') + '">問題へ</a>';
-  if (params.get('daily') === '1') header.innerHTML += '<a href="#daily">今日の学習へ</a>';
-  else if (task?.lab === 'elementary') {
+  if (!inDaily && task?.lab === 'elementary') {
     const plan = loadDaily();
     if (plan?.day === localDay(Date.now()) && plan.steps.some(s => s.status === 'opened'))
       header.innerHTML += '<a href="#daily/start">きょうの おだいを つづける</a>';
@@ -467,6 +468,12 @@ async function route() {
     if (task?.lab === 'lesson') remember(task.id);
     if (key === 'movie' || key === 'net-atlas' || task)
       mountLanguage(language, key, value, task?.unit ?? '');
+    if (inDaily) {
+      const heading = host.querySelector<HTMLElement>('h1') ?? host.querySelector<HTMLElement>('.task-title,h2');
+      heading?.setAttribute('tabindex', '-1');
+      heading?.setAttribute('data-route-heading', '');
+      heading?.focus({ preventScroll: true });
+    }
     window.scrollTo(0, 0);
   } catch (error) {
     if (request !== sequence) return;

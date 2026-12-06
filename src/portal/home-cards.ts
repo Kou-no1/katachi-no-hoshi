@@ -83,14 +83,16 @@ function mission(plan: DailyPlan) {
     pending = currentDailyStep(plan);
   const startLabel = pending?.status === 'opened' ? 'つづきを やる' : pending?.role === 'movie' ? 'どうがを みる' : 'おだいを やる';
   return (
-    '<section class="mission-strip"><div><h1>今日の図形ミッション</h1><p>' +
+    '<section class="mission-strip"><div><h1>きょうの おだい</h1><p>' +
     (pending ? esc(stepTitle(pending)) + '<small class="mission-count">' : '<small class="mission-count">') +
     plan.steps.length + 'こ のうち ' + done + 'こ できた</small>' +
     '</p></div>' +
     dailyTrack(plan.steps) +
-    '<a class="mission-link" href="' + (pending ? '#daily/start' : '#daily') + '"><span>' +
-    (pending ? startLabel : '記録を見る') +
-    '</span><span aria-hidden="true">→</span></a></section>'
+    '<div class="mission-actions"><a class="mission-link" href="' + (pending ? '#daily/start' : '#daily') + '"><span>' +
+    (pending ? startLabel : 'けっかを みる') +
+    '</span><span aria-hidden="true">→</span></a>' +
+    (pending ? '<a class="mission-overview" href="#daily">ぜんぶの おだいを みる</a>' : '') +
+    '</div></section>'
   );
 }
 function resumeLink(plan: DailyPlan, lastId: string, last?: PortalTask) {
@@ -279,7 +281,6 @@ export function cardHome(prefs: Preferences) {
     '<section class="atlas-section"><h2>学習星図・学習記録</h2>' +
     learnerGrowth(rows, 'home') +
     '<nav class="atlas-more">' +
-    entry('#daily', 'きょうのおだいを みる') +
     entry('#routes', '図形の学習星図') +
     entry('#records', '学習記録') +
     entry('#check', '８つの力をためす') +

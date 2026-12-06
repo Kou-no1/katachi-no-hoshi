@@ -298,6 +298,7 @@
   min-height: var(--atlas-tap);
   margin: 0 12px 8px 0;
 }
+#backlinks .back-to-daily { font-weight: 750; color: var(--atlas-blue); }
 .ruby-off rt {
   display: none;
 }

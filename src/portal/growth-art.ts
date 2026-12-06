@@ -1,7 +1,11 @@
+import type { DailyStep } from '../daily/session';
 import { makeProblem } from '../elementary/model';
 import { diagramSvg, type Diagram } from '../geometry/diagram';
 import { drawingPaint as paint } from '../geometry/paints';
 import { cubeSection, revolutionProfile, SECTION_PLANES, type Point3, type RevolutionKind } from '../geometry/solids';
+import { LEARNING_TASKS } from '../learning/catalog';
+import { tokenSvg } from '../learning/render';
+import { MOVIE_BY_ID } from '../movies/catalog';
 import type { Episode } from '../progress/evidence';
 import { TASK_BY_ID } from './catalog';
 import { seriesCard, seriesKey } from './directory';
@@ -75,16 +79,24 @@ function revolveArt(kind: RevolutionKind) {
     '<path d="M150 96c13 19-72 29-75 10 M72 115l3-9 9 3" stroke="' + paint.ink + '" stroke-width="3"/>');
 }
 
-/** A static, non-interactive preview. The exercise title supplies the accessible name on the enclosing link. */
-export function growthArt(row: Episode): string {
-  if (row.taskId === OBSERVATORY_ID) return observatoryArt();
-  const task = TASK_BY_ID.get(row.taskId);
+function poster(source: string) {
+  return '<img alt="" loading="lazy" decoding="async" width="240" height="154" src="' +
+    import.meta.env.BASE_URL + source + '">';
+}
+
+function activityArt(id: string, seed: string, solved: boolean): string {
+  if (id === OBSERVATORY_ID) return observatoryArt();
+  const task = TASK_BY_ID.get(id);
   if (!task) return '';
   if (task.lab === 'elementary') {
-    const problem = makeProblem(task.id, row.seed);
+    const problem = makeProblem(task.id, seed);
     if (task.id === 'el-missing-tiles') return tileArt(problem.diagram);
-    if (task.id === 'el-split-shape') return splitArt(problem.diagram, problem.guide[0].a);
+    if (task.id === 'el-split-shape' && solved) return splitArt(problem.diagram, problem.guide[0].a);
     return diagramSvg(problem.diagram);
+  }
+  if (task.lab === 'preschool') {
+    const problem = LEARNING_TASKS.find(item => item.id === id);
+    if (problem?.kind === 'shape') return tokenSvg(problem.reference);
   }
   if (task.lab === 'solids' && task.id.startsWith('solids-section-')) {
     const kind = task.id.slice('solids-section-'.length);
@@ -98,6 +110,19 @@ export function growthArt(row: Episode): string {
   const source = card.filmPreview
     ? 'movie-thumbs/' + card.filmPreview + '.png'
     : 'card-previews/' + card.preview + '.svg';
-  return '<img alt="" loading="lazy" decoding="async" width="240" height="154" src="' +
-    import.meta.env.BASE_URL + source + '">';
+  return poster(source);
+}
+
+/** A static, non-interactive preview of a finished exercise. */
+export function growthArt(row: Episode): string {
+  return activityArt(row.taskId, row.seed, true);
+}
+
+/** Preview the scheduled activity without drawing its solution before it is solved. */
+export function dailyArt(step: DailyStep): string {
+  if (step.role === 'movie') {
+    const movie = MOVIE_BY_ID.get(step.id);
+    return movie ? poster('movie-thumbs/' + movie.id + '.png') : '';
+  }
+  return activityArt(step.id, step.seed, step.status === 'done');
 }

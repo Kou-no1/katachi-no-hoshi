@@ -3,7 +3,8 @@ import { portalProgress, SKILL_STATE_LABELS } from '../progress';
 import { SKILLS, TASK_BY_ID, TASKS } from '../portal/catalog';
 import { SUBSKILL_TASKS, SUBSKILL_LABELS } from '../portal/subskills';
 import { loadDaily, localDay, movieViews, saveDaily, type DailyPlan } from './session';
-import { currentDailyStep, makePlan, reconcile, roleLabels, stepHref, stepTitle } from './planner';
+import { currentDailyStep, makePlan, reconcile, stepHref, stepTitle } from './planner';
+import { dailyCards, dailyProgress } from './cards';
 import { learningReport } from './report';
 import {
   backupCounts,
@@ -54,72 +55,41 @@ export function mountDaily(host: HTMLElement): () => void {
     }
     history.replaceState(null, '', '#daily');
   }
-  function openLink(step: DailyPlan['steps'][number], index: number, primary = false) {
-    const label = step.status === 'opened' ? 'つづきを やる' : step.role === 'movie' ? 'どうがを みる' : 'おだいを やる';
-    return '<a class="button' + (primary ? ' button-primary' : '') + '" href="' + stepHref(step) +
-      '" data-open="' + index + '">' + label + '</a>';
-  }
-  const render = (showPlan = false) => {
-    const plan = todayPlan();
-    const done = plan.steps.filter(s => s.status === 'done').length;
-    const current = currentDailyStep(plan);
-    const index = current ? plan.steps.indexOf(current) : -1;
-    const total = plan.steps.length;
-    const currentPanel = current
-      ? '<section class="daily-now" aria-labelledby="daily-now-title"><p>' + (index + 1) + 'つめのおだい</p>' +
-        '<h2 id="daily-now-title">' + stepTitle(current) + '</h2><div class="daily-actions">' +
-        openLink(current, index, true) + '<button class="button" data-skip="' + index + '">あとで やる</button></div></section>'
-      : '<section class="daily-now"><h2>' + (done === total ? 'きょうのおだいを ぜんぶクリア！' : 'きょうは ここまで') +
-        '</h2><a class="button button-primary" href="#records">できた おだいを みる</a></section>';
-    const steps = plan.steps.map((s, i) => {
-      const control = s.status === 'done' ? '<span>クリア</span>' :
-        s.status === 'skipped' ? '<button class="button" data-again="' + i + '">もういちど えらぶ</button>' :
-        s === current ? '<span>いまの おだい</span>' : '<div class="daily-actions">' + openLink(s, i) +
-          '<button class="button" data-skip="' + i + '">あとで やる</button></div>';
-      return '<li' + (s === current ? ' aria-current="step"' : '') + '><div><small>' +
-        roleLabels[s.role] + '</small><strong>' + stepTitle(s) + '</strong></div>' + control + '</li>';
-    });
-    host.innerHTML = '<article class="portal-page daily-page"><h1>きょうの おだい</h1>' +
-      '<p class="daily-count" role="status">' + total + 'こ のうち <strong>' + done + 'こ</strong> できた</p>' +
-      '<progress class="daily-meter" aria-label="きょう できた おだい" max="' + total + '" value="' + done + '"></progress>' +
-      currentPanel + '<details class="daily-plan"' + (showPlan ? ' open' : '') +
-      '><summary>きょうのおだいを ぜんぶ みる</summary><ol class="daily-steps">' + steps.join('') +
-      '</ol></details><p><a href="#home">ホームへ</a>　 <a href="#dashboard">学習の レポート</a></p></article>';
+  let displayed: DailyPlan;
+  const render = () => {
+    displayed = todayPlan();
+    host.innerHTML = '<article class="portal-page daily-page"><div class="daily-heading"><h1 data-route-heading tabindex="-1">きょうの おだい</h1>' +
+      dailyProgress(displayed) + '</div>' + dailyCards(displayed) +
+      '<nav class="daily-footer" aria-label="きょうのおだいのリンク"><a class="button" href="#home">ホームへ</a>' +
+      '<a class="button" href="#records">わたしの あしあと</a>' +
+      '<a class="button" href="#dashboard">くわしい 記録</a></nav></article>';
   };
-  const edit = (index: number, change: (step: DailyPlan['steps'][number]) => void) => {
-    const plan = todayPlan();
-    if (plan.steps[index]) {
-      change(plan.steps[index]);
-      saveDaily(plan);
-    }
-  };
+  render();
   host.addEventListener(
     'click',
     (event) => {
-      const action = (event.target as Element).closest<HTMLElement>(
-        '[data-open],[data-skip],[data-again]'
-      );
+      const action = (event.target as Element).closest<HTMLElement>('[data-skip],[data-again]');
       if (!action) return;
-      if (action.dataset.open !== undefined) {
-        edit(Number(action.dataset.open), markOpened);
-      } else {
-        const skip = action.dataset.skip !== undefined,
-          index = Number(skip ? action.dataset.skip : action.dataset.again);
-        edit(index, (s) => {
-          s.status = skip ? 'skipped' : 'ready';
-          delete s.startedAt;
-        });
-        const fromPlan = !!action.closest('.daily-plan');
-        render(fromPlan);
-        const nextFocus = fromPlan
-          ? host.querySelector<HTMLElement>('li:nth-child(' + (index + 1) + ') :is(a,button)')
-          : host.querySelector<HTMLElement>('.daily-now .button-primary');
-        (nextFocus ?? host.querySelector<HTMLElement>('.daily-plan summary'))?.focus();
+      const skip = action.dataset.skip !== undefined;
+      const selected = displayed.steps[Number(action.dataset.skip ?? action.dataset.again)];
+      const plan = todayPlan();
+      const step = selected && plan.day === displayed.day
+        ? plan.steps.find(item => stepHref(item) === stepHref(selected)) : undefined;
+      if (step && (skip ? step.status === 'ready' || step.status === 'opened' : step.status === 'skipped')) {
+        step.status = skip ? 'skipped' : 'ready';
+        delete step.startedAt;
+        saveDaily(plan);
       }
+      render();
+      const index = step ? displayed.steps.findIndex(item => stepHref(item) === stepHref(step)) : -1;
+      const restored = skip || index < 0 ? null : host.querySelector<HTMLElement>('[data-open="' + index + '"]');
+      (restored ?? host.querySelector<HTMLElement>('[aria-current="step"] a, .daily-now h2') ??
+        host.querySelector<HTMLElement>('h1'))?.focus();
     },
     { signal: abort.signal }
   );
-  render();
+  (host.querySelector<HTMLElement>('.daily-now h2') ?? host.querySelector<HTMLElement>('.daily-heading h1'))
+    ?.focus({ preventScroll: true });
   return () => abort.abort();
 }
 function formatDay(day: number) {

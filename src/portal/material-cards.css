@@ -130,6 +130,25 @@ body[data-page='home'] #backlinks:empty {
   justify-self: end;
   max-height: 5rem;
 }
+.mission-actions {
+  display: grid;
+  justify-items: stretch;
+  gap: .15rem .65rem;
+}
+.portal-page .mission-overview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--atlas-tap);
+  padding: .35rem .55rem;
+  color: var(--atlas-paper);
+  text-decoration: underline;
+  text-underline-offset: .19em;
+}
+.portal-page .mission-overview:focus-visible {
+  outline: 2px solid var(--atlas-paper);
+  outline-offset: -2px;
+}
 .portal-page a.mission-link {
   display: inline-flex;
   align-items: center;
@@ -433,29 +452,21 @@ body[data-page='home'] #backlinks:empty {
     gap: 0.65rem;
   }
   .atlas-home .mission-strip {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.3rem 0.6rem;
     padding: 0.7rem 0.8rem;
   }
   .mission-strip .daily-track {
     display: none;
   }
-  .atlas-home .mission-strip > div {
-    display: contents;
-  }
-  .atlas-home .mission-strip h1 {
-    grid-column: 1/-1;
+  .mission-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
   }
   .atlas-home .mission-link {
-    grid-column: 2;
-    grid-row: 2;
-    white-space: nowrap;
     gap: 0.45rem;
     padding: 0.35rem 0.65rem;
-  }
-  .atlas-home .mission-strip p {
-    grid-column: 1;
-    grid-row: 2;
   }
   .mission-strip p {
     font-size: 0.88rem;

@@ -162,6 +162,7 @@ body[data-page='home'] .portal-indices a {
   outline: var(--sky-focus) solid currentColor;
   outline-offset: var(--sky-xs);
 }
+#lab-content [data-route-heading]:focus { outline: none; }
 @media (max-width: 600px) {
   .sky-cover {
     padding: var(--sky-m);

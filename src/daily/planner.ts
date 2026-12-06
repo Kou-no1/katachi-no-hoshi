@@ -42,13 +42,6 @@ export function relatedChecks(pool: typeof eligible, film?: Movie) {
     ...pool.filter((t) => t.id !== film.taskId && t.unit !== film.unitId),
   ];
 }
-export const roleLabels: Record<Role, string> = {
-  retry: 'まえの 問題',
-  related: 'べつの 図で 復習',
-  basic: 'きほん',
-  movie: '動画',
-  check: 'たしかめ',
-};
 export function stepHref(step: DailyStep, daily = true) {
   let href =
     step.role === 'movie'
