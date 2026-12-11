@@ -1,0 +1,265 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>カタチのほし｜立体のきほん工房</title><style>*{box-sizing:border-box}html{color-scheme:light}body{margin:0;background:#eef2f7;color:#203653;font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;line-height:1.65}header{background:#fff;border-bottom:1px solid #c5d1df;padding:12px 16px}header strong{display:block;font-size:1.2rem}header small,footer,.small{color:#51667e}main{max-width:1020px;margin:auto;padding:clamp(10px,3vw,28px)}button,a,summary,input{font:inherit;touch-action:manipulation}button,.bottom a{min-height:48px;border:1.5px solid #8ca4bc;border-radius:12px;background:#fff;color:#203653;padding:8px 12px;font-weight:700;cursor:pointer}button:disabled{opacity:.6;cursor:default}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #a25c19;outline-offset:3px}button[aria-pressed=true]:not(.cell):not(.face){background:#e5effa;border:3px solid #315b86;padding:6.5px 10.5px}.topics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}.topics button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}.topics svg{width:34px;height:34px;flex:none}.lesson{background:#fff;border-radius:20px;border:1px solid #cad7e4;padding:clamp(12px,3vw,24px)}h1{font-size:clamp(1.4rem,4vw,2rem);line-height:1.35;margin:4px 0 10px}h2{font-size:1.05rem;margin:0 0 8px}p{margin:7px 0}.eyebrow{font-size:.85rem;font-weight:700;color:#536d87;display:flex;justify-content:space-between}.prompt{font-size:1.12rem;font-weight:700}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0}.panel{border:1px solid #d4dce6;background:#f7f9fc;border-radius:14px;padding:12px;min-width:0}.panel.center{text-align:center}.stack-svg{display:block;margin:auto;width:min(100%,365px);height:auto}.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,216px);aspect-ratio:1;margin:0 auto 8px;border:2px solid #8098b2;background:#fff}.cell,.mapcell{border:1px solid #94aac0;border-radius:0;background:white;color:#203653;display:grid;place-items:center;min-width:0;padding:0;min-height:0;aspect-ratio:1;font-size:1.25rem;font-weight:800}.cell[aria-pressed=true],.cell.filled{background:repeating-linear-gradient(135deg,#bfd5e9,#bfd5e9 6px,#a5c2de 6px,#a5c2de 9px);border:2px solid #315b86}.cell:disabled{opacity:1}.cell:focus-visible,.face:focus-visible{outline-offset:-4px;z-index:5}.mapcell.zero{background:#f1f3f6;color:#657589}.mapcell.nonzero{background:#dfebf7}.actions,.bottom{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}.primary{background:#244f7a;color:#fff;border-color:#244f7a}.primary:disabled{background:#244f7a}.message:not(:empty),.hint{border-radius:8px;padding:9px 12px;background:#edf3fa;border-left:4px solid #56799c}.hint{background:#fff5dd;border-left-color:#a77d39}.message:empty{display:none}.small{font-size:.88rem}.main-actions{margin-top:12px}.adult{margin-top:16px;border-top:1px solid #c9d5e1;font-size:.9rem;color:#4b6079}.adult summary{min-height:48px;padding:10px 0;cursor:pointer;font-weight:700}.bottom a{display:inline-flex;align-items:center;text-decoration:none}.bottom{margin-top:14px}footer{padding:10px 0;font-size:.85rem}.layer-table{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.layer-table div{background:white;border:1px solid #9fb4c9;border-radius:9px;padding:7px;text-align:center}.layer-table strong{display:block;font-size:1.25rem}.count-answer{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin:12px 0}.count-answer input{width:100%;min-width:0;min-height:54px;border-radius:10px;border:1.5px solid #8098b2;padding:9px 12px;font-size:1.35rem;background:#fff;color:#203653}.net-board{display:grid;grid-template-columns:repeat(var(--cols),minmax(48px,58px));grid-template-rows:repeat(var(--rows),minmax(48px,58px));justify-content:center;gap:0;margin:12px auto;max-width:100%}.face{border:1.5px solid #315b86;border-radius:0;background:#dce9f5;min-height:48px;min-width:48px;display:grid;place-items:center;padding:0;font-size:1.15rem;font-weight:800}.face.target{background:#f3dcb0;border:3px solid #8a6229;color:#392812}.face[aria-pressed=true]{outline:3px double #244f7a;outline-offset:-5px}.face.correct{background:#dce9f5;border:4px solid #315b86}.face:disabled{opacity:1}.cube-svg{display:block;width:min(100%,240px);height:auto;margin:0 auto}.cubes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cubes figure{margin:0;min-width:0}.cubes figcaption{font-size:.85rem;font-weight:700}.front-marker{font-size:.8rem;font-weight:700;text-align:center;color:#536d87}.reveal{margin:12px 0;border:1px solid #b8c8db;border-radius:10px;padding:10px}.covered{min-height:120px;border:1px dashed #879db4;background:#edf2f7;border-radius:10px;display:grid;place-items:center;margin:10px 0;color:#536d87}.direction-arrow{font-weight:800;color:#315b86}.target-label{font-weight:800;padding:2px 7px;border:2px solid #8a6229;border-radius:4px;background:#f3dcb0;color:#392812}.compare-tag{font-weight:700}.no-diag{font-size:.85rem;color:#52677e}
+@media(max-width:680px){.pair{grid-template-columns:1fr;gap:9px}.topics button{flex-direction:column;gap:2px;padding:6px 3px;font-size:.86rem}.topics button[aria-pressed=true]{padding:4.5px 1.5px}.topics svg{width:30px;height:30px}.stack-svg{max-width:280px}.panel{padding:9px}.lesson{padding:10px}.cubes figure{font-size:.85rem}.net-board{grid-template-columns:repeat(var(--cols),48px);grid-template-rows:repeat(var(--rows),48px)}}@media(max-width:350px){.actions button,.bottom a{font-size:.86rem}.topics button{font-size:.8rem}.lesson{padding:9px}.panel{padding:7px}.net-board{grid-template-columns:repeat(var(--cols),48px);grid-template-rows:repeat(var(--rows),48px)}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head><body><header><strong>カタチのほし</strong><small>立体のきほん工房</small></header><main><div id="space"></div><footer>時間制限なし・この練習の結果は保存しません。</footer></main><script type="module">const CELLS = Array.from({ length: 9 }, (_, i) => i);
+const xy = (i) => [i % 3, Math.floor(i / 3)];
+const seedOf = (s) => typeof s === 'number' && Number.isSafeInteger(s) && s >= 0 ? s % 1000 : 0;
+function rng(seed) { let state = (seedOf(seed) + 1) >>> 0; return (n) => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return Math.floor(state / 4294967296 * n); }; }
+function stackTask(seed) {
+    const r = rng(seed);
+    const h = CELLS.map(() => r(4)); // enforce a nontrivial, nonempty teaching scene
+    h[0] = 1 + r(2);
+    h[4] = 2 + r(2);
+    h[8] = r(2);
+    if (!h.some(v => v === 0))
+        h[2] = 0;
+    return h;
+}
+function total(h) { return h.reduce((a, b) => a + b, 0); }
+function layerCounts(h) { return [1, 2, 3].map(z => h.filter(v => v >= z).length); }
+function countAnswer(h, kind) { return kind === 'total' ? total(h) : total(h) - h.filter(v => v > 0).length; }
+/** projection indices use screen rows from top to bottom. Top: front edge at bottom.
+ * Front: x increasing to the right. Right: near-front y=0 at left. */
+function projection(h, direction) {
+    const a = [];
+    for (let row = 0; row < 3; row++)
+        for (let col = 0; col < 3; col++) {
+            const on = direction === 'top' ? h[(2 - row) * 3 + col] > 0 : direction === 'front' ? Math.max(h[col], h[3 + col], h[6 + col]) >= 3 - row : Math.max(h[col * 3], h[col * 3 + 1], h[col * 3 + 2]) >= 3 - row;
+            if (on)
+                a.push(row * 3 + col);
+        }
+    return a;
+}
+function sameCells(a, b) { return a.length === b.length && new Set(a).size === a.length && a.every(x => b.includes(x)); }
+const neg = (a) => [-a[0], -a[1], -a[2]];
+const same = (a, b) => a.every((x, i) => x === b[i]);
+const xykey = (p) => p.join(',');
+const neighbors = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+function norm(cells) { const minX = Math.min(...cells.map(p => p[0])), minY = Math.min(...cells.map(p => p[1])); return cells.map(([x, y]) => [x - minX, y - minY]).sort((a, b) => a[1] - b[1] || a[0] - b[0]); }
+function canonical(cells) {
+    const keys = [];
+    for (const flip of [1, -1])
+        for (let t = 0; t < 4; t++) {
+            const transformed = cells.map(([x, y]) => { x *= flip; for (let i = 0; i < t; i++)
+                [x, y] = [-y, x]; return [x, y]; });
+            keys.push(norm(transformed).map(xykey).join(';'));
+        }
+    return keys.sort()[0];
+}
+/** Orient adjacent faces by 90° about shared edges. A valid cube net has six distinct normals. */
+function foldNet(cells) {
+    if (cells.length !== 6 || new Set(cells.map(xykey)).size !== 6)
+        return null;
+    const sorted = norm(cells), byXY = new Map(sorted.map((p, i) => [xykey(p), i]));
+    const result = Array(6);
+    const root = { label: 'A', xy: sorted[0], u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, 1] };
+    result[0] = root;
+    const queue = [0];
+    while (queue.length) {
+        const a = result[queue.shift()];
+        for (const [dx, dy] of neighbors) {
+            const idx = byXY.get(xykey([a.xy[0] + dx, a.xy[1] + dy]));
+            if (idx === undefined)
+                continue;
+            let u, v, n;
+            if (dx === 1) {
+                u = neg(a.n);
+                v = a.v;
+                n = a.u;
+            }
+            else if (dx === -1) {
+                u = a.n;
+                v = a.v;
+                n = neg(a.u);
+            }
+            else if (dy === 1) {
+                u = a.u;
+                v = neg(a.n);
+                n = a.v;
+            }
+            else {
+                u = a.u;
+                v = a.n;
+                n = neg(a.v);
+            }
+            const old = result[idx];
+            if (old) {
+                if (!same(old.u, u) || !same(old.v, v) || !same(old.n, n))
+                    return null;
+            }
+            else {
+                result[idx] = { label: String.fromCharCode(65 + idx), xy: sorted[idx], u, v, n };
+                queue.push(idx);
+            }
+        }
+    }
+    if (result.some(f => !f) || result.filter(Boolean).length !== 6 || new Set(result.map(f => f.n.join(','))).size !== 6)
+        return null;
+    return result;
+}
+function enumerateNets() { let shapes = new Map([['0,0', [[0, 0]]]]); for (let size = 1; size < 6; size++) {
+    const next = new Map();
+    for (const s of shapes.values()) {
+        const taken = new Set(s.map(xykey));
+        for (const [x, y] of s)
+            for (const [dx, dy] of neighbors) {
+                const p = [x + dx, y + dy];
+                if (taken.has(xykey(p)))
+                    continue;
+                const c = canonical([...s, p]);
+                if (!next.has(c))
+                    next.set(c, c.split(';').map(v => v.split(',').map(Number)));
+            }
+    }
+    shapes = next;
+} return [...shapes.values()].filter(s => foldNet(s) !== null).sort((a, b) => canonical(a).localeCompare(canonical(b))); }
+const NETS = enumerateNets();
+function netTask(seed) { const s = seedOf(seed), shape = NETS[s % NETS.length]; const variation = Math.floor(s / NETS.length) % 8; const cells = norm(shape.map(([x, y]) => { if (variation >= 4)
+    x = -x; for (let i = 0; i < variation % 4; i++)
+    [x, y] = [-y, x]; return [x, y]; })); const faces = foldNet(cells); const target = faces[Math.floor(s / (NETS.length * 8)) % 6].label; return { faces, target }; }
+function opposite(faces, label) { const f = faces.find(v => v.label === label); return f ? faces.find(v => same(v.n, neg(f.n)))?.label : undefined; }
+function faceAtNormal(faces, normal) { return faces.find(v => same(v.n, normal))?.label; }
+
+const modes = ['count', 'view', 'net'];
+const directions = ['front', 'right', 'top'];
+const names = { count: 'つみきの 数', view: 'どこから 見る？', net: 'はこの 向かいの面' };
+const dirNames = { front: '正面', right: '右側', top: '上' };
+const topic = { count: 'blocks', view: 'blocks', net: 'net' };
+const modeOf = (s) => modes.includes(s) ? s : 'count';
+const url = new URLSearchParams(location.search);
+let mode = modeOf(url.get('mode')), seed = seedOf(Number(url.get('seed') ?? 0)), kind = 'total', direction = 'front';
+let value = '', marks = [], choice = '', hint = false, mapOpen = false, solved = false, revealed = false, layer = 3, message = '';
+const host = document.querySelector('#space');
+const esc = (s) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const reset = () => { value = ''; marks = []; choice = ''; hint = false; mapOpen = false; solved = false; revealed = false; layer = 3; message = ''; };
+const locked = () => solved || revealed;
+const btn = (act, label, opts = {}) => `<button type="button" data-act="${act}" data-focus="${act}" class="${opts.primary ? 'primary' : ''}" ${opts.disabled ? 'disabled' : ''} ${opts.pressed === undefined ? '' : `aria-pressed="${opts.pressed}"`}>${label}</button>`;
+const icon = (m) => `<svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="#315b86" stroke-width="2" stroke-linejoin="round">${m === 'count' ? '<path d="M3 22L15 16L27 22L15 28Z" fill="#dce9f5"/><path d="M3 22V32L15 38V28Z" fill="#a9c8e2"/><path d="M15 28L27 22V32L15 38Z" fill="#7e9fc5"/><path d="M15 10L27 4L39 10L27 16Z" fill="#f3dcb0"/><path d="M15 10V20L27 26V16Z" fill="#edc78a"/><path d="M27 16L39 10V20L27 26Z" fill="#d3aa6e"/>' : m === 'view' ? '<rect x="6" y="6" width="28" height="28" rx="3"/><path d="M15 6V34M25 6V34M6 15H34M6 25H34"/><path d="M6 15H15V34H6Z M15 25H25V34H15Z" fill="#a9c8e2"/>' : '<path d="M15 3H25V13H35V23H25V37H15V23H5V13H15Z" fill="#dce9f5"/><path d="M15 13H25V23H15Z" fill="#f3dcb0"/><path d="M15 13H25M15 23H25"/>'}</svg>`;
+function points3(v) { return v.map(([x, y, z]) => `${43 + 28 * (x + y)},${153 + 14 * (x - y) - 28 * z}`).join(' '); }
+/** Orthographic isometric drawing. Only top/front/right exposed surfaces of each cube are painted. */
+function stackSvg(h, limit, dir) {
+    const heights = h.map(v => Math.min(v, limit));
+    const blocks = [];
+    for (const i of CELLS) {
+        const [x, y] = xy(i);
+        for (let z = 0; z < heights[i]; z++)
+            blocks.push([x, y, z]);
+    }
+    const filled = (x, y, z) => x >= 0 && x < 3 && y >= 0 && y < 3 && z >= 0 && z < heights[y * 3 + x];
+    const face = (v, fill) => `<polygon points="${points3(v)}" fill="${fill}" stroke="#31506f" stroke-width="1.5" stroke-linejoin="round"/>`;
+    const ground = CELLS.map(i => { const [x, y] = xy(i); return `<polygon points="${points3([[x, y, 0], [x + 1, y, 0], [x + 1, y + 1, 0], [x, y + 1, 0]])}" fill="#edf2f7" stroke="#9fb3c9" stroke-width="1"/>`; }).join('');
+    blocks.sort((a, b) => (a[0] - a[1] + a[2]) - (b[0] - b[1] + b[2]) || a[2] - b[2]);
+    const colors = [['#dce9f5', '#a9c8e2', '#80a3c9'], ['#f6e4c1', '#e8c58c', '#cda467'], ['#e8e0f0', '#c8b7d9', '#a58dbd']];
+    const art = blocks.map(([x, y, z]) => { const c = colors[z], t = z + 1; return (!filled(x, y, z + 1) ? face([[x, y, t], [x + 1, y, t], [x + 1, y + 1, t], [x, y + 1, t]], c[0]) : '') + (!filled(x, y - 1, z) ? face([[x, y, z], [x + 1, y, z], [x + 1, y, t], [x, y, t]], c[1]) : '') + (!filled(x + 1, y, z) ? face([[x + 1, y, z], [x + 1, y + 1, z], [x + 1, y + 1, t], [x + 1, y, t]], c[2]) : ''); }).join('');
+    const selected = (d) => dir === d ? '#244f7a' : '#65788d';
+    return `<svg class="stack-svg" viewBox="0 0 252 226" role="img" aria-label="3×3の場所に積んだ立体。正面は左下の辺、右側は右下の辺。高さ${limit}段まで。"><g>${ground}${art}</g><path d="M43 157L127 199" stroke="${selected('front')}" stroke-width="${dir === 'front' ? 4 : 2}"/><path d="M127 199L211 157" stroke="${selected('right')}" stroke-width="${dir === 'right' ? 4 : 2}"/><text x="67" y="209" text-anchor="middle" fill="${selected('front')}" font-size="12" font-weight="700">正面</text><text x="190" y="209" text-anchor="middle" fill="${selected('right')}" font-size="12" font-weight="700">右側</text><text x="7" y="16" fill="#52677e" font-size="11">${dir === 'top' ? '上から↓' : limit === 3 ? '全体' : '下から' + limit + '段'}</text></svg>`;
+}
+function mapGrid(h) { return `<div class="board" role="group" aria-label="上から見た高さ地図。数字は積み木の段数">${CELLS.map(i => { const [x, row] = xy(i); const y = 2 - row, v = h[y * 3 + x]; return `<div class="mapcell ${v ? 'nonzero' : 'zero'}" aria-label="上から${row + 1}行、左から${x + 1}列、高さ${v}">${v || '・'}</div>`; }).join('')}</div><div class="front-marker">↑ 正面（手前）</div><p class="small">数字＝その場所の高さ。・＝0こ</p>`; }
+function grid(on, interactive, label, d) { return `<div class="board" role="group" aria-label="${label}">${CELLS.map(i => { const [x, y] = xy(i), selected = on.includes(i); const a = `上から${y + 1}行、左から${x + 1}列${selected ? '、印あり' : ''}`; return interactive ? `<button type="button" data-cell="${i}" data-focus="cell-${i}" class="cell" aria-label="${a}" aria-pressed="${selected}" ${locked() ? 'disabled' : ''}>${selected ? '■' : ''}</button>` : `<div class="cell ${selected ? 'filled' : ''}" aria-label="${a}">${selected ? '■' : ''}</div>`; }).join('')}</div><div class="front-marker">${d === 'top' ? '↑ 正面（手前）' : d === 'right' ? '左：手前　　右：奥' : '下が地面'}</div>`; }
+function status() { return `<p class="message" role="status" aria-live="polite">${esc(message)}</p>${hint ? `<p class="hint">${mode === 'count' ? (kind === 'total' ? '高さ地図の数を足してみよう。下の段から数えてもいいよ。' : '上から見えるのは、積んである場所に1こずつ。全部の数から、その数を引こう。') : mode === 'view' ? (direction === 'top' ? '積み木がある場所だけをぬろう。高さは関係ないよ。' : direction === 'front' ? '正面からは、同じ列のいちばん高いつみきまで見えるよ。' : '右側からは、手前を左、奥を右にして考えよう。同じ奥行きのいちばん高いつみきまで見えるよ。') : 'となりの面は辺を共有するよ。向かいの面は、箱にしたとき辺を共有しない面だよ。'}</p>` : ''}<div class="actions main-actions">${btn('check', 'たしかめる', { primary: true, disabled: locked() })}${btn('hint', 'ヒント', { pressed: hint })}${btn('reset', 'もういちど')}${btn('next', 'つぎの 問題へ')}</div><div class="actions" style="margin-top:8px">${btn('reveal', '答えを 見て たしかめる', { disabled: locked() })}</div>`; }
+function countMarkup() { const h = stackTask(seed), ls = layerCounts(h); return `<div class="actions" aria-label="数え方を選ぶ">${btn('total', 'ぜんぶの 数', { pressed: kind === 'total' })}${btn('hidden', '上から 見えない 数', { pressed: kind === 'hidden' })}</div><p class="prompt">${kind === 'total' ? 'かくれている つみきも ふくめて、ぜんぶで 何こ？' : '上から 見ると、つみきが ある 場所に 1こずつ 見えるよ。その 下に かくれている つみきは 何こ？'}</p><div class="pair"><section class="panel center"><h2>つみきの たてもの</h2>${stackSvg(h, layer)}<div class="actions" aria-label="高さを切り替える">${[1, 2, 3].map(z => btn('layer-' + z, z === 3 ? 'ぜんぶ' : z + '段まで', { pressed: layer === z })).join('')}</div><p class="small">下から 1段、2段と 数えてみよう。</p></section><section class="panel center"><h2>高さ地図</h2>${mapGrid(h)}<label for="answer">答えを 入れよう</label><div class="count-answer"><input id="answer" type="text" inputmode="numeric" autocomplete="off" maxlength="2" data-focus="answer" value="${esc(value)}" ${locked() ? 'disabled' : ''}><strong>こ</strong></div>${status()}</section></div>${locked() ? `<section class="reveal"><h2>段ごとの 数を くらべよう</h2><div class="layer-table">${ls.map((v, i) => `<div>${i + 1}段目<strong>${v}こ</strong></div>`).join('')}</div><p>${ls.join(' ＋ ')} ＝ <strong>${total(h)}こ</strong>（全部）</p>${kind === 'hidden' ? `<p>上から見える ${ls[0]}こを 引くと、${total(h)} − ${ls[0]} ＝ <strong>${countAnswer(h, kind)}こ</strong></p>` : ''}</section>` : ''}`; }
+function viewMarkup() { const h = stackTask(seed); return `<p class="prompt">${dirNames[direction]}から 見える 形を、予想のマスに つくろう。${direction === 'top' ? 'つみきが ある 場所を ぬろう。' : ''}</p><div class="actions" aria-label="見る方向">${directions.map(d => btn('direction-' + d, dirNames[d] + 'から', { pressed: d === direction })).join('')}</div><div class="pair"><section class="panel center"><h2>つみきの たてもの</h2>${stackSvg(h, 3, direction)}<p class="small">正面・右側の辺を しるしで 確かめよう。裏側の高さは 地図で 見られるよ。</p>${btn('map', mapOpen ? '高さ地図を かくす' : '高さ地図を 見る', { pressed: mapOpen })}${mapOpen ? `<h2 style="margin-top:12px">上からの 高さ地図</h2>${mapGrid(h)}` : ''}</section><section class="panel center"><h2>${dirNames[direction]}からの 予想</h2>${grid(marks, true, '予想の形', direction)}<p class="small">マスを おすと ぬれるよ。もう一度おすと きえるよ。</p>${status()}</section></div>${locked() ? `<section class="reveal center"><h2>答えの 形</h2>${grid(projection(h, direction), false, '正しい見え方', direction)}<p>${direction === 'top' ? '高さに 関係なく、上から 見える場所だけを ぬるよ。' : '見る方向に 重なる つみきは ひとつに まとめるよ。'}</p></section>` : ''}`; }
+const oppositeNormal = (v) => [-v[0], -v[1], -v[2]];
+function cube(faces, front, target, answer, back = false) { const f = faces.find(x => x.label === target); const n = back ? oppositeNormal(f.n) : f.n, u = back ? oppositeNormal(f.u) : f.u, up = oppositeNormal(f.v); const labels = [faceAtNormal(faces, up), faceAtNormal(faces, n), faceAtNormal(faces, u)]; const shapes = ['12,35 66,10 120,35 66,60', '12,35 66,60 66,116 12,91', '66,60 120,35 120,91 66,116']; const centers = [[66, 35], [39, 76], [93, 76]]; return `<svg class="cube-svg" viewBox="0 0 132 125" role="img" aria-label="${front}の面から見た箱。上 ${labels[0]}、正面 ${labels[1]}、右 ${labels[2]}">${shapes.map((p, i) => { const label = labels[i], special = label === target || label === answer; return `<polygon points="${p}" fill="${label === target ? '#f3dcb0' : label === answer ? '#aac9e6' : ['#e7edf4', '#d2dfeb', '#b9cbdc'][i]}" stroke="#31506f" stroke-width="${special ? 3 : 1.5}" stroke-linejoin="round"/><text x="${centers[i][0]}" y="${centers[i][1]}" text-anchor="middle" dominant-baseline="middle" font-size="18" font-weight="800" fill="#203653">${label}</text>`; }).join('')}</svg>`; }
+function netMarkup() { const { faces, target } = netTask(seed), answer = opposite(faces, target); const cols = Math.max(...faces.map(f => f.xy[0])) + 1, rows = Math.max(...faces.map(f => f.xy[1])) + 1; return `<p class="prompt">この 展開図を 箱に すると、<span class="target-label">${target}</span> の 面と 向かい合うのは どの 面？</p><div class="pair"><section class="panel center"><h2>展開図の 面を えらぶ</h2><div class="net-board" role="group" aria-label="立方体の展開図。${target}が基準面" style="--cols:${cols};--rows:${rows}">${faces.map(f => `<button type="button" data-face="${f.label}" data-focus="face-${f.label}" class="face ${f.label === target ? 'target' : ''} ${locked() && f.label === answer ? 'correct' : ''}" aria-label="面${f.label}${f.label === target ? '、基準の面' : ''}${locked() && f.label === answer ? '、向かい合う面' : ''}" aria-pressed="${choice === f.label}" style="grid-column:${f.xy[0] + 1};grid-row:${f.xy[1] + 1}" ${f.label === target || locked() ? 'disabled' : ''}>${f.label}</button>`).join('')}</div><p class="small">太い枠の ${target} が 基準面。</p>${status()}</section><section class="panel center"><h2>箱に して くらべる</h2>${locked() ? `<div class="cubes"><figure>${cube(faces, target, target, answer)}<figcaption>${target}を 正面から</figcaption></figure><figure>${cube(faces, answer, target, answer, true)}<figcaption>反対側から</figcaption></figure></div><p><strong>${target} と ${answer} が 向かい合う。</strong></p><p class="small">2つの図は、同じ箱を正反対から見た図だよ。辺を共有しない2面が向かい合う。</p>` : '<div class="covered">予想してから<br>箱にして たしかめよう</div><p class="small">箱の形になる11種類の展開図から出題。向きと基準の面も変わるよ。</p>'}</section></div>`; }
+function render(focus = '') {
+    host.innerHTML = `<nav class="topics" aria-label="練習をえらぶ">${modes.map(m => `<button type="button" data-mode="${m}" data-focus="mode-${m}" aria-pressed="${mode === m}">${icon(m)}<span>${names[m]}</span></button>`).join('')}</nav><article class="lesson"><div class="eyebrow"><span>立体の きほん</span><span>問題 ${seed + 1}</span></div><h1>${names[mode]}</h1>${mode === 'count' ? countMarkup() : mode === 'view' ? viewMarkup() : netMarkup()}<details class="adult"><summary>おうちの方・先生へ</summary><p>${mode === 'count' ? '高さ地図と立体の図を見比べ、実物でも積み木を1段ずつ数えましょう。上から見えない数とは、各列の一番上を除いた個数です。' : mode === 'view' ? '見る方向を固定し、積み木を目の高さから観察してから、方眼紙に描いてみましょう。右側は手前が左、奥が右になります。' : '空き箱を開いたり、紙の展開図を折ったりして面を確かめましょう。11種類の立方体の展開図を幾何モデルで判定しています。組み立て後の2つの視点図で比較します。折る途中のアニメーションはありません。'} 一度の誤答で能力を決めつけません。時間制限なし・学習結果を保存しません。</p></details><nav class="bottom"><a data-back href="../#check/${topic[mode]}">← 学び直しナビ</a><a href="../r01-paper/index.html?unit=${topic[mode]}">紙でも ためす</a>${mode === 'net' ? '<a href="../#net-atlas" data-atlas>11の展開図を しらべる</a>' : ''}</nav></article>`;
+    if (focus) {
+        const nodes = Array.from(host.querySelectorAll('[data-focus]'));
+        const node = nodes.find(x => x.dataset.focus === focus && !x.hasAttribute('disabled')) ?? (locked() ? nodes.find(x => x.dataset.focus === 'next') : undefined);
+        node?.focus({ preventScroll: true });
+    }
+}
+function verify() { if (mode === 'count') {
+    const s = value.normalize('NFKC').trim();
+    return /^\d{1,2}$/.test(s) && Number(s) === countAnswer(stackTask(seed), kind);
+} if (mode === 'view')
+    return sameCells(marks, projection(stackTask(seed), direction)); const t = netTask(seed); return choice === opposite(t.faces, t.target); }
+function check() { if (locked())
+    return; if (mode === 'count' && !/^\d{1,2}$/.test(value.normalize('NFKC').trim())) {
+    message = '数を 入れてから たしかめよう。';
+    return;
+} if (mode === 'net' && !choice) {
+    message = '面を ひとつ えらぼう。';
+    return;
+} if (verify()) {
+    solved = true;
+    message = 'できた！ 答えの 図を くらべよう。';
+}
+else {
+    message = 'もういちど 図を みくらべてみよう。';
+    hint = true;
+    if (mode === 'view')
+        mapOpen = true;
+} }
+host.addEventListener('input', e => { const el = e.target; if (el.id === 'answer')
+    value = el.value; });
+host.addEventListener('keydown', e => { if (e.target.id === 'answer' && e.key === 'Enter') {
+    e.preventDefault();
+    check();
+    render(locked() ? 'next' : 'answer');
+} });
+host.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled)
+    return; const focus = b.dataset.focus ?? ''; if (b.dataset.mode) {
+    const m = modeOf(b.dataset.mode);
+    if (m !== mode) {
+        mode = m;
+        reset();
+        render(focus);
+    }
+    return;
+} if (b.dataset.cell !== undefined && !locked()) {
+    const id = Number(b.dataset.cell);
+    marks = marks.includes(id) ? marks.filter(x => x !== id) : [...marks, id];
+    message = '';
+    render(focus);
+    return;
+} if (b.dataset.face && !locked()) {
+    choice = b.dataset.face;
+    message = '';
+    render(focus);
+    return;
+} const act = b.dataset.act; if (!act)
+    return; if (act.startsWith('layer-')) {
+    layer = Number(act.slice(6));
+}
+else if (act.startsWith('direction-')) {
+    const d = act.slice(10);
+    if (d !== direction) {
+        direction = d;
+        reset();
+    }
+}
+else
+    switch (act) {
+        case 'total':
+        case 'hidden':
+            if (kind !== act) {
+                kind = act;
+                reset();
+            }
+            break;
+        case 'check':
+            check();
+            break;
+        case 'hint':
+            hint = !hint;
+            if (hint && mode === 'view')
+                mapOpen = true;
+            break;
+        case 'map':
+            mapOpen = !mapOpen;
+            break;
+        case 'reveal':
+            revealed = true;
+            message = '答えを 見て 図を くらべよう。';
+            break;
+        case 'reset':
+            reset();
+            break;
+        case 'next':
+            seed = (seed + 1) % 1000;
+            reset();
+            break;
+    } render(focus); });
+render();
+</script></body></html>

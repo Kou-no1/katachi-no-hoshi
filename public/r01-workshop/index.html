@@ -1,0 +1,304 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>カタチのほし｜図形のきほん工房</title><style>*{box-sizing:border-box}html{color-scheme:light}body{margin:0;background:#eef2f7;color:#203653;font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;line-height:1.65}header{background:white;border-bottom:1px solid #c5d1df;padding:12px 16px}header strong{display:block;font-size:1.2rem}header small{color:#52677e}main{max-width:990px;margin:auto;padding:clamp(10px,3vw,28px)}button,a,summary{touch-action:manipulation}button,a{font:inherit}button,.bottom a{min-height:48px;border:1.5px solid #8ca4bc;border-radius:12px;background:white;color:#203653;padding:9px 12px;font-weight:650;cursor:pointer}button:disabled{opacity:.6;cursor:default}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #a25c19;outline-offset:3px}button[aria-pressed=true]:not(.cell){background:#e5effa;border:3px solid #315b86;padding:7.5px 10.5px}.topics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}.lesson{background:white;border-radius:20px;border:1px solid #cad7e4;padding:clamp(12px,3vw,24px)}h1{font-size:clamp(1.4rem,4vw,2rem);line-height:1.3;margin:4px 0 12px}h2{font-size:1.05rem;margin:6px 0 10px}p{margin:8px 0}.eyebrow{font-size:.85rem;font-weight:700;color:#536d87;display:flex;justify-content:space-between}.prompt{font-size:1.1rem;font-weight:700}.pair,.compose-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:12px 0}.pair>section,.compose-layout>section,.fold-seq>section{border:1px solid #d4dce6;background:#f7f9fc;border-radius:12px;padding:10px;text-align:center;min-width:0}.board{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,260px);aspect-ratio:1;margin:0 auto 8px;border:1.5px solid #8098b2;background:white;isolation:isolate}.cell{position:relative;display:flex;justify-content:center;align-items:center;min-width:0;min-height:0;aspect-ratio:1;border:1px solid #bdccdb;border-radius:0;background:#fff;padding:0;color:#203653;z-index:1;font-size:.85rem;white-space:nowrap}.cell:disabled{opacity:1}.cell:focus-visible{z-index:5;outline-offset:-4px}.cell.dot-grid{border:1px dotted #d0d9e2}.grid-dot,.mark{border-radius:50%;display:block;width:6px;height:6px;background:#9aacc0}.filled{background:#254f79;width:15px;height:15px;box-shadow:0 0 0 2px white}.start-ring{width:24px;height:24px;border:3px solid #a26124;border-radius:50%;position:absolute;z-index:5}.line-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible}.line-layer line{stroke:#254f79;stroke-width:.075;stroke-linecap:round}.target{background:#dceaf6;border:1.5px solid #7292b1}.target:not(.piece-0):not(.piece-1){background:repeating-linear-gradient(135deg,#edf4fa,#edf4fa 7px,#dfebf5 7px,#dfebf5 9px)}.piece-0,.tile-0{background:#9bbbdc;fill:#9bbbdc;stroke:#315b86;border-color:#315b86}.piece-1,.tile-1{background:#f2d59f;fill:#f2d59f;stroke:#956528;border-color:#956528}.piece-letter{font-size:1.1rem;font-weight:800}.piece-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}.piece-picker button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0}.piece-picker svg{width:100%;max-width:90px;height:auto}.piece-picker small{font-size:.8rem}.tile-0,.tile-1{stroke-width:1.5}.fold-seq{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:12px 0}.fold-seq .board{max-width:168px}.fold-seq h2{font-size:.9rem}.fold-seq .cell{font-size:.72rem}.paper{background:#dceaf6;border:1px solid #6f8fad}.outside{background:#f5f5f5;border:1px dotted #c8c8c8}.hole-dot{background:#1e3045;width:16px;height:16px;box-shadow:0 0 0 2px #fff}.covered{display:grid;place-items:center;text-align:center;background:#eaf0f6;border:1px dashed #879db4;border-radius:8px;width:min(100%,260px);aspect-ratio:1;margin:0 auto 8px;color:#536d87}.actions,.bottom{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}.primary{background:#244f7a;color:white;border-color:#244f7a}.message:not(:empty),.hint{border-radius:8px;padding:10px 12px;background:#edf3fa;border-left:4px solid #56799c}.hint{background:#fff5dd;border-left-color:#a77d39}.message:empty{display:none}.small,.step-note{font-size:.88rem;color:#52677e}.main-actions{margin-top:14px}.adult{margin-top:16px;border-top:1px solid #c9d5e1;font-size:.9rem;color:#4b6079}.adult summary{min-height:48px;padding:10px 0;cursor:pointer;font-weight:700}.bottom a{display:inline-flex;align-items:center;text-decoration:none}.bottom{margin-top:14px}footer{color:#52677e;padding:10px 0;font-size:.85rem}@media(max-width:680px){.topics{grid-template-columns:repeat(2,minmax(0,1fr))}.pair,.compose-layout{grid-template-columns:1fr;gap:10px}.fold-seq{grid-template-columns:repeat(2,minmax(0,1fr))}.fold-seq>section{padding:6px}.fold-seq .board{width:min(100%,144px)}.fold-seq .cell small{font-size:.65rem}}@media(max-width:350px){.lesson{padding:10px}.pair>section,.compose-layout>section{padding:8px}.topics button,.actions button,.bottom a{font-size:.88rem}.fold-seq h2{font-size:.8rem}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+.wall-left{border-left:2.5px solid #315b86}.wall-right{border-right:2.5px solid #315b86}.wall-top{border-top:2.5px solid #315b86}.wall-bottom{border-bottom:2.5px solid #315b86}
+
+.pair .main-actions{margin-top:8px}.pair .message,.pair .hint{text-align:left}.pair .main-actions button{padding:8px 10px}.pair .main-actions button[aria-pressed=true]{padding:6.5px 8.5px}@media(max-width:680px){.compose-layout>section:nth-child(2){order:-1}.compose-layout .piece-picker svg{max-width:54px}.compose-layout .piece-picker button{display:grid;grid-template-columns:52px 1fr;column-gap:5px;grid-template-rows:auto auto;text-align:left}.compose-layout .piece-picker svg{grid-row:span 2}.compose-layout>section:nth-child(2) h2{margin:3px 0 5px}.compose-layout>section:nth-child(2) .small{margin:4px 0}}
+</style></head><body><header><strong>カタチのほし</strong><small>図形のきほん工房</small></header><main><div id="workshop"></div><footer>時間制限なし・この練習の結果は保存しません。</footer></main><script type="module">/** Exact lattice geometry for the R01 supplement; screen coordinates x right, y down.
+ * No personal records, no external libraries. All activities are freely selectable. */
+const SIZE = 4;
+const MODES = ['points', 'lines', 'compose', 'fold'];
+const cells = Array.from({ length: 16 }, (_, i) => i);
+const xy = (id) => [id % 4, Math.floor(id / 4)];
+const cell = (x, y) => x + 4 * y;
+const valid = (id) => Number.isInteger(id) && id >= 0 && id < 16;
+const seedOf = (s) => typeof s === 'number' && Number.isSafeInteger(s) && s >= 0 ? s % 1000 : typeof s === 'string' && /^\d{1,12}$/.test(s) ? Number(s) % 1000 : 0;
+const modeOf = (s) => MODES.includes(s) ? s : 'points';
+const sameSet = (a, b) => a.every(valid) && b.every(valid) && new Set(a).size === a.length && new Set(b).size === b.length && a.length === b.length && a.every(x => b.includes(x));
+const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+function edge(a, b) { return a < b ? [a, b] : [b, a]; }
+function splitSegment(a, b) {
+    if (!valid(a) || !valid(b) || a === b)
+        return [];
+    const [x, y] = xy(a), [u, v] = xy(b), dx = u - x, dy = v - y, g = gcd(Math.abs(dx), Math.abs(dy));
+    return Array.from({ length: g }, (_, i) => edge(cell(x + i * dx / g, y + i * dy / g), cell(x + (i + 1) * dx / g, y + (i + 1) * dy / g)));
+}
+const edgeKey = ([a, b]) => `${Math.min(a, b)}:${Math.max(a, b)}`;
+const normalized = (ss) => [...new Set(ss.flatMap(([a, b]) => splitSegment(a, b).map(edgeKey)))].sort();
+function sameLines(a, b) {
+    if ([...a, ...b].some(([u, v]) => !valid(u) || !valid(v) || u === v))
+        return false;
+    const x = normalized(a), y = normalized(b);
+    return x.length === y.length && x.every((v, i) => v === y[i]);
+}
+function toggleLine(ss, a, b) {
+    const add = splitSegment(a, b), map = new Map(ss.flatMap(([u, v]) => splitSegment(u, v)).map(s => [edgeKey(s), s]));
+    const all = add.every(s => map.has(edgeKey(s)));
+    for (const s of add)
+        if (all)
+            map.delete(edgeKey(s));
+        else
+            map.set(edgeKey(s), s);
+    return [...map.values()];
+}
+function transform(id, k) { let [x, y] = xy(id); if (k >= 4)
+    x = 3 - x; for (let i = 0; i < k % 4; i++)
+    [x, y] = [3 - y, x]; return cell(x, y); }
+const POINTS = [[1, 6, 12], [0, 7, 9, 14], [2, 5, 10, 15], [0, 3, 6, 13], [1, 4, 7, 10, 15], [0, 5, 9, 14]];
+const LINES = [[[0, 3], [3, 15]], [[0, 15], [3, 12]], [[0, 12], [4, 7], [7, 15]], [[0, 3], [0, 12], [12, 15], [3, 15]], [[0, 10], [2, 10], [10, 14], [8, 10]], [[1, 13], [4, 7], [1, 4], [7, 13]]];
+function copyTask(mode, seed) { const n = seedOf(seed), k = Math.floor(n / 6) % 8; return mode === 'points' ? { points: POINTS[n % 6].map(p => transform(p, k)), lines: [] } : { points: [], lines: LINES[n % 6].map(([a, b]) => edge(transform(a, k), transform(b, k))) }; }
+const PIECES = [[[0, 0], [1, 0], [0, 1]], [[0, 0], [1, 0]]];
+function oriented(piece, turn) {
+    if (!PIECES[piece] || !Number.isInteger(turn))
+        return [];
+    let s = PIECES[piece].map(([x, y]) => [x, y]);
+    for (let i = 0; i < ((turn % 4) + 4) % 4; i++)
+        s = s.map(([x, y]) => [-y, x]);
+    const minX = Math.min(...s.map(p => p[0])), minY = Math.min(...s.map(p => p[1]));
+    return s.map(([x, y]) => [x - minX, y - minY]);
+}
+function placed(piece, p) {
+    if (!valid(p.anchor))
+        return null;
+    const shape = oriented(piece, p.turn), [ax, ay] = xy(p.anchor);
+    if (!shape.length)
+        return null;
+    const origin = Math.min(...shape.filter(p => p[1] === 0).map(p => p[0]));
+    if (shape.some(([x, y]) => ax + x - origin < 0 || ax + x - origin >= 4 || ay + y >= 4))
+        return null;
+    return shape.map(([x, y]) => cell(ax + x - origin, ay + y));
+}
+function fits(target, positions) {
+    if (positions.length !== 2 || positions.some(x => !x))
+        return false;
+    const a = placed(0, positions[0]), b = placed(1, positions[1]);
+    return !!a && !!b && sameSet([...a, ...b], target);
+}
+function adjacency(a, b) { const [x, y] = xy(a), [u, v] = xy(b); return Math.abs(x - u) + Math.abs(y - v) === 1; }
+const puzzleTargets = (() => { const map = new Map(); for (const a of cells)
+    for (let t = 0; t < 4; t++) {
+        const p = placed(0, { anchor: a, turn: t });
+        if (!p)
+            continue;
+        for (const b of cells)
+            for (let s = 0; s < 2; s++) {
+                const q = placed(1, { anchor: b, turn: s });
+                if (!q || q.some(x => p.includes(x)) || !q.some(x => p.some(y => adjacency(x, y))))
+                    continue;
+                const all = [...p, ...q].sort((x, y) => x - y);
+                map.set(all.join(','), all);
+            }
+    } return [...map.values()]; })();
+function composeTask(seed) { return [...puzzleTargets[seedOf(seed) % puzzleTargets.length]]; }
+function canPlace(piece, p, other, target) { const a = placed(piece, p), b = other ? placed(1 - piece, other) : []; return !!a && !!b && a.every(x => target.includes(x) && !b.includes(x)); }
+const foldNames = { left: '右半分を 左へ', right: '左半分を 右へ', up: '下半分を 上へ', down: '上半分を 下へ' };
+function foldOnce(layers, direction) {
+    const points = layers.map(l => xy(l.at)), vertical = direction === 'left' || direction === 'right';
+    const coords = points.map(p => p[vertical ? 0 : 1]);
+    const lo = Math.min(...coords), hi = Math.max(...coords), span = hi - lo + 1;
+    if (span < 2 || span % 2)
+        throw Error('Only even half-folds are supported');
+    const mid = (lo + hi) / 2, towardLow = direction === 'left' || direction === 'up', m = new Map();
+    for (const l of layers) {
+        let [x, y] = xy(l.at);
+        const n = vertical ? x : y;
+        const move = towardLow ? n > mid : n < mid;
+        if (move) {
+            if (vertical)
+                x = lo + hi - x;
+            else
+                y = lo + hi - y;
+        }
+        const id = cell(x, y);
+        m.set(id, [...(m.get(id) || []), ...l.originals]);
+    }
+    return [...m.entries()].sort(([a], [b]) => a - b).map(([at, originals]) => ({ at, originals: [...originals].sort((a, b) => a - b) }));
+}
+function foldTask(seed, count) {
+    const n = seedOf(seed), d = ['left', 'right', 'up', 'down'], first = d[n % 4], second = d[((n % 4 < 2 ? 2 : 0) + Math.floor(n / 4) % 2)];
+    const directions = count === 1 ? [first] : [first, second];
+    const stages = [cells.map(at => ({ at, originals: [at] }))];
+    for (const f of directions)
+        stages.push(foldOnce(stages.at(-1), f));
+    const final = stages.at(-1), h = final[Math.floor(n / 8) % final.length];
+    return { directions, stages, hole: h.at, answer: [...h.originals] };
+}
+function visibleHoles(task, stage) { return task.stages[stage].filter(l => l.originals.some(x => task.answer.includes(x))).map(l => l.at); }
+
+const labels = { points: 'てんを うつす', lines: 'せんを つなぐ', compose: 'かたちを つくる', fold: 'おって ひらく' };
+const guideTopic = { points: 'lines', lines: 'lines', compose: 'compose', fold: 'fold' };
+const params = new URLSearchParams(location.search);
+let mode = modeOf(params.get('mode')), seed = seedOf(params.get('seed')), marks = [], edges = [], start = null, hidden = false, solved = false, hint = false, message = '', piece = 0, turn = 0, positions = [null, null], count = 1, stage = -1;
+let history = [];
+const host = document.querySelector('#workshop');
+const esc = (s) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const posLabel = (id) => { const [x, y] = xy(id); return `${y + 1}行 ${x + 1}列`; };
+const icon = (id, cls) => `<span class="mark ${cls}" aria-hidden="true"></span>`;
+const dotLines = (ss) => `<svg class="line-layer" viewBox="0 0 4 4" aria-hidden="true" focusable="false">${ss.map(([a, b]) => { const [x, y] = xy(a), [u, v] = xy(b); return `<line x1="${x + .5}" y1="${y + .5}" x2="${u + .5}" y2="${v + .5}"/>`; }).join('')}</svg>`;
+function board(opts) {
+    const { name, interactive, selected = [], lines = [], active, target, pieces, layer, holes = [], dots = false } = opts;
+    const descriptionLines = lines.length ? `、線：${lines.map(([a, b]) => posLabel(a) + "から" + posLabel(b)).join("、")}` : "";
+    return `<div class="board" role="group" aria-label="${esc(name + descriptionLines)}">${cells.map(id => {
+        const [cx, cy] = xy(id);
+        const inTarget = target?.includes(id), inLayer = layer?.has(id), which = pieces?.findIndex(p => p.includes(id)) ?? -1, selectedHere = selected.includes(id), hole = holes.includes(id), classes = ['cell', dots ? 'dot-grid' : '', inTarget ? 'target' : '', inTarget && (!cx || !target?.includes(id - 1)) ? 'wall-left' : '', inTarget && (cx === 3 || !target?.includes(id + 1)) ? 'wall-right' : '', inTarget && (!cy || !target?.includes(id - 4)) ? 'wall-top' : '', inTarget && (cy === 3 || !target?.includes(id + 4)) ? 'wall-bottom' : '', layer ? (inLayer ? 'paper' : 'outside') : '', which >= 0 ? `piece-${which}` : '', selectedHere ? 'marked' : '', active === id ? 'active' : '', hole ? 'hole' : ''].filter(Boolean).join(' ');
+        const description = [posLabel(id), inTarget ? 'ぬる場所' : '', layer ? (inLayer ? `${layer.get(id)}枚` : '紙の外') : '', which >= 0 ? `ピース${which + 1}` : '', selectedHere ? '印あり' : '', active === id ? '線の始点' : '', hole ? '穴' : ''].filter(Boolean).join('、');
+        const inside = `${dots ? icon(id, selectedHere ? 'filled' : 'grid-dot') : ''}${!dots && selectedHere && !hole ? icon(id, 'filled') : ''}${inLayer && !hole ? `<small>${layer.get(id)}枚</small>` : ''}${hole ? icon(id, 'hole-dot') : ''}${which >= 0 ? `<span class="piece-letter">${which === 0 ? 'A' : 'B'}</span>` : ''}${active === id ? '<span class="start-ring"></span>' : ''}`;
+        return interactive ? `<button type="button" data-cell="${id}" data-focus="cell-${id}" class="${classes}" aria-label="${description}" ${mode === 'compose' ? '' : `aria-pressed="${selectedHere || active === id}"`} ${solved || stage >= 0 ? 'disabled' : ''}>${inside}</button>` : `<div class="${classes}" aria-label="${description}">${inside}</div>`;
+    }).join('')}${lines.length ? dotLines(lines) : ''}</div>`;
+}
+function artPiece(index, t) { const p = oriented(index, t), anchor = Math.min(...p.filter(c => c[1] === 0).map(c => c[0])); return `<svg viewBox="0 0 60 60" role="img" aria-label="ピース${index === 0 ? 'A' : 'B'}の形">${p.map(([x, y]) => `<rect x="${9 + x * 21}" y="${9 + y * 21}" width="21" height="21" rx="2" class="tile-${index}"/>`).join('')}<circle cx="${19.5 + 21 * anchor}" cy="19.5" r="4" fill="#203653" stroke="white" stroke-width="1.5"/></svg>`; }
+function action(id, text, opts = {}) { return `<button type="button" data-act="${id}" data-focus="${id}" class="${opts.primary ? 'primary' : ''}" ${opts.disabled ? 'disabled' : ''} ${opts.pressed === undefined ? '' : `aria-pressed="${opts.pressed}"`}>${text}</button>`; }
+function remember() { history.push({ marks: [...marks], edges: [...edges], start, positions: positions.map(p => p ? { ...p } : null), piece, turn }); if (history.length > 100)
+    history.shift(); }
+function reset() { marks = []; edges = []; start = null; hidden = false; solved = false; hint = false; message = ''; piece = 0; turn = 0; positions = [null, null]; stage = -1; history = []; }
+function foldBoard(f, i, show) { return board({ name: i === 0 ? '広げた紙' : `${i}回折った紙`, layer: new Map(f.stages[i].map(l => [l.at, l.originals.length])), holes: show ? visibleHoles(f, i) : [] }); }
+function instructions() { switch (mode) {
+    case 'points': return '見本と おなじ 場所に、てんを つけよう。もう一度おすと、てんが きえるよ。';
+    case 'lines': return '見本と おなじ せんを つくろう。はじめの てん、つぎの てんの 順に おそう。おなじ せんを もう一度 えらぶと きえるよ。';
+    case 'compose': return 'AとBの ピースで、太いわくの 5マスを うめよう。まわして つかえるよ。';
+    case 'fold': return 'おった紙に 1つ 穴を あけたよ。ぜんぶ ひらくと、どこに 穴が あるかな？';
+} }
+function copyMarkup() { const task = copyTask(mode, seed); return `<div class="pair"><section><h2>見本</h2>${hidden ? '<div class="covered">見本を かくしたよ</div>' : board({ name: '見本', selected: task.points, lines: task.lines, dots: true })}<div class="actions">${action('hide', hidden ? '見本を みる' : '見本を かくす', { pressed: hidden })}</div></section><section><h2>じぶんの 図</h2>${board({ name: 'じぶんの図', interactive: true, selected: marks, lines: edges, active: start, dots: true })}${mode === 'lines' ? `<p class="small">${start === null ? 'せんの はじめの 点を えらぼう' : `${posLabel(start)}から どこへ つなぐ？`}</p>` : ''}${exerciseControls()}</section></div>`; }
+function composeMarkup() { const target = composeTask(seed); const existing = positions.map((p, i) => p ? placed(i, p) ?? [] : []); return `<div class="compose-layout"><section><h2>わくの中に おこう</h2>${board({ name: 'ピースを置く盤面', interactive: true, target, pieces: existing })}<p class="small">ピースの ● を 置きたい マスを おそう。</p></section><section><h2>ピースを えらぶ</h2><div class="piece-picker">${[0, 1].map(i => `<button data-piece="${i}" data-focus="piece-${i}" aria-pressed="${i === piece}" ${solved ? 'disabled' : ''}>${artPiece(i, i === piece ? turn : positions[i]?.turn ?? 0)}<strong>${i === 0 ? 'A' : 'B'}</strong><small>${positions[i] ? '置いた' : 'まだ'}</small></button>`).join('')}</div><div class="actions">${action('turn', '↻ 右に まわす', { disabled: solved })}${action('remove', 'えらんだピースを はずす', { disabled: solved || !positions[piece] })}</div><p class="small">ピースの ● のマスを、置きたい場所に合わせて おそう。回すときは、プレビューが変わるよ。</p></section></div>`; }
+function foldMarkup() { const f = foldTask(seed, count); const done = stage >= 0; return `<div class="actions levels" aria-label="折る回数">${action('one', '1回 おる', { pressed: count === 1 })}${action('two', '2回 おる', { pressed: count === 2 })}</div><div class="fold-seq">${f.stages.map((_, i) => `<section><h2>${i === 0 ? 'もとの 紙' : `${i}回目：${foldNames[f.directions[i - 1]]}`}</h2>${foldBoard(f, i, i === f.directions.length)}</section>`).join('')}</div><div class="pair fold-answer"><section><h2>ひらいた 紙に 予想</h2>${board({ name: '穴の場所の予想', interactive: true, selected: marks, holes: marks, target: cells })}${exerciseControls()}</section><section><h2>1回ずつ ひらいて たしかめる</h2>${done ? `<p class="step-note">${stage === 0 ? 'ぜんぶ ひらいた' : `${stage}回 折った 状態`}</p>${foldBoard(f, stage, true)}<div class="actions">${action('unfold', '1回 ひらく', { disabled: stage === 0, primary: true })}${action('refold', '1回 おりもどす', { disabled: stage === count })}</div>` : `<div class="covered">予想してから<br>ひらいてみよう</div>${action('reveal', '答えを 見て たしかめる')}`}</section></div>`; }
+const hints = { points: '上から 何行目、左から 何列目？ ひとつずつ 見くらべよう。', lines: 'まず せんの はじめと おわりを みよう。まっすぐな せんは、途中の点で 分けても 同じだよ。', compose: 'Aは3マス、Bは2マス。角から 置くと すきまが 見つけやすいよ。', fold: '最後に おった 折り目から 考えよう。ひらくと、折り目の 反対側にも 同じ距離の 穴が できるよ。' };
+function exerciseControls() { return `<p id="message" class="message" role="status" aria-live="polite">${esc(message)}</p>${hint ? `<p class="hint">${hints[mode]}</p>` : ''}<div class="actions main-actions">${action('check', 'たしかめる', { disabled: solved || stage >= 0, primary: true })}${action('hint', 'ヒント', { pressed: hint })}${action('undo', 'ひとつ もどす', { disabled: !history.length || solved || stage >= 0 })}${action('reset', 'もういちど')}${action('next', 'つぎの 図へ')}</div>`; }
+function render(focus = '') {
+    host.innerHTML = `<nav class="topics" aria-label="練習をえらぶ">${MODES.map(m => `<button data-mode="${m}" data-focus="mode-${m}" aria-pressed="${m === mode}">${labels[m]}</button>`).join('')}</nav><article class="lesson"><div class="eyebrow"><span>図形の きほん</span><span>問題 ${seed + 1}</span></div><h1>${labels[mode]}</h1><p class="prompt">${instructions()}</p>${mode === 'points' || mode === 'lines' ? copyMarkup() : mode === 'compose' ? composeMarkup() : foldMarkup()}${mode === 'compose' ? exerciseControls() : ''}<details class="adult"><summary>おうちの方・先生へ</summary><p>${mode === 'points' || mode === 'lines' ? '紙に点を写す、ひもを置くなど実物でも試せます。点の位置と線のつながりを分けて見て、端末操作や見本の有無による違いも観察してください。' : mode === 'compose' ? '正しい形を作れれば、別の置き方も受け入れます。回転したピースを紙に描いたり、切り抜きで並べたりして確かめましょう。' : '4×4の方眼の紙を、縦・横の半分で折るモデルです。穴の位置と重なりを段階ごとに確認できます。実物で穴を開ける場合は大人と安全に。'} 一度の誤答で能力や原因を決めつけません。見本・ヒント・答えはいつでも利用できます。この練習の結果は保存しません。</p></details><nav class="bottom"><a data-back href="../#check/${guideTopic[mode]}">← 学び直しナビ</a><a href="../r01-paper/index.html${mode === 'compose' ? '' : '?unit=' + guideTopic[mode]}">紙でも ためす</a></nav></article>`;
+    if (focus) {
+        const next = Array.from(host.querySelectorAll('[data-focus]')).find(x => x.dataset.focus === focus && !x.hasAttribute('disabled'));
+        const fallback = focus === 'check' && solved ? (mode === 'fold' ? 'unfold' : 'next') : focus === 'reveal' ? 'unfold' : focus === 'unfold' && stage === 0 ? 'refold' : focus === 'refold' && stage === count ? 'unfold' : '';
+        (next ?? Array.from(host.querySelectorAll('[data-focus]')).find(x => x.dataset.focus === fallback && !x.hasAttribute('disabled')))?.focus({ preventScroll: true });
+    }
+}
+function verify() { if (mode === 'points' || mode === 'lines') {
+    const t = copyTask(mode, seed);
+    return mode === 'points' ? sameSet(marks, t.points) : sameLines(edges, t.lines);
+} if (mode === 'compose')
+    return fits(composeTask(seed), positions); return sameSet(marks, foldTask(seed, count).answer); }
+host.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled)
+        return;
+    const focus = b.dataset.focus ?? '';
+    if (b.dataset.mode) {
+        const nextMode = modeOf(b.dataset.mode);
+        if (nextMode === mode)
+            return;
+        mode = nextMode;
+        reset();
+        render(focus);
+        return;
+    }
+    if (b.dataset.cell !== undefined) {
+        const id = Number(b.dataset.cell);
+        if (solved || stage >= 0)
+            return;
+        message = '';
+        if (mode === 'points' || mode === 'fold') {
+            remember();
+            marks = marks.includes(id) ? marks.filter(x => x !== id) : [...marks, id];
+        }
+        else if (mode === 'lines') {
+            remember();
+            if (start === null)
+                start = id;
+            else {
+                if (start !== id)
+                    edges = toggleLine(edges, start, id);
+                start = null;
+            }
+        }
+        else {
+            const p = { anchor: id, turn };
+            if (canPlace(piece, p, positions[1 - piece], composeTask(seed))) {
+                remember();
+                positions[piece] = p;
+                message = 'おけたよ！';
+            }
+            else
+                message = 'わくから はみ出すか、ほかのピースと 重なるよ。向きや 場所を 変えてみよう。';
+        }
+        render(focus);
+        return;
+    }
+    if (b.dataset.piece !== undefined) {
+        piece = Number(b.dataset.piece);
+        turn = positions[piece]?.turn ?? 0;
+        message = '';
+        render(focus);
+        return;
+    }
+    switch (b.dataset.act) {
+        case 'check':
+            if (verify()) {
+                solved = true;
+                hidden = false;
+                message = 'できた！ 図を くらべて たしかめよう。';
+                if (mode === 'fold')
+                    stage = count;
+            }
+            else {
+                message = 'もういちど 図を みくらべてみよう。';
+                hint = true;
+            }
+            break;
+        case 'hint':
+            hint = !hint;
+            break;
+        case 'hide':
+            hidden = !hidden;
+            break;
+        case 'undo': {
+            const old = history.pop();
+            if (old) {
+                ({ marks, edges, start, positions, piece, turn } = old);
+                message = 'ひとつ もどしたよ。';
+            }
+            break;
+        }
+        case 'reset':
+            reset();
+            break;
+        case 'next':
+            seed = (seed + 1) % 1000;
+            reset();
+            break;
+        case 'turn':
+            remember();
+            turn = (turn + 1) % 4;
+            message = 'ピースを まわしたよ。置きたい 場所を おそう。';
+            break;
+        case 'remove':
+            remember();
+            positions[piece] = null;
+            message = 'ピースを はずしたよ。';
+            break;
+        case 'one':
+            if (count !== 1) {
+                count = 1;
+                reset();
+            }
+            break;
+        case 'two':
+            if (count !== 2) {
+                count = 2;
+                reset();
+            }
+            break;
+        case 'reveal':
+            stage = count;
+            message = '答えを 見ながら 1回ずつ ひらこう。';
+            break;
+        case 'unfold':
+            if (stage > 0)
+                stage--;
+            break;
+        case 'refold':
+            if (stage >= 0 && stage < count)
+                stage++;
+            break;
+    }
+    render(focus);
+});
+render();
+</script></body></html>
