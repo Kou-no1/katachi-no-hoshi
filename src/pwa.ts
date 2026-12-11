@@ -16,8 +16,11 @@ export function mountOfflineSettings(host: HTMLElement) {
   const workerUrl = new URL('./sw.js', document.baseURI);
   const controlled = () => navigator.serviceWorker.controller?.scriptURL === workerUrl.href;
   let statusSequence=0;
+  let retryTimer:number|undefined;
+  function retryStatus(){window.clearTimeout(retryTimer);retryTimer=window.setTimeout(()=>{if(!document.hidden)void show();},1500);}
   async function show() {
     const sequence=++statusSequence;
+    window.clearTimeout(retryTimer);
     if (!controlled()) {
       status.textContent = '教材を保存中です。通信できる状態で準備を終えてください。';
       return;
@@ -35,13 +38,14 @@ export function mountOfflineSettings(host: HTMLElement) {
       if(sequence!==statusSequence) return;
       if(!result.ready){
         status.textContent = '教材の保存が一部不足しています（'+result.stored+'/'+result.total+'）。通信できる状態で必要な教材を開いてください。';
+        if(navigator.onLine&&!document.hidden) retryStatus();
       } else if(registration?.waiting){
         status.textContent = '新しい版の準備ができました。学習を終えてから、このアプリのタブをすべて閉じて開き直してください。';
       } else {
         status.textContent = navigator.onLine ? 'オフライン学習の準備ができました。' : 'オフラインで学習しています。';
       }
     }catch {
-      if(sequence===statusSequence)status.textContent='オフライン教材の保存状況を確認できません。通信環境を確認してください。';
+      if(sequence===statusSequence){status.textContent='オフライン教材の保存状況を確認できません。通信環境を確認してください。';if(navigator.onLine&&!document.hidden)retryStatus();}
     }
   }
   if (!('serviceWorker' in navigator) || !window.isSecureContext) {

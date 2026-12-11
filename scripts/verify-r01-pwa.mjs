@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, extname, join, sep } from 'node:path';
 import { createRequire } from 'node:module';
@@ -15,6 +16,12 @@ const updated=build.slice(0,-1)+(build.endsWith('0')?'1':'0');
 const expectedBytes=files.reduce((n,f)=>n+f.bytes,0);
 assert.ok(expectedBytes<=12*1024*1024);
 assert.ok(files.length>20);
+for(const f of files){
+  const bytes=await readFile(join(dist,f.path));
+  assert.equal(bytes.length,f.bytes,f.path);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),f.sha,f.path);
+  assert.equal('sha256-'+createHash('sha256').update(bytes).digest('base64'),f.integrity,f.path);
+}
 assert.ok(!files.some(f=>/\.(mp4|webm|mp3|wav|ogg|m4a)$/i.test(f.path)));
 const nested='/katachi-no-hoshi/';
 const revisions=new Set();
@@ -39,6 +46,34 @@ const failures=[];
 const prefix='manabitane:katachi:r01-course:v1:attempt:';
 const report=(text)=>{results.push(text);console.log('PASS PWA '+text);};
 let browser;
+// Wait for the worker's explicit readiness signal, not merely the controller state.
+async function workerStatus(page, target='active'){
+  return page.evaluate(async target=>{
+    const registration=await navigator.serviceWorker.getRegistration();
+    const worker=target==='waiting'?registration?.waiting:navigator.serviceWorker.controller;
+    if(!worker)return null;
+    return new Promise(resolve=>{
+      const channel=new MessageChannel();
+      const timer=setTimeout(()=>{channel.port1.close();resolve(null);},3000);
+      channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data);};
+      try{worker.postMessage({type:'KATACHI_OFFLINE_STATUS'},[channel.port2]);}
+      catch{clearTimeout(timer);channel.port1.close();resolve(null);}
+    });
+  },target);
+}
+async function waitComplete(page,cacheName,site,target='active'){
+  const expected=files.map(f=>new URL(f.path,site).href).sort();
+  const until=Date.now()+90000;
+  let last;
+  do{
+    const status=await workerStatus(page,target);
+    const actual=await page.evaluate(async name=>(await (await caches.open(name)).keys()).map(r=>r.url).sort(),cacheName);
+    last={status,actual:actual.length,missing:expected.filter(u=>!actual.includes(u)),extra:actual.filter(u=>!expected.includes(u))};
+    if(status?.ready&&status.stored===expected.length&&status.total===expected.length&&!last.missing.length&&!last.extra.length)return last;
+    await delay(250);
+  }while(Date.now()<until);
+  throw Error('Offline cache never completed: '+JSON.stringify(last));
+}
 async function visit(page,site,route,ready){
   const response=await page.goto(new URL(route,site).href);
   if(response)assert.equal(response.status(),200,route);
@@ -57,6 +92,8 @@ async function suite(mount,width,label){
       const registration=await navigator.serviceWorker.getRegistration();
       return registration?.active?.state==='activated'&&navigator.serviceWorker.controller?.scriptURL===url;
     },site+'sw.js',{timeout:90000});
+    const complete=await waitComplete(page,cacheName,site);
+    console.log(label+' explicit ready status '+JSON.stringify(complete.status));
     const inventory=await page.evaluate(async({cacheName,site})=>{
       const cache=await caches.open(cacheName);
       const list=await cache.keys();
@@ -81,15 +118,22 @@ async function suite(mount,width,label){
     assert.deepEqual(inventory.icons,[[192,192],[512,512]]);
     assert.equal(inventory.manifest.scope,'./');
     assert.equal(inventory.manifest.start_url,'./#home');
-    const status=await page.evaluate(async()=>{
-      return new Promise(resolve=>{
-        const channel=new MessageChannel();
-        channel.port1.onmessage=e=>{channel.port1.close();resolve(e.data);};
-        navigator.serviceWorker.controller.postMessage({type:'KATACHI_OFFLINE_STATUS'},[channel.port2]);
-      });
-    });
+    const status=await workerStatus(page);
     assert.equal(status.ready,true);
     assert.equal(status.stored,files.length);
+    const mismatches=await page.evaluate(async({cacheName,site,files})=>{
+      const cache=await caches.open(cacheName);
+      const errors=[];
+      for(let i=0;i<files.length;i+=12)await Promise.all(files.slice(i,i+12).map(async f=>{
+        const r=await cache.match(new URL(f.path,site).href);
+        if(!r){errors.push(f.path+' missing');return;}
+        const bytes=await r.arrayBuffer();
+        const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+        if(bytes.byteLength!==f.bytes||digest!==f.sha)errors.push(f.path+' integrity');
+      }));
+      return errors;
+    },{cacheName,site,files});
+    assert.deepEqual(mismatches,[],'actual cached bytes must match build');
     report(label+' install / '+files.length+' verified files / manifest icons');
     await page.evaluate(()=>localStorage.setItem('katachi-planet:qa-preserve','keep'));
     await context.setOffline(true);
@@ -126,10 +170,7 @@ async function suite(mount,width,label){
     report(label+' offline original answer-draft reload and unknown route isolation');
     const evicted=site+'r01-motion/index.html';
     assert.equal(await page.evaluate(async({cacheName,evicted})=>(await caches.open(cacheName)).delete(evicted),{cacheName,evicted}),true);
-    const incomplete=await page.evaluate(()=>new Promise(resolve=>{
-      const ch=new MessageChannel();ch.port1.onmessage=e=>{ch.port1.close();resolve(e.data);};
-      navigator.serviceWorker.controller.postMessage({type:'KATACHI_OFFLINE_STATUS'},[ch.port2]);
-    }));
+    const incomplete=await workerStatus(page);
     assert.equal(incomplete.ready,false);
     assert.equal(incomplete.missing,1);
     const offlineMissing=await page.evaluate(async url=>(await fetch(url)).status,evicted);
@@ -145,6 +186,7 @@ async function suite(mount,width,label){
     revisions.add(mount);
     await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
     await page.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration())?.waiting),null,{timeout:90000});
+    await waitComplete(page,newCache,site,'waiting');
     assert.equal(await page.locator('[data-number]').inputValue(),'４','waiting update must not reload the active exercise');
     const names=await page.evaluate(()=>caches.keys());
     assert.ok(names.includes(cacheName)&&names.includes(newCache));
@@ -172,6 +214,7 @@ async function suite(mount,width,label){
       assert.ok(Object.hasOwn(after,key),'missing saved key '+key);
       if(key.startsWith(prefix)||key==='katachi-planet:qa-preserve')assert.equal(after[key],value,key);
     }
+    await waitComplete(page,newCache,site);
     await context.setOffline(true);
     await page.reload();await page.locator('[data-number]').waitFor();
     assert.equal(await page.locator('[data-number]').inputValue(),'４');

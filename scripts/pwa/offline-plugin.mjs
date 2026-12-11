@@ -35,8 +35,9 @@ const canonical = request => {
 const hex = bytes => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,'0')).join('');
 const assetUrl = entry => new URL(entry.path,SCOPE).href;
 const expected = new Set(FILES.map(assetUrl));
+const integrityRequest = entry => new Request(assetUrl(entry),{cache:'reload',credentials:'same-origin',redirect:'error',integrity:entry.integrity});
 async function verifiedResponse(entry) {
-  const response = await fetch(assetUrl(entry),{cache:'reload',credentials:'same-origin'});
+  const response = await fetch(integrityRequest(entry));
   if (!response.ok || response.redirected || response.type==='opaque') throw Error('Missing offline asset: '+entry.path);
   const bytes = await response.clone().arrayBuffer();
   if (bytes.byteLength!==entry.bytes || hex(await crypto.subtle.digest('SHA-256',bytes))!==entry.sha) throw Error('Version mismatch: '+entry.path);
@@ -48,11 +49,20 @@ async function inventory(cache) {
   return {missing, extra:[...keys].filter(key=>!expected.has(key)), count:keys.size};
 }
 async function populate(cache, list) {
-  // Fetch/hash in small groups, but serialize cache writes. Check the exact URL inventory after writes.
-  for (let i=0;i<list.length;i+=6) {
-    const group=list.slice(i,i+6);
-    const responses=await Promise.all(group.map(verifiedResponse));
-    for(let j=0;j<group.length;j++) await cache.put(assetUrl(group[j]), responses[j]);
+  // Cache.addAll is a single batch operation; SRI rejects mismatched asset bytes.
+  // Unlike sequential puts, a failed batch cannot leave a partially populated release.
+  if(list.length) await cache.addAll(list.map(integrityRequest));
+}
+async function verifyStored(cache) {
+  await ensureComplete(cache);
+  for(let i=0;i<FILES.length;i+=12){
+    await Promise.all(FILES.slice(i,i+12).map(async entry=>{
+      const response=await cache.match(assetUrl(entry));
+      if(!response)throw Error('Offline asset absent after batch: '+entry.path);
+      const data=await response.arrayBuffer();
+      if(data.byteLength!==entry.bytes||hex(await crypto.subtle.digest('SHA-256',data))!==entry.sha)
+        throw Error('Offline asset integrity check failed: '+entry.path);
+    }));
   }
 }
 async function ensureComplete(cache) {
@@ -69,7 +79,7 @@ self.addEventListener('install', event => {
     const cache = await caches.open(CACHE);
     try {
       await populate(cache,FILES);
-      await ensureComplete(cache);
+      await verifyStored(cache);
     } catch (error) {
       await caches.delete(CACHE);
       console.error('Offline install failed',error);
@@ -131,10 +141,11 @@ export function offlineGeometry() {
       const names=await walk(out);
       for(const name of required) if(!names.includes(name)) throw Error('PWA missing '+name);
       if(!names.some(n=>n.startsWith('assets/')&&n.endsWith('.js'))) throw Error('PWA build chunks missing');
+      if(new Set(names.map(n=>new URL(n,'https://offline.invalid/app/').href)).size!==names.length) throw Error('Duplicate offline asset URL');
       const files=[];
       for(const path of names){
         const data=await readFile(join(out,path));
-        files.push({path,bytes:data.length,sha:digest(data)});
+        files.push({path,bytes:data.length,sha:digest(data),integrity:'sha256-'+createHash('sha256').update(data).digest('base64')});
       }
       const bytes=files.reduce((n,f)=>n+f.bytes,0);
       if(bytes>maxBytes) throw Error('Offline bundle exceeds 12 MiB: '+bytes);
