@@ -10,7 +10,7 @@ import { spawn } from 'node:child_process';
 const { chromium } = createRequire(process.env.PLAYWRIGHT_PACKAGE || import.meta.url)('playwright');
 const dist = resolve('dist'), output = resolve(process.env.CHECK_OUTPUT || 'work/r01-release-browser');
 const mount = '/katachi-no-hoshi/';
-const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.mp4':'video/mp4','.webm':'video/webm','.vtt':'text/vtt; charset=utf-8','.woff2':'font/woff2'};
+const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.mp4':'video/mp4','.webm':'video/webm','.vtt':'text/vtt; charset=utf-8','.woff2':'font/woff2'};
 await mkdir(output,{recursive:true});
 const server = createServer(async (req,res)=>{
   try {
@@ -62,7 +62,7 @@ async function clickLink(page,selector,ready){
 }
 async function screenshot(page,name){await page.screenshot({path:join(output,name+'.png')});}
 async function navSuite(site,width,label){
-  const ctx=await browser.newContext({viewport:{width,height:900},hasTouch:width<1024,reducedMotion:'reduce',locale:'ja-JP',timezoneId:'Asia/Tokyo'});
+  const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width,height:900},hasTouch:width<1024,reducedMotion:'reduce',locale:'ja-JP',timezoneId:'Asia/Tokyo'});
   const p=await track(await ctx.newPage());
   try{
     await visit(p,site,'#home','.r01g-entry');
@@ -130,7 +130,7 @@ async function navSuite(site,width,label){
   }finally{await ctx.close();}
 }
 async function deepSuite(){
-  const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
+  const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
   const p=await track(await ctx.newPage());
   try{
     for(const mode of deepModes){
@@ -146,7 +146,7 @@ async function waitRows(p,count){
   await p.waitForFunction(({prefix,count})=>Object.keys(localStorage).filter(k=>k.startsWith(prefix)).length===count,{prefix,count});
 }
 async function recordsSuite(){
-  const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce',locale:'ja-JP'});
+  const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce',locale:'ja-JP'});
   const p=await track(await ctx.newPage()),q=await track(await ctx.newPage());
   try{
     const site=base+mount.slice(1);

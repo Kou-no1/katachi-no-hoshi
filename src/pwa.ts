@@ -13,10 +13,12 @@ export function mountOfflineSettings(host: HTMLElement) {
   const install = area.querySelector<HTMLButtonElement>('[data-install-app]')!;
   let prompt: InstallEvent | undefined;
   let registration: ServiceWorkerRegistration | undefined;
+  const workerUrl = new URL('./sw.js', document.baseURI);
+  const controlled = () => navigator.serviceWorker.controller?.scriptURL === workerUrl.href;
   function show() {
-    if (registration?.waiting && navigator.serviceWorker.controller) {
+    if (registration?.waiting && controlled()) {
       status.textContent = '新しい版の準備ができました。学習を終えてから、このアプリのタブをすべて閉じて開き直してください。';
-    } else if (navigator.serviceWorker.controller) {
+    } else if (controlled()) {
       status.textContent = navigator.onLine ? 'オフライン学習の準備ができました。' : 'オフラインで学習しています。';
     } else {
       status.textContent = '教材を保存中です。通信できる状態で準備を終えてください。';
@@ -47,13 +49,13 @@ export function mountOfflineSettings(host: HTMLElement) {
   window.addEventListener('online', show);
   window.addEventListener('offline', show);
   navigator.serviceWorker.addEventListener('controllerchange', show);
-  navigator.serviceWorker.register(new URL('./sw.js', document.baseURI), {scope:'./',updateViaCache:'none'})
+  navigator.serviceWorker.register(workerUrl, {scope:'./',updateViaCache:'none'})
     .then(reg => {
       registration = reg;
       const watch = () => {
         const installing = reg.installing;
         installing?.addEventListener('statechange', () => {
-          if (installing.state === 'redundant' && !navigator.serviceWorker.controller) {
+          if (installing.state === 'redundant' && !controlled()) {
             status.textContent = '教材を保存できませんでした。通信環境や端末容量を確認し、もう一度開いてください。';
           } else show();
         });

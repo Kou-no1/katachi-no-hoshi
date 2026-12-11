@@ -1,0 +1,161 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { resolve, extname, join, sep } from 'node:path';
+import { createRequire } from 'node:module';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const { chromium }=createRequire(process.env.PLAYWRIGHT_PACKAGE||import.meta.url)('playwright');
+const dist=resolve('dist'), output=resolve(process.env.CHECK_OUTPUT||'work/r01-release-browser/pwa');
+await mkdir(output,{recursive:true});
+const sw=await readFile(join(dist,'sw.js'),'utf8');
+const build=JSON.parse(sw.match(/^const BUILD = (.+);$/m)[1]);
+const files=JSON.parse(sw.match(/^const FILES = (.+);$/m)[1]);
+const updated=build.slice(0,-1)+(build.endsWith('0')?'1':'0');
+const expectedBytes=files.reduce((n,f)=>n+f.bytes,0);
+assert.ok(expectedBytes<=12*1024*1024);
+assert.ok(files.length>20);
+assert.ok(!files.some(f=>/\.(mp4|webm|mp3|wav|ogg|m4a)$/i.test(f.path)));
+const nested='/katachi-no-hoshi/';
+const revisions=new Set();
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2','.vtt':'text/vtt'};
+const server=createServer(async(req,res)=>{
+  try{
+    const u=new URL(req.url,'http://127.0.0.1');
+    const mount=u.pathname.startsWith(nested)?nested:'/';
+    let relative=decodeURIComponent(u.pathname.slice(mount.length));
+    if(relative==='unrelated.html'){res.writeHead(200,{'content-type':'text/plain','cache-control':'no-store'});return res.end('outside offline allowlist');}
+    if(!relative||relative.endsWith('/'))relative+='index.html';
+    const path=resolve(dist,relative);
+    if(!path.startsWith(dist+sep)){res.writeHead(403);return res.end();}
+    const data=relative==='sw.js'&&revisions.has(mount)?Buffer.from(sw.replace('const BUILD = '+JSON.stringify(build),'const BUILD = '+JSON.stringify(updated))):await readFile(path);
+    res.writeHead(200,{'content-type':mime[extname(path)]||'application/octet-stream','cache-control':'no-store','content-length':data.length});res.end(data);
+  }catch{res.writeHead(404);res.end();}
+});
+await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok);});
+const origin='http://127.0.0.1:'+server.address().port;
+const results=[];
+const failures=[];
+const prefix='manabitane:katachi:r01-course:v1:attempt:';
+const report=(text)=>{results.push(text);console.log('PASS PWA '+text);};
+let browser;
+async function visit(page,site,route,ready){
+  const response=await page.goto(new URL(route,site).href);
+  if(response)assert.equal(response.status(),200,route);
+  await page.locator(ready).first().waitFor({state:'visible',timeout:30000});
+}
+async function suite(mount,width,label){
+  const site=origin+mount, scope='katachi-pwa:v1:'+encodeURIComponent(site)+':';
+  const cacheName=scope+build, newCache=scope+updated;
+  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce',locale:'ja-JP',serviceWorkers:'allow'});
+  let page=await context.newPage();
+  const track=p=>p.on('pageerror',error=>failures.push(label+' '+error.message));
+  track(page);
+  try{
+    await visit(page,site,'#home','.r01g-entry');
+    await page.waitForFunction(async(url)=>{
+      const registration=await navigator.serviceWorker.getRegistration();
+      return registration?.active?.state==='activated'&&navigator.serviceWorker.controller?.scriptURL===url;
+    },site+'sw.js',{timeout:90000});
+    const inventory=await page.evaluate(async({cacheName,site})=>{
+      const cache=await caches.open(cacheName);
+      const list=await cache.keys();
+      const manifest=await (await fetch(new URL('manifest.webmanifest',site))).json();
+      const icons=[];
+      for(const entry of manifest.icons){
+        const bitmap=await createImageBitmap(await (await fetch(new URL(entry.src,site))).blob());
+        icons.push([bitmap.width,bitmap.height]);bitmap.close();
+      }
+      await (await caches.open('another-manabitane-app-qa')).put(new URL('unrelated.html',site).href,new Response('preserve'));
+      return {keys:list.map(r=>r.url),icons,manifest};
+    },{cacheName,site});
+    assert.equal(inventory.keys.length,files.length);
+    assert.ok(inventory.keys.every(k=>k.startsWith(site)));
+    assert.ok(!inventory.keys.some(k=>/\.(mp4|webm|mp3|wav|ogg|m4a)$/i.test(k)));
+    assert.deepEqual(inventory.icons,[[192,192],[512,512]]);
+    assert.equal(inventory.manifest.scope,'./');
+    assert.equal(inventory.manifest.start_url,'./#home');
+    report(label+' install / '+files.length+' verified files / manifest icons');
+    await page.evaluate(()=>localStorage.setItem('katachi-planet:qa-preserve','keep'));
+    await context.setOffline(true);
+    await page.reload();
+    await page.locator('.r01g-entry').waitFor();
+    await page.locator('.r01g-entry a[href="#check"]').click();
+    await page.locator('[data-r01-guide="index"]').waitFor();
+    assert.equal(await page.locator('[data-r01-topic]').count(),9);
+    const pages=[
+      ['r01-contrast/index.html?topic=left-right','#contrast [data-choice]'],
+      ['r01-workshop/index.html?mode=points','#workshop [data-mode]'],
+      ['r01-space/index.html?mode=net','#space [data-mode]'],
+      ['r01-motion/index.html?mode=net','#scene'],
+      ['r01-paper/index.html?unit=net','[data-pack-choice]'],
+      ['r01-deep/index.html#r01/guide','#app .r01-player h1'],
+      ['r01-course/index.html?course=turn','iframe.lesson-frame']
+    ];
+    for(const [route,ready] of pages)await visit(page,site,route,ready);
+    await page.frameLocator('iframe.lesson-frame').locator('[data-act="hint"]').click();
+    await page.waitForFunction(prefix=>Object.keys(localStorage).some(k=>k.startsWith(prefix)),prefix);
+    await visit(page,site,'r01-course/index.html?view=records','.record-metrics');
+    assert.equal(await page.locator('.record-metrics strong').first().innerText(),'1');
+    await page.reload();await page.locator('.record-metrics').waitFor();
+    assert.equal(await page.locator('.record-metrics strong').first().innerText(),'1');
+    report(label+' offline home + all 7 R01 pages + actual hint record reload');
+    await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
+    await page.locator('[data-number]').fill('４');
+    await page.reload();await page.locator('[data-number]').waitFor();
+    assert.equal(await page.locator('[data-number]').inputValue(),'４');
+    const untouched=await page.evaluate(async url=>{
+      try{await fetch(url);return false;}catch{return true;}
+    },site+'unrelated.html');
+    assert.equal(untouched,true,'unknown routes must not be replaced by cached app shell');
+    report(label+' offline original answer-draft reload and unknown route isolation');
+    await context.setOffline(false);
+    const snapshot=await page.evaluate(()=>Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)])));
+    revisions.add(mount);
+    await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
+    await page.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration())?.waiting),null,{timeout:90000});
+    assert.equal(await page.locator('[data-number]').inputValue(),'４','waiting update must not reload the active exercise');
+    const names=await page.evaluate(()=>caches.keys());
+    assert.ok(names.includes(cacheName)&&names.includes(newCache));
+    assert.ok(names.includes('another-manabitane-app-qa'));
+    report(label+' update waits for running lesson; old and new builds coexist');
+    await page.close();
+    // Observe cache cleanup from the worker, without opening a new controlled document prematurely.
+    let activated=false;
+    for(let i=0;i<80&&!activated;i++){
+      for(const worker of context.serviceWorkers()){
+        try{activated=await worker.evaluate(async({cacheName,newCache})=>{
+          const keys=await caches.keys();return !keys.includes(cacheName)&&keys.includes(newCache)&&keys.includes('another-manabitane-app-qa');
+        },{cacheName,newCache});}catch{}
+        if(activated)break;
+      }
+      if(!activated)await delay(250);
+    }
+    assert.ok(activated,'new worker activates and removes only its prior version after old tab closes');
+    page=await context.newPage();track(page);
+    await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
+    assert.equal(await page.locator('[data-number]').inputValue(),'４');
+    const after=await page.evaluate(()=>Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)])));
+    for(const [key,value] of Object.entries(snapshot)){
+      // Opening a task may legitimately refresh resume/opened timestamps. No learning data is erased.
+      assert.ok(Object.hasOwn(after,key),'missing saved key '+key);
+      if(key.startsWith(prefix)||key==='katachi-planet:qa-preserve')assert.equal(after[key],value,key);
+    }
+    await context.setOffline(true);
+    await page.reload();await page.locator('[data-number]').waitFor();
+    assert.equal(await page.locator('[data-number]').inputValue(),'４');
+    report(label+' activated update preserves draft, course records, sibling app cache; offline again');
+    await page.screenshot({path:join(output,label+'.png')});
+  }finally{await context.close();}
+}
+try{
+  browser=await chromium.launch({headless:true});
+  await suite('/',390,'root-390');
+  await suite(nested,768,'nested-768');
+  assert.deepEqual(failures,[],'application exceptions');
+  console.log('PWA gate passed: '+results.length+' scenarios; '+files.length+' files / '+expectedBytes+' bytes (video excluded)');
+}catch(error){console.error(error);process.exitCode=1;}
+finally{
+  await writeFile(join(output,'report.json'),JSON.stringify({results,failures,build,files:files.length,bytes:expectedBytes,passed:process.exitCode!==1},null,2));
+  await browser?.close();await new Promise(ok=>server.close(ok));
+}
