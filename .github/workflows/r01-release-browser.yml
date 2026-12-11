@@ -1,0 +1,38 @@
+name: R01 release browser checks
+on:
+  push:
+    branches:
+      - feature/r01-integrated-v022
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Install isolated browser test tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/r01-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+          node "$RUNNER_TEMP/r01-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Check built app over real HTTP
+        env:
+          PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/r01-browser/package.json
+          CHECK_OUTPUT: work/r01-release-browser
+        run: node scripts/verify-r01-release-browser.mjs
+      - name: Store browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r01-release-browser-evidence
+          path: work/r01-release-browser/
+          if-no-files-found: ignore
