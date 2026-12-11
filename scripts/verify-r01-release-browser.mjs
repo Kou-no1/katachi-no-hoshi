@@ -115,9 +115,9 @@ async function navSuite(site,width,label){
     await clickLink(p,'.el-links a[href^="#print/"]','.el-paper-v27');
     const seeds=await p.locator('[data-paper-group="student"] [data-paper-seed]').evaluateAll(xs=>xs.map(x=>x.dataset.paperSeed));
     assert.ok(seeds.length>0);
-    await p.locator('input[name="el-paper-scope"][value="both"]').check();
+    await p.locator('label.el-paper-option:has(input[name="el-paper-scope"][value="both"])').click();
     assert.deepEqual(await p.locator('[data-paper-group="key"] [data-paper-seed]').evaluateAll(xs=>xs.map(x=>x.dataset.paperSeed)),seeds);
-    await p.locator('input[name="el-paper-scope"][value="key"]').check();
+    await p.locator('label.el-paper-option:has(input[name="el-paper-scope"][value="key"])').click();
     assert.equal(await p.locator('[data-paper-group="student"]').count(),0);
     await screenshot(p,label+'-worksheet');
     await clickLink(p,'.el-paper-controls a[href^="#task/"]','[data-number]');
