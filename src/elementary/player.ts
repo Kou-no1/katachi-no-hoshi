@@ -375,78 +375,64 @@ export function mountWorksheet(
   const task = elementaryTask(id),
     seed = canonicalSeed(id, rawSeed),
     abort = new AbortController();
+  const counts = [1, 2, 4, 6].filter(n => n <= task.variantCount);
+  const option = (name: string, value: string, label: string, checked: boolean) =>
+    '<label class="el-paper-option"><input type="radio" name="' + name + '" value="' + value + '"' +
+    (checked ? ' checked' : '') + '><span>' + svgEscape(label) + '</span></label>';
   host.innerHTML =
-    '<section class="el-paper"><div class="el-paper-controls"><h1>図形の プリント</h1><p>' +
-    svgEscape(task.title) +
-    '</p>' +
-    '<label>問題の 数 <select data-count>' +
-    [1, 2, 4, 6]
-      .filter((n) => n <= task.variantCount)
-      .map((n) => '<option ' + (n === 2 ? 'selected' : '') + '>' + n + '</option>')
-      .join('') +
-    '</select></label>' +
-    '<label>むずかしさ <select data-level><option value="basic">きほん</option><option value="standard">ひょうじゅん</option><option value="extra">ちょうせん</option></select></label>' +
-    '<label><input type="checkbox" data-grid> ほうがんを つける</label><label><input type="checkbox" data-solutions checked> 答えと 考え方を つける</label>' +
-    '<button class="button button-primary" data-print>いんさつする</button><a class="button" href="' +
-    elementaryHref(id, seed, daily) +
-    '">問題へ</a></div><div class="el-sheets"></div></section>';
+    '<section class="el-paper el-paper-v27"><div class="el-paper-controls"><h1>図形の プリント</h1><p>' +
+    svgEscape(task.title) + '</p>' +
+    '<fieldset><legend>問題の 数</legend><div class="el-paper-options">' +
+    counts.map(n => option('el-paper-count', String(n), n + '問', n === (counts.includes(2) ? 2 : counts[0]))).join('') +
+    '</div></fieldset><fieldset><legend>むずかしさ</legend><div class="el-paper-options">' +
+    option('el-paper-level', 'basic', 'きほん', true) +
+    option('el-paper-level', 'standard', 'ひょうじゅん', false) +
+    option('el-paper-level', 'extra', 'ちょうせん', false) +
+    '</div></fieldset><fieldset><legend>いんさつするもの</legend><div class="el-paper-options">' +
+    option('el-paper-scope', 'student', '問題だけ', true) +
+    option('el-paper-scope', 'key', '答えだけ', false) +
+    option('el-paper-scope', 'both', '問題と答え', false) +
+    '</div></fieldset><label class="el-paper-grid-option"><input type="checkbox" data-grid> ほうがんを つける</label>' +
+    '<div class="el-paper-actions"><button type="button" class="button button-primary" data-print>いんさつする</button>' +
+    '<a class="button" href="' + elementaryHref(id, seed, daily) + '">問題へ</a><a class="button" href="./r01-paper/index.html">基礎のプリント工房</a></div>' +
+    '<p class="el-paper-summary" aria-live="polite"></p></div><div class="el-sheets"></div></section>';
   const query = <T extends HTMLElement>(s: string) => host.querySelector<T>(s)!;
+  const value = (name: string) => query<HTMLInputElement>('input[name="' + name + '"]:checked').value;
   const exposed = new Set<number>();
   function draw() {
-    const count = Number(query<HTMLSelectElement>('[data-count]').value),
-      level = query<HTMLSelectElement>('[data-level]').value as PaperLevel;
-    const grid = query<HTMLInputElement>('[data-grid]').checked,
-      answers = query<HTMLInputElement>('[data-solutions]').checked;
+    const count = Number(value('el-paper-count')),
+      level = value('el-paper-level') as PaperLevel,
+      scope = value('el-paper-scope'),
+      grid = query<HTMLInputElement>('[data-grid]').checked;
     const seeds = sheetSeeds(id, seed, count, level);
+    // Preserve the existing exposure contract: one callback per shown seed per mount.
+    // Merely switching answer / problem view must not count as a new exposure.
     for (const shown of seeds) {
       if (!exposed.has(shown)) {
         exposed.add(shown);
         onExposure?.(id, String(shown));
       }
     }
-    const section = (key: boolean) =>
-      seeds
-        .map((s, index) => {
-          const p = makeProblem(id, s);
-          const choices = p.options.map((o) => svgEscape(o.text)).join('　');
-          const scaffold =
-            level === 'basic'
-              ? '<p>てがかり　' + svgEscape(p.hint) + '</p>'
-              : level === 'extra'
-                ? '<p>考え方も かこう。図に しるしを つけて、どうして そうなるか せつめいしよう。</p>'
-                : '';
-          return (
-            '<section class="el-paper-question"><h3>' +
-            (index + 1) +
-            '．' +
-            svgEscape(p.prompt) +
-            '</h3>' +
-            drawing(p, [], key, false, grid) +
-            (key
-              ? '<p><b>' + svgEscape(answerText(p)) + '</b>　' + svgEscape(p.explanation) + '</p>'
-              : scaffold +
-                '<p>' +
-                choices +
-                '</p><div class="el-writing ' +
-                (grid ? 'el-grid' : '') +
-                '">答え　' +
-                (p.unit ? '（' + svgEscape(p.unit) + '）' : '') +
-                '</div>') +
-            '</section>'
-          );
-        })
-        .join('');
-    query('.el-sheets').innerHTML =
-      '<div class="el-paper-group"><h2>' +
-      svgEscape(task.title) +
-      '</h2><p>' +
-      task.grade +
-      '　・　なまえ　　　　　　　　　　　　</p>' +
-      section(false) +
-      '</div>' +
-      (answers
-        ? '<div class="el-paper-group el-paper-key"><h2>答えと 考え方</h2>' + section(true) + '</div>'
-        : '');
+    const entries = seeds.map(s => ({ seed: s, problem: makeProblem(id, s) }));
+    function section(key: boolean) {
+      return entries.map(({ seed: itemSeed, problem: p }, index) => {
+        const choices = p.options.map(o => '<span class="el-paper-choice"><span class="el-paper-checkmark" aria-hidden="true"></span>' + svgEscape(o.text) + '</span>').join('');
+        const scaffold = level === 'basic' ? '<p class="el-paper-hint">てがかり　' + svgEscape(p.hint) + '</p>' : '';
+        const answerArea = '<div class="el-paper-choices">' + choices + '</div>' +
+          '<div class="el-writing' + (grid ? ' el-grid' : '') + '"><span>答え' + (p.unit ? '（' + svgEscape(p.unit) + '）' : '') + '</span></div>' +
+          '<div class="el-paper-reason"><span>' + (level === 'extra' ? '図にしるしをつけて、考え方をかこう。' : '図や式で考えたこと（かけるとき）') + '</span></div>';
+        return '<section class="el-paper-question" data-paper-seed="' + itemSeed + '"><h3><span class="el-paper-number">' +
+          (index + 1) + '</span>' + svgEscape(p.prompt) + '</h3><div class="el-paper-body"><div class="el-paper-figure">' +
+          drawing(p, [], key, false, grid) + '</div><div class="el-paper-response">' +
+          (key ? '<p class="el-paper-answer"><b>答え　' + svgEscape(answerText(p)) + '</b></p><p class="el-paper-explanation">考え方　' + svgEscape(p.explanation) + '</p>' : scaffold + answerArea) +
+          '</div></div></section>';
+      }).join('');
+    }
+    const group = (key: boolean) => '<div class="el-paper-group' + (key ? ' el-paper-key' : '') + '" data-paper-group="' + (key ? 'key' : 'student') + '"><h2>' +
+      (key ? '答えと 考え方｜' : '') + svgEscape(task.title) + '</h2><p class="el-paper-meta">' + svgEscape(task.grade) +
+      '　・　' + (key ? '先生・おうちの方へ' : 'なまえ　　　　　　　　　　　　') + '</p>' + section(key) + '</div>';
+    query('.el-sheets').innerHTML = (scope !== 'key' ? group(false) : '') + (scope !== 'student' ? group(true) : '');
+    query('.el-paper-summary').textContent = seeds.length + '問・' + (scope === 'both' ? '問題と答え' : scope === 'key' ? '答えだけ' : '問題だけ') + 'を表示しています。';
   }
   draw();
   host.addEventListener('change', draw, { signal: abort.signal });

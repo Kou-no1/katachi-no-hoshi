@@ -1,0 +1,100 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>カタチのほし｜くらべる れんしゅう</title><style>*{box-sizing:border-box}html{color-scheme:light}body{margin:0;background:#edf2f8;color:#203653;font-family:"Noto Sans CJK JP","Noto Sans JP",sans-serif;line-height:1.6}header{background:#fff;border-bottom:1px solid #c0ccda;padding:14px 18px}header strong{font-size:1.25rem;display:block}header small{color:#51647b}main{max-width:920px;margin:auto;padding:clamp(10px,3vw,28px)}button,a,summary{touch-action:manipulation}button,a{font:inherit}button,.bottom a{border:1.5px solid #829bb7;border-radius:12px;min-height:48px;padding:10px 12px;background:#fff;color:#203653;cursor:pointer;font-weight:650;white-space:normal}button:disabled{cursor:default;opacity:.65}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #b36d23;outline-offset:3px}button[aria-pressed=true]{border:3px solid #244f7a;background:#e5effa;padding:8.5px 10.5px}nav.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:14px}.lesson{background:#fff;border:1px solid #cad7e4;border-radius:20px;padding:clamp(14px,3vw,28px)}h1{font-size:clamp(1.45rem,4vw,2rem);line-height:1.25;margin:.3em 0}h2{font-size:1.15rem}p{margin:8px 0}.eyebrow{display:flex;justify-content:space-between;gap:10px;color:#546d85;font-size:.85rem;font-weight:700}.change{font-size:.95rem;color:#5a6d84}.condition{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:#e8eff8;border-radius:10px;padding:8px 12px}.condition span{font-size:.8rem;color:#52647c}.condition strong{font-size:1.2rem}.prompt{font-size:clamp(1.08rem,3.2vw,1.35rem);font-weight:700;margin-top:16px}.original{max-width:230px;margin:6px auto 12px}.original svg,.choices svg,.compare-grid svg{width:100%;height:auto;display:block}.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:570px;margin:0 auto 16px}.choices button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:10px;font-size:1.05rem}.choices button strong{font-size:1.45rem;line-height:1.25}.choices button svg{max-width:180px}.choices button[aria-pressed=true]{padding:8.5px}.choices button.correct{outline:3px solid #315a80;opacity:1}.choices button.retry{outline:3px dashed #a9742c;opacity:1}.actions,.bottom{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}.primary{background:#244f7a;color:#fff;border-color:#244f7a}.message{margin:14px 0;min-height:3em;line-height:1.75}.message:empty{min-height:0;margin:6px}.message:not(:empty){border-left:4px solid #597c9f;background:#edf3fa;padding:10px 12px}.comparison{background:#f4f7fa;border:1px solid #c8d5e4;border-radius:14px;padding:12px;margin:12px 0}.compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.compare-grid>div{min-width:0;background:white;border:1px solid #d0dae4;border-radius:10px;padding:8px}.compare-grid svg{max-width:155px;margin:auto}.compare-grid p{font-size:.85rem}details summary{min-height:48px;display:list-item;padding:12px 4px;font-weight:700;cursor:pointer}.adult{margin-top:16px;border-top:1px solid #cbd5e2;font-size:.9rem;color:#4b6079}.bottom a{text-decoration:none;display:inline-flex;align-items:center}footer{padding:10px 0 0;color:#54647a;font-size:.85rem}@media(max-width:370px){.topics{grid-template-columns:repeat(2,minmax(0,1fr))!important}.topics button,.actions button{font-size:.88rem;padding:8px}.choices{gap:8px}.lesson{padding:12px}.compare-grid{gap:6px}.compare-grid strong{font-size:.85rem}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head><body><header><strong>カタチのほし</strong><small>図形の きほん｜くらべる れんしゅう</small></header><main><div id="contrast"></div><footer>時間制限なし・この練習の正誤は保存しません。</footer></main><script type="module">const TOPICS = ['left-right', 'rotate', 'mirror', 'transform'];
+const LABEL = { 'left-right': 'みぎ・ひだり', rotate: 'くるっと まわす', mirror: 'かがみの かたち', transform: '回す？ うつす？' };
+const normalizeSeed = (raw) => { const v = typeof raw === 'number' ? raw : typeof raw === 'string' && /^\d{1,9}$/.test(raw) ? Number(raw) : 0; return Number.isSafeInteger(v) && v >= 0 ? v % 1000 : 0; };
+const normalizeTopic = (t) => TOPICS.includes(t) ? t : 'left-right';
+const cw = ([x, y]) => [-y, x]; // screen y increases downward
+const ccw = ([x, y]) => [y, -x];
+const reflectX = ([x, y]) => [-x, y];
+const reflectY = ([x, y]) => [x, -y];
+const shapeKey = (s) => s.map(([x, y]) => `${x},${y}`).sort().join(';');
+const sameShape = (a, b) => shapeKey(a) === shapeKey(b);
+const shapeAt = (n) => { const base = [[0, 0], [1, 0], [2, 0], [0, 1]]; const turns = n % 4; return base.map(p => { let q = p; for (let i = 0; i < turns; i++)
+    q = cw(q); return q; }); };
+function arrange(first, second, swap) { if (sameShape(first, second))
+    throw Error('indistinguishable choices'); return { choices: swap ? { A: second, B: first } : { A: first, B: second }, first: swap ? 'B' : 'A', second: swap ? 'A' : 'B' }; }
+function question(rawTopic, rawSeed, stage) {
+    const topic = normalizeTopic(rawTopic), seed = normalizeSeed(rawSeed), swap = !!(Math.floor(seed / 4) % 2), reverse = !!(Math.floor(seed / 8) % 2), second = Boolean(stage) !== reverse;
+    if (topic === 'left-right') {
+        const side = seed % 2 ? 'left' : 'right', heading = second ? 'down' : 'up', sideText = side === 'right' ? '右' : '左';
+        const correct = (heading === 'up') === (side === 'right') ? 'B' : 'A';
+        return { topic, seed, stage, condition: heading === 'up' ? '上を むいている' : '下を むいている', change: '人の 向きだけを 変える', prompt: `この人の ${sideText}手は どちら？`, choices: { A: [[-2, 0]], B: [[2, 0]] }, correct, original: [], heading, side, hint: `この人と 同じ向きに 立って、自分の ${sideText}手を あげてみよう。`, reason: `上から見た図だよ。人の向きが${heading === 'up' ? '上' : '下'}なので、この人の${sideText}手は画面の${correct === 'A' ? '左' : '右'}側。`, compare: '人の向きが反対になると、画面で見える左右も反対になる。人自身の右手・左手は変わらない。', real: '人形と同じ向きに立って手を上げよう。次は人形だけを半回転させて、同じ手を指そう。', ability: heading === 'up' ? 'S09' : 'S10' };
+    }
+    if (topic === 'rotate') {
+        const original = shapeAt(seed), a = arrange(original.map(cw), original.map(ccw), swap), clockwise = !second;
+        return { topic, seed, stage, condition: clockwise ? '右へ 90°' : '左へ 90°', change: '回す 向きだけを 変える', prompt: `中心 O の まわりに ${clockwise ? '右' : '左'}へ 90° 回した形は？`, choices: a.choices, correct: clockwise ? a.first : a.second, original, hint: '長い辺の先だけに 注目しよう。中心 O からの距離を変えず、指定された向きに回すよ。', reason: `中心 O は動かさず、すべてのマスを${clockwise ? '右' : '左'}へ90°回した形。裏返さないよ。`, compare: '同じ形と同じ角度でも、回す向きが違うと、できる形の向きが変わる。', real: 'L字に切った紙を中心で押さえ、裏返さず右へ90°、次は元に戻して左へ90°回そう。', ability: 'G09' };
+    }
+    if (topic === 'mirror') {
+        const p = [seed % 2 ? 2 : 1, Math.floor(seed / 2) % 2 ? -2 : 2], original = [p], a = arrange([reflectX(p)], [reflectY(p)], swap), vertical = !second;
+        return { topic, seed, stage, condition: vertical ? 'たての 折り目' : 'よこの 折り目', change: '折り目の 向きだけを 変える', prompt: '折り目で ぴったり 重なる点は どちら？', choices: a.choices, correct: vertical ? a.first : a.second, original, axis: vertical ? 'vertical' : 'horizontal', hint: '折り目に直角に進もう。反対側の、折り目から同じ距離の場所を探すよ。', reason: `${vertical ? 'たて' : 'よこ'}の折り目に直角に、反対側へ同じ距離だけ移した点。`, compare: '折り目の向きが変わると、点が移る向きも変わる。折り目からの距離は等しい。', real: '方眼紙に点をかき、たての折り目で重ねよう。次に同じ点をよこの折り目で重ねよう。', ability: 'G19' };
+    }
+    // A quarter-turn and a reflection of the same asymmetric shape have opposite handedness.
+    const original = shapeAt(seed), a = arrange(original.map(cw), original.map(reflectX), swap), mirror = second;
+    return { topic, seed, stage, condition: mirror ? 'たての 折り目で うつす' : '中心 O から 右へ90°', change: '形の 変え方だけを 変える', prompt: mirror ? 'たての折り目で うつした形は？' : '中心 O のまわりに 右へ90° 回した形は？', choices: a.choices, correct: mirror ? a.second : a.first, original, axis: mirror ? 'vertical' : undefined, hint: mirror ? '折り目の反対側で同じ距離のマスへ。' : '中心 O からの距離を保って、裏返さずに右へ回すよ。', reason: mirror ? '鏡映は折り目の反対側に同じ距離だけ移す。回転ではないよ。' : '回転は中心のまわりを回す。鏡映のように裏返さないよ。', compare: '元の形は同じ。回転と鏡映は違う操作なので、長い辺と短い辺の位置関係を比べてみよう。', real: 'L字の紙を回す場合と、折り目で裏返す場合の違いを、机の上で確かめよう。', ability: mirror ? 'G19' : 'G09' };
+}
+function feedback(q, answer) { return answer === q.correct ? { correct: true, text: 'できた！ ' + q.reason } : { correct: false, text: 'もういちど 図を見てみよう。 ' + q.hint }; }
+
+const $ = (s) => document.querySelector(s);
+const root = $('#contrast');
+const params = new URLSearchParams(location.search);
+let topic = normalizeTopic(params.get('topic')), seed = normalizeSeed(params.get('seed')), stage = 0, choice = null, checked = false, hint = false, results = [null, null];
+const esc = (s) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cell = 25, center = 105;
+function grid(s, axis, point = false, showOrigin = true) { let g = ''; for (let i = -3; i <= 3; i++) {
+    const p = center + i * cell;
+    g += `<path d="M${p} 17V193M17 ${p}H193" stroke="#d8e1eb" stroke-width="1"/>`;
+} let marks = s.map(([x, y]) => point ? `<circle cx="${center + x * cell}" cy="${center + y * cell}" r="7" fill="#1f476e" stroke="#fff" stroke-width="2"/>` : `<rect x="${center + x * cell - 12.5}" y="${center + y * cell - 12.5}" width="25" height="25" fill="#b8d4ee" stroke="#234b78" stroke-width="2"/>`).join(''); let line = axis ? `<path d="${axis === 'vertical' ? 'M105 12V198' : 'M12 105H198'}" fill="none" stroke="#b36d23" stroke-width="3" stroke-dasharray="7 4"/>` : ''; return `<svg viewBox="0 0 210 210" aria-hidden="true" focusable="false"><rect x="10" y="10" width="190" height="190" rx="12" fill="#fff" stroke="#b6c8da"/>${g}${marks}${line}${showOrigin ? '<circle cx="105" cy="105" r="4" fill="#21354f"/><text x="115" y="101" font-size="13" font-weight="700" fill="#21354f" stroke="white" stroke-width="3" paint-order="stroke">O</text>' : ''}</svg>`; }
+function person(q, picked = null) { const up = q.heading === 'up', angle = up ? 0 : 180; return `<svg viewBox="0 0 300 190" aria-hidden="true" focusable="false"><rect x="6" y="6" width="288" height="178" rx="18" fill="#f3f7fb" stroke="#c6d4e3"/><g transform="rotate(${angle} 150 95)" stroke="#24496d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M150 44L140 56H160Z" fill="#b36d23" stroke="none"/><path d="M150 60V48" stroke="#b36d23"/><rect x="126" y="88" width="48" height="39" rx="14" fill="#a7c6e7"/><circle cx="150" cy="80" r="19" fill="#f2d4ac"/><path d="M146 62L150 57L154 62" fill="#f2d4ac"/><path d="M127 101H89M173 101H211"/><circle cx="89" cy="101" r="10" fill="#f2d4ac"/><circle cx="211" cy="101" r="10" fill="#f2d4ac"/><path d="M139 127V144M161 127V144"/></g>${picked ? `<rect x="${picked === 'A' ? 23 : 227}" y="77" width="50" height="45" rx="9" fill="none" stroke="#b36d23" stroke-width="3"/>` : ''}<g font-size="20" font-weight="700" fill="#24496d"><text x="48" y="101" text-anchor="middle">A</text><text x="252" y="101" text-anchor="middle">B</text></g><path d="M58 106H77M223 106H242" stroke="#536b85" stroke-width="2" stroke-dasharray="3 3"/></svg>`; }
+const describe = (s) => s.map(([x, y]) => `${x === 0 ? '中央' : x > 0 ? `右${x}` : `左${-x}`}・${y === 0 ? '中央' : y > 0 ? `下${y}` : `上${-y}`}`).join('、');
+function draw() {
+    const q = question(topic, seed, stage);
+    const result = checked && choice ? feedback(q, choice) : null;
+    root.innerHTML = `<nav class="topics" aria-label="分野をえらぶ">${TOPICS.map(t => `<button data-topic="${t}" aria-pressed="${t === topic}">${esc(LABEL[t])}</button>`).join('')}</nav><section class="lesson"><div class="eyebrow"><span>くらべる れんしゅう</span><span>その ${stage + 1} / 2</span></div><h1>${esc(LABEL[topic])}</h1><p class="change">${esc(q.change)}</p><div class="condition"><span>いまの 条件</span><strong>${esc(q.condition)}</strong></div><p class="prompt" id="question">${esc(q.prompt)}</p><div class="original" role="img" aria-label="${esc(topic === 'left-right' ? `上から見た人物。${q.heading === 'up' ? '上' : '下'}向き。Aは画面の左、Bは画面の右。` : `元の図：${describe(q.original)}。${q.axis ? q.axis === 'vertical' ? '縦の折り目。' : '横の折り目。' : ''}`)}">${topic === 'left-right' ? person(q) : grid(q.original, q.axis, topic === 'mirror')}</div><div class="choices" role="group" aria-label="答えを えらぶ">${['A', 'B'].map(c => `<button data-choice="${c}" aria-pressed="${choice === c}" ${checked ? 'disabled' : ''} aria-label="${esc(topic === 'left-right' ? `${c} 画面の${c === 'A' ? '左' : '右'}側` : `${c} ${describe(q.choices[c])}`)}" class="${result && choice === c ? (result.correct ? 'chosen correct' : 'chosen retry') : choice === c ? 'chosen' : ''}"><strong>${c}</strong>${topic === 'left-right' ? `<span>画面の${c === 'A' ? '左' : '右'}側</span>` : grid(q.choices[c], undefined, topic === 'mirror')}</button>`).join('')}</div><div class="actions"><button class="primary" data-act="check" ${!choice || checked ? 'disabled' : ''}>たしかめる</button><button data-act="hint" aria-expanded="${hint}" ${hint ? 'disabled' : ''}>ヒント</button>${checked && !result?.correct ? '<button data-act="retry">もういちど</button>' : ''}<button data-act="compare">${stage === 0 ? '条件を 変える →' : '前の 条件へ'}</button></div><div id="message" class="message" role="status" aria-live="polite">${result ? `<strong>${esc(result.text)}</strong>` : ''}${hint ? `<p>${esc(q.hint)}</p>` : ''}</div>${stage === 1 ? `<section class="comparison"><h2>2つの 条件を くらべよう</h2><div class="compare-grid">${[0, 1].map(i => { const v = question(topic, seed, i); return `<div><strong>その ${i + 1}　${esc(v.condition)}</strong><div role="img" aria-label="${esc(topic === 'left-right' ? `${v.heading === 'up' ? '上' : '下'}向き${results[i] ? '、選んだ手 ' + results[i] : ''}` : `${results[i] ? '選んだ図 ' + results[i] : '元の図'} ${describe(results[i] ? v.choices[results[i]] : v.original)} ${v.condition}`)}">${topic === 'left-right' ? person(v, results[i]) : grid(results[i] ? v.choices[results[i]] : v.original, v.axis, topic === 'mirror')}</div><p>${results[i] ? `選んだ答え：${results[i]}（${topic === 'left-right' ? '手' : topic === 'mirror' ? '点' : '形'}）` : '元の図（まだ 確かめていないよ）'}</p></div>`; }).join('')}</div><details><summary>考え方を みる</summary><p>${esc(q.compare)}</p></details></section>` : ''}<div class="bottom"><button data-act="new">ちがう 図で れんしゅう</button><a href="${topic === 'transform' ? '../#check/rotate' : '../#check/' + topic}" data-back>学び直しナビへ</a></div><details class="adult"><summary>おうちの方・先生へ</summary><p>${esc(q.real)}</p><p>一度の誤答から原因を決めません。2つの課題で変えた条件を見比べ、手がかりを使ったかどうかも観察してください。正誤やヒントの利用はこの画面の中だけで扱い、既存の学習記録・星・能力評価には追加しません。</p></details></section>`;
+}
+function reset() { stage = 0; choice = null; checked = false; hint = false; results = [null, null]; }
+function focus(sel) { root.querySelector(sel)?.focus({ preventScroll: true }); }
+root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled)
+    return; const t = b.dataset.topic, c = b.dataset.choice, act = b.dataset.act; if (t) {
+    topic = normalizeTopic(t);
+    reset();
+    draw();
+    focus(`[data-topic="${topic}"]`);
+    return;
+} if (c === 'A' || c === 'B') {
+    choice = c;
+    draw();
+    focus(`[data-choice="${c}"]`);
+    return;
+} if (act === 'check' && choice && !checked) {
+    checked = true;
+    results[stage] = choice;
+    draw();
+    focus(feedback(question(topic, seed, stage), choice).correct ? '[data-act="compare"]' : '[data-act="retry"]');
+}
+else if (act === 'hint') {
+    hint = true;
+    draw();
+    focus('[data-act="compare"]');
+}
+else if (act === 'retry') {
+    checked = false;
+    choice = null;
+    draw();
+    focus('[data-choice="A"]');
+}
+else if (act === 'compare') {
+    stage = stage === 0 ? 1 : 0;
+    choice = null;
+    checked = false;
+    hint = false;
+    draw();
+    focus('[data-choice="A"]');
+}
+else if (act === 'new') {
+    seed = (seed + 1) % 1000;
+    reset();
+    draw();
+    focus('[data-choice="A"]');
+} });
+draw();
+</script></body></html>

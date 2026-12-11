@@ -1,4 +1,6 @@
 import { cardHome } from './home-cards';
+import { guideEntry, guidePage, GUIDE_UNIT_TOPICS } from './r01-guide';
+import './r01-guide.css';
 import { researchLinks, researchUnit } from './research';
 import { growthSummary, learnerGrowth, revisitHref, stampMark } from './learner-growth';
 import { LEARNING_LABS, labCompletedCount } from '../curriculum';
@@ -88,7 +90,12 @@ try {
 } catch {
   /* settings are optional */
 }
-function home() { return cardHome(prefs); }
+function paperStudioEntry(topic = '') {
+  const topics: Record<string, string> = { P08: 'transform', P09: 'transform', P10: 'left-right', P13: 'blocks', E11: 'net' };
+  const query = Object.hasOwn(topics, topic) ? '?unit=' + topics[topic] : '';
+  return '<section class="panel" aria-label="紙の教材"><h2>図形のプリント工房</h2><p>先生・おうちの方へ。基礎A・復習B、点と線から展開図まで6系統の図入りA4プリントを選べます。</p><a class="button button-primary" style="min-height:48px;display:inline-flex;align-items:center;max-width:100%;white-space:normal" href="./r01-paper/index.html' + query + '">プリント工房をひらく</a></section>';
+}
+function home() { return cardHome(prefs) + guideEntry() + paperStudioEntry(); }
 function animalIndex() {
   const levels = WORDS.levelNames.map((name, index) => {
     const cards = SILHOUETTES.filter((picture) => picture.level === index + 1).map(
@@ -160,7 +167,9 @@ function unit(id: string) {
     '<h2>問題をえらぶ</h2>' +
     taskList(items, true) +
     extra +
-    (id === 'E12' ? studio() : '')
+    (id === 'E12' ? studio() : '') +
+    (['P08', 'P09', 'P10', 'P13', 'E11'].includes(id) ? paperStudioEntry(id) : '') +
+    (Object.hasOwn(GUIDE_UNIT_TOPICS, id) ? guideEntry(id) : '')
   );
 }
 function records() {
@@ -193,6 +202,8 @@ function records() {
       : '<p>問題ができると、ここにスタンプがつくよ。</p>') +
     '</details>' +
     '<p><a class="button" href="#dashboard">くわしい記録とバックアップ</a></p>' +
+    '<p><a class="button" href="./r01-course/index.html?view=records">基礎コースの れんしゅう記録</a></p>' +
+    '<p><a class="button" href="./r01-deep/index.html#r01/guide">じっくり工房の 記録とつづき</a></p>' +
     '<h2>図形の力ごとの記録</h2>' +
     Object.entries(SKILLS)
       .map(([skill, label]) => {
@@ -273,7 +284,7 @@ function labs() {
     '</nav>'
   );
 }
-function check() {
+function legacyCheck() {
   return (
     '<h1>どこからはじめる？</h1><p>気になる力の問題を１つえらぼう。いつでもここにもどれるよ。</p>' +
     Object.entries(SKILLS)
@@ -301,12 +312,12 @@ export function mountIndex(host: HTMLElement, section: string, filter: string) {
     else if (section === 'lessons') html = lessons(filter);
     else if (section === 'labs') html = labs();
     else if (section === 'records') html = records();
-    else if (section === 'check') html = check();
+    else if (section === 'check') html = guidePage(filter) + (filter ? '' : '<details class="portal-list"><summary>８つの力をためす（従来の入口）</summary>' + legacyCheck() + '</details>');
     else if (section === 'problems') {
       const tag = filter as Subskill;
       const tagged = SUBSKILL_TASKS.get(tag);
       html =
-        '<h1>図形の問題集</h1><p>基準課題　' + TASKS.length + '系統</p><a class="portal-item" href="#mixed">総合問題・実力チェック →</a>' +
+        '<h1>図形の問題集</h1><p>基準課題　' + TASKS.length + '系統</p><a class="portal-item" href="#mixed">総合問題・実力チェック →</a>' + guideEntry() + paperStudioEntry() +
         (tagged
           ? '<h2>' +
             SUBSKILL_LABELS[tag] +
