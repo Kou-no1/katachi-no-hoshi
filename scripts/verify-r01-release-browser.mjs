@@ -62,7 +62,7 @@ async function clickLink(page,selector,ready){
 }
 async function screenshot(page,name){await page.screenshot({path:join(output,name+'.png')});}
 async function navSuite(site,width,label){
-  const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width,height:900},hasTouch:width<1024,reducedMotion:'reduce',locale:'ja-JP',timezoneId:'Asia/Tokyo'});
+  const ctx=await browser.newContext({viewport:{width,height:900},hasTouch:width<1024,reducedMotion:'reduce',locale:'ja-JP',timezoneId:'Asia/Tokyo'});
   const p=await track(await ctx.newPage());
   try{
     await visit(p,site,'#home','.r01g-entry');
@@ -130,7 +130,7 @@ async function navSuite(site,width,label){
   }finally{await ctx.close();}
 }
 async function deepSuite(){
-  const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
+  const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
   const p=await track(await ctx.newPage());
   try{
     for(const mode of deepModes){
@@ -146,7 +146,7 @@ async function waitRows(p,count){
   await p.waitForFunction(({prefix,count})=>Object.keys(localStorage).filter(k=>k.startsWith(prefix)).length===count,{prefix,count});
 }
 async function recordsSuite(){
-  const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce',locale:'ja-JP'});
+  const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce',locale:'ja-JP'});
   const p=await track(await ctx.newPage()),q=await track(await ctx.newPage());
   try{
     const site=base+mount.slice(1);

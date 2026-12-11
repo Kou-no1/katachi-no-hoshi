@@ -63,5 +63,8 @@ export function mountOfflineSettings(host: HTMLElement) {
       };
       reg.addEventListener('updatefound', watch);
       watch();
-    }).catch(() => { status.textContent = 'オフライン保存を開始できませんでした。通信環境や端末の設定を確認してください。'; });
+    }).catch(() => {
+      if (controlled()) show();
+      else status.textContent = 'オフライン保存を開始できませんでした。通信環境や端末の設定を確認してください。';
+    });
 }
