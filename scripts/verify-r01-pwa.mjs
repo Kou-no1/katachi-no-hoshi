@@ -69,12 +69,27 @@ async function suite(mount,width,label){
       await (await caches.open('another-manabitane-app-qa')).put(new URL('unrelated.html',site).href,new Response('preserve'));
       return {keys:list.map(r=>r.url),icons,manifest};
     },{cacheName,site});
-    assert.equal(inventory.keys.length,files.length);
+    const expectedUrls=files.map(f=>new URL(f.path,site).href).sort();
+    const actualUrls=[...inventory.keys].sort();
+    const missing=expectedUrls.filter(u=>!actualUrls.includes(u));
+    const extra=actualUrls.filter(u=>!expectedUrls.includes(u));
+    console.log(label+' cache inventory '+actualUrls.length+'/'+expectedUrls.length+'; missing='+JSON.stringify(missing)+'; extra='+JSON.stringify(extra));
+    await writeFile(join(output,label+'-inventory.json'),JSON.stringify({expectedUrls,actualUrls,missing,extra},null,2));
+    assert.deepEqual(actualUrls,expectedUrls,'exact offline URL inventory');
     assert.ok(inventory.keys.every(k=>k.startsWith(site)));
     assert.ok(!inventory.keys.some(k=>/\.(mp4|webm|mp3|wav|ogg|m4a)$/i.test(k)));
     assert.deepEqual(inventory.icons,[[192,192],[512,512]]);
     assert.equal(inventory.manifest.scope,'./');
     assert.equal(inventory.manifest.start_url,'./#home');
+    const status=await page.evaluate(async()=>{
+      return new Promise(resolve=>{
+        const channel=new MessageChannel();
+        channel.port1.onmessage=e=>{channel.port1.close();resolve(e.data);};
+        navigator.serviceWorker.controller.postMessage({type:'KATACHI_OFFLINE_STATUS'},[channel.port2]);
+      });
+    });
+    assert.equal(status.ready,true);
+    assert.equal(status.stored,files.length);
     report(label+' install / '+files.length+' verified files / manifest icons');
     await page.evaluate(()=>localStorage.setItem('katachi-planet:qa-preserve','keep'));
     await context.setOffline(true);
@@ -109,6 +124,22 @@ async function suite(mount,width,label){
     },site+'unrelated.html');
     assert.equal(untouched,true,'unknown routes must not be replaced by cached app shell');
     report(label+' offline original answer-draft reload and unknown route isolation');
+    const evicted=site+'r01-motion/index.html';
+    assert.equal(await page.evaluate(async({cacheName,evicted})=>(await caches.open(cacheName)).delete(evicted),{cacheName,evicted}),true);
+    const incomplete=await page.evaluate(()=>new Promise(resolve=>{
+      const ch=new MessageChannel();ch.port1.onmessage=e=>{ch.port1.close();resolve(e.data);};
+      navigator.serviceWorker.controller.postMessage({type:'KATACHI_OFFLINE_STATUS'},[ch.port2]);
+    }));
+    assert.equal(incomplete.ready,false);
+    assert.equal(incomplete.missing,1);
+    const offlineMissing=await page.evaluate(async url=>(await fetch(url)).status,evicted);
+    assert.equal(offlineMissing,503);
+    await context.setOffline(false);
+    await visit(page,site,'r01-motion/index.html?mode=net','#scene');
+    assert.equal(await page.evaluate(async({cacheName,evicted})=>Boolean(await (await caches.open(cacheName)).match(evicted)),{cacheName,evicted}),true);
+    await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
+    assert.equal(await page.locator('[data-number]').inputValue(),'４');
+    report(label+' eviction detected, online verified repair, draft preserved');
     await context.setOffline(false);
     const snapshot=await page.evaluate(()=>Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)])));
     revisions.add(mount);

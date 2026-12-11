@@ -33,32 +33,70 @@ const canonical = request => {
   return new URL(p,SCOPE).href;
 };
 const hex = bytes => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,'0')).join('');
+const assetUrl = entry => new URL(entry.path,SCOPE).href;
+const expected = new Set(FILES.map(assetUrl));
+async function verifiedResponse(entry) {
+  const response = await fetch(assetUrl(entry),{cache:'reload',credentials:'same-origin'});
+  if (!response.ok || response.redirected || response.type==='opaque') throw Error('Missing offline asset: '+entry.path);
+  const bytes = await response.clone().arrayBuffer();
+  if (bytes.byteLength!==entry.bytes || hex(await crypto.subtle.digest('SHA-256',bytes))!==entry.sha) throw Error('Version mismatch: '+entry.path);
+  return response;
+}
+async function inventory(cache) {
+  const keys = new Set((await cache.keys()).map(req=>req.url));
+  const missing = FILES.filter(entry=>!keys.has(assetUrl(entry)));
+  return {missing, extra:[...keys].filter(key=>!expected.has(key)), count:keys.size};
+}
+async function populate(cache, list) {
+  // Fetch/hash in small groups, but serialize cache writes. Check the exact URL inventory after writes.
+  for (let i=0;i<list.length;i+=6) {
+    const group=list.slice(i,i+6);
+    const responses=await Promise.all(group.map(verifiedResponse));
+    for(let j=0;j<group.length;j++) await cache.put(assetUrl(group[j]), responses[j]);
+  }
+}
+async function ensureComplete(cache) {
+  let state=await inventory(cache);
+  if(state.missing.length) {
+    await populate(cache,state.missing);
+    state=await inventory(cache);
+  }
+  if(state.missing.length || state.extra.length)
+    throw Error('Incomplete offline cache: '+state.count+'/'+FILES.length+'; missing '+state.missing.slice(0,12).map(e=>e.path).join(', ')+'; extra '+state.extra.slice(0,12).join(', '));
+}
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     try {
-      // Each response must match the exact bytes of this deployment, not a stale CDN response.
-      for (let i=0;i<FILES.length;i+=6) {
-        await Promise.all(FILES.slice(i,i+6).map(async entry => {
-          const url = new URL(entry.path,SCOPE).href;
-          const response = await fetch(url,{cache:'reload',credentials:'same-origin'});
-          if(!response.ok || response.redirected || response.type==='opaque') throw Error('Missing offline asset: '+entry.path);
-          const bytes = await response.clone().arrayBuffer();
-          if(bytes.byteLength!==entry.bytes || hex(await crypto.subtle.digest('SHA-256',bytes))!==entry.sha) throw Error('Version mismatch: '+entry.path);
-          await cache.put(url,response);
-        }));
-      }
+      await populate(cache,FILES);
+      await ensureComplete(cache);
     } catch (error) {
       await caches.delete(CACHE);
+      console.error('Offline install failed',error);
       throw error;
     }
-    // Do not force a running lesson to update. A waiting worker activates after old tabs close.
+    // No skipWaiting: running lessons stay on their version.
   })());
 });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
+    const cache=await caches.open(CACHE);
+    await ensureComplete(cache);
     for(const name of await caches.keys()) if(name.startsWith(PREFIX) && name!==CACHE) await caches.delete(name);
     await self.clients.claim();
+  })());
+});
+self.addEventListener('message', event => {
+  if(event.data?.type!=='KATACHI_OFFLINE_STATUS' || !event.ports?.[0]) return;
+  const clientUrl=event.source?.url;
+  if(!clientUrl || !clientUrl.startsWith(SCOPE.href)) return;
+  const port=event.ports[0];
+  event.waitUntil((async()=>{
+    try{
+      const cache=await caches.open(CACHE);
+      const state=await inventory(cache);
+      port.postMessage({build:BUILD,ready:state.missing.length===0&&state.extra.length===0,stored:state.count,total:FILES.length,missing:state.missing.length});
+    }catch{port.postMessage({build:BUILD,ready:false,stored:0,total:FILES.length,missing:FILES.length});}
   })());
 });
 self.addEventListener('fetch', event => {
@@ -69,10 +107,19 @@ self.addEventListener('fetch', event => {
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
     const response=await cache.match(key);
-    // A storage eviction may remove a cached file; use network, never a different lesson as fallback.
-    return response || fetch(req);
+    if(response) return response;
+    // Repair only bytes belonging to this precise version; never mix old/new releases.
+    const entry=entries.get(new URL(key).pathname.slice(SCOPE.pathname.length));
+    try{
+      const fresh=await verifiedResponse(entry);
+      try{await cache.put(key,fresh.clone());}catch{/* storage may be full */}
+      return fresh;
+    }catch{
+      return new Response('この教材はまだオフラインで利用できません。通信できる状態で開いてください。',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}});
+    }
   })());
 });
+
 `;
 export function offlineGeometry() {
   let out;

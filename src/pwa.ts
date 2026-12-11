@@ -15,13 +15,33 @@ export function mountOfflineSettings(host: HTMLElement) {
   let registration: ServiceWorkerRegistration | undefined;
   const workerUrl = new URL('./sw.js', document.baseURI);
   const controlled = () => navigator.serviceWorker.controller?.scriptURL === workerUrl.href;
-  function show() {
-    if (registration?.waiting && controlled()) {
-      status.textContent = '新しい版の準備ができました。学習を終えてから、このアプリのタブをすべて閉じて開き直してください。';
-    } else if (controlled()) {
-      status.textContent = navigator.onLine ? 'オフライン学習の準備ができました。' : 'オフラインで学習しています。';
-    } else {
+  let statusSequence=0;
+  async function show() {
+    const sequence=++statusSequence;
+    if (!controlled()) {
       status.textContent = '教材を保存中です。通信できる状態で準備を終えてください。';
+      return;
+    }
+    const worker=navigator.serviceWorker.controller;
+    if (!worker) return;
+    try {
+      const result=await new Promise<{ready:boolean;stored:number;total:number}>((resolve,reject)=>{
+        const channel=new MessageChannel();
+        const timeout=window.setTimeout(()=>{channel.port1.close();reject(Error('timeout'));},5000);
+        channel.port1.onmessage=event=>{window.clearTimeout(timeout);channel.port1.close();resolve(event.data);};
+        try{worker.postMessage({type:'KATACHI_OFFLINE_STATUS'},[channel.port2]);}
+        catch(error){window.clearTimeout(timeout);channel.port1.close();reject(error);}
+      });
+      if(sequence!==statusSequence) return;
+      if(!result.ready){
+        status.textContent = '教材の保存が一部不足しています（'+result.stored+'/'+result.total+'）。通信できる状態で必要な教材を開いてください。';
+      } else if(registration?.waiting){
+        status.textContent = '新しい版の準備ができました。学習を終えてから、このアプリのタブをすべて閉じて開き直してください。';
+      } else {
+        status.textContent = navigator.onLine ? 'オフライン学習の準備ができました。' : 'オフラインで学習しています。';
+      }
+    }catch {
+      if(sequence===statusSequence)status.textContent='オフライン教材の保存状況を確認できません。通信環境を確認してください。';
     }
   }
   if (!('serviceWorker' in navigator) || !window.isSecureContext) {
@@ -48,6 +68,8 @@ export function mountOfflineSettings(host: HTMLElement) {
   window.addEventListener('appinstalled', () => { install.hidden = true; prompt = undefined; });
   window.addEventListener('online', show);
   window.addEventListener('offline', show);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void show();});
+  area.closest('details')?.addEventListener('toggle',()=>{void show();});
   navigator.serviceWorker.addEventListener('controllerchange', show);
   navigator.serviceWorker.register(workerUrl, {scope:'./',updateViaCache:'none'})
     .then(reg => {
