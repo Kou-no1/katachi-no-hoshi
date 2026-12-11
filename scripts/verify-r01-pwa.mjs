@@ -25,17 +25,32 @@ for(const f of files){
 assert.ok(!files.some(f=>/\.(mp4|webm|mp3|wav|ogg|m4a)$/i.test(f.path)));
 const nested='/katachi-no-hoshi/';
 const revisions=new Set();
+// Browser offline emulation alone may not stop a service worker's own network fetch.
+// The origin independently rejects ALL requests during the offline phases.
+const disconnected=new Set();
+const tampered=new Set();
+const served=new Map();
+const denied=new Map();
+const inc=(map,key)=>map.set(key,(map.get(key)||0)+1);
+const count=(map,key)=>map.get(key)||0;
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2','.vtt':'text/vtt'};
 const server=createServer(async(req,res)=>{
   try{
     const u=new URL(req.url,'http://127.0.0.1');
     const mount=u.pathname.startsWith(nested)?nested:'/';
+    if(disconnected.has(mount)){
+      inc(denied,mount);
+      req.socket.destroy();
+      return;
+    }
+    inc(served,mount);
     let relative=decodeURIComponent(u.pathname.slice(mount.length));
     if(relative==='unrelated.html'){res.writeHead(200,{'content-type':'text/plain','cache-control':'no-store'});return res.end('outside offline allowlist');}
     if(!relative||relative.endsWith('/'))relative+='index.html';
     const path=resolve(dist,relative);
     if(!path.startsWith(dist+sep)){res.writeHead(403);return res.end();}
-    const data=relative==='sw.js'&&revisions.has(mount)?Buffer.from(sw.replace('const BUILD = '+JSON.stringify(build),'const BUILD = '+JSON.stringify(updated))):await readFile(path);
+    let data=relative==='sw.js'&&revisions.has(mount)?Buffer.from(sw.replace('const BUILD = '+JSON.stringify(build),'const BUILD = '+JSON.stringify(updated))):await readFile(path);
+    if(tampered.has(mount)&&relative==='r01-motion/index.html') data=Buffer.concat([data,Buffer.from('<!-- QA corrupted asset -->')]);
     res.writeHead(200,{'content-type':mime[extname(path)]||'application/octet-stream','cache-control':'no-store','content-length':data.length});res.end(data);
   }catch{res.writeHead(404);res.end();}
 });
@@ -136,6 +151,8 @@ async function suite(mount,width,label){
     assert.deepEqual(mismatches,[],'actual cached bytes must match build');
     report(label+' install / '+files.length+' verified files / manifest icons');
     await page.evaluate(()=>localStorage.setItem('katachi-planet:qa-preserve','keep'));
+    const servedBeforeOffline=count(served,mount);
+    disconnected.add(mount);
     await context.setOffline(true);
     await page.reload();
     await page.locator('.r01g-entry').waitFor();
@@ -173,9 +190,21 @@ async function suite(mount,width,label){
     const incomplete=await workerStatus(page);
     assert.equal(incomplete.ready,false);
     assert.equal(incomplete.missing,1);
-    const offlineMissing=await page.evaluate(async url=>(await fetch(url)).status,evicted);
-    assert.equal(offlineMissing,503);
+    const offlineMissing=await page.evaluate(async url=>{const r=await fetch(url,{cache:'no-store'});return {status:r.status,body:await r.text()};},evicted);
+    assert.equal(offlineMissing.status,503);
+    assert.match(offlineMissing.body,/まだオフラインで利用できません/);
+    assert.equal(count(served,mount),servedBeforeOffline,'offline tests must not succeed through the origin');
+    console.log(label+' offline origin served=0; blocked requests='+count(denied,mount));
+    disconnected.delete(mount);
     await context.setOffline(false);
+    // A changed CDN response must not silently replace the currently active build.
+    tampered.add(mount);
+    const corrupted=await page.evaluate(async url=>{const r=await fetch(url,{cache:'no-store'});return {status:r.status,body:await r.text()};},evicted);
+    assert.equal(corrupted.status,503);
+    assert.match(corrupted.body,/まだオフラインで利用できません/);
+    assert.equal(await page.evaluate(async({cacheName,evicted})=>Boolean(await (await caches.open(cacheName)).match(evicted)),{cacheName,evicted}),false);
+    tampered.delete(mount);
+    report(label+' server-side network cutoff and corrupted online asset rejected');
     await visit(page,site,'r01-motion/index.html?mode=net','#scene');
     assert.equal(await page.evaluate(async({cacheName,evicted})=>Boolean(await (await caches.open(cacheName)).match(evicted)),{cacheName,evicted}),true);
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
@@ -215,12 +244,15 @@ async function suite(mount,width,label){
       if(key.startsWith(prefix)||key==='katachi-planet:qa-preserve')assert.equal(after[key],value,key);
     }
     await waitComplete(page,newCache,site);
+    const servedBeforeFinal=count(served,mount);
+    disconnected.add(mount);
     await context.setOffline(true);
     await page.reload();await page.locator('[data-number]').waitFor();
     assert.equal(await page.locator('[data-number]').inputValue(),'４');
+    assert.equal(count(served,mount),servedBeforeFinal,'updated build must load without the origin');
     report(label+' activated update preserves draft, course records, sibling app cache; offline again');
     await page.screenshot({path:join(output,label+'.png')});
-  }finally{await context.close();}
+  }finally{disconnected.delete(mount);tampered.delete(mount);await context.close();}
 }
 try{
   browser=await chromium.launch({headless:true});
