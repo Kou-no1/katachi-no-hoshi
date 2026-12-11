@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/r01-integrated-v022
+      - feature/r01-pwa-v025
   workflow_dispatch:
 
 permissions:
@@ -29,6 +30,11 @@ jobs:
           PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/r01-browser/package.json
           CHECK_OUTPUT: work/r01-release-browser
         run: node scripts/verify-r01-release-browser.mjs
+      - name: Verify offline PWA, update and storage
+        env:
+          PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/r01-browser/package.json
+          CHECK_OUTPUT: work/r01-release-browser/pwa
+        run: node scripts/verify-r01-pwa.mjs
       - name: Store browser evidence
         if: always()
         uses: actions/upload-artifact@v4

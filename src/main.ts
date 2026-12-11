@@ -1,4 +1,6 @@
 import './style.css';
+import './pwa.css';
+import { mountOfflineSettings } from './pwa';
 import './portal/portal.css';
 import './portal/sky.css';
 import { researchIndex, COMPASS_IDS, PROOF_IDS } from './portal/research';
@@ -51,6 +53,7 @@ directory.addEventListener('click', (event) => {
 });
 const settings = app.querySelector<HTMLElement>('.sky-settings .header-actions')!;
 mountTextSize(settings);
+mountOfflineSettings(settings);
 const clearNotice = mountClearNotice(app, settings);
 observeFurigana(app);
 const host = document.querySelector<HTMLElement>('#lab-content')!;
