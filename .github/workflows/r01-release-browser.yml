@@ -24,7 +24,10 @@ jobs:
       - name: Install isolated browser test tools
         run: |
           npm install --prefix "$RUNNER_TEMP/r01-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
-          node "$RUNNER_TEMP/r01-browser/node_modules/playwright/cli.js" install --with-deps chromium
+          # The hosted Ubuntu image already has Chrome's native libraries.
+          # Do not refresh unrelated apt repositories (one returned HTTP 403).
+          node "$RUNNER_TEMP/r01-browser/node_modules/playwright/cli.js" install --only-shell chromium
+          node -e 'const {chromium}=require(process.argv[1]); (async()=>{const browser=await chromium.launch({headless:true}); try{const page=await browser.newPage(); await page.setContent("<h1>Browser ready</h1>"); if(await page.locator("h1").textContent()!=="Browser ready") throw Error("Browser smoke check failed"); console.log("Browser launch verified: "+browser.version());}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1})' "$RUNNER_TEMP/r01-browser/node_modules/playwright"
       - name: Verify offline PWA, update and storage
         env:
           PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/r01-browser/package.json
