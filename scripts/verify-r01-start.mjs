@@ -496,6 +496,58 @@ async function practiceTrailSuite(mount,width,size){
  }finally{await context.close();}
 }
 
+async function focusedReviewSuite(mount,width,size){
+ const {context,page}=await makePage(mount,width,size);
+ try{
+  const before=await savedState(page);
+  await guide(page,mount,'rotate');
+  const quiz=page.locator('[data-r01-quiz="rotate"]');
+  await quiz.locator(':scope > summary').click();
+  const panel=quiz.locator('[data-quiz-review-panel]'),count=quiz.locator('[data-quiz-review-count]');
+  const next=quiz.locator('[data-quiz-review-next]'),mode=quiz.locator('[data-quiz-review-mode]');
+  const check=quiz.locator('[data-quiz-check]'),feedback=quiz.locator('[data-quiz-feedback]');
+  const choose=async answer=>{await quiz.locator('[data-quiz-choice="'+answer+'"]').click();await check.click();};
+  const pending=async n=>{assert.equal(await count.getAttribute('data-pending'),String(n));};
+  const position=async(level,variant)=>{
+   assert.equal(await quiz.locator('[data-quiz-level="'+level+'"]').getAttribute('aria-pressed'),'true');
+   assert.equal(await quiz.locator('[data-quiz-variant-label]').getAttribute('data-variant'),String(variant));
+   assert.equal(await check.isDisabled(),true);
+  };
+  assert.equal(await panel.isVisible(),false);assert.equal(await mode.isVisible(),false);
+  await choose('A');await pending(1);
+  await choose('A');await pending(1);
+  await choose('B');await pending(1); // ordinary retry stays in queue
+  await quiz.locator('[data-quiz-level="2"]').click();
+  await quiz.locator('[data-quiz-variant]').click();
+  await choose('A');await pending(2); // third skill, second drawing correct B
+  await fits(page,'[data-quiz-review-next]',width);
+  await next.focus();await page.keyboard.press('Enter');
+  await position(0,0);assert.ok(await mode.isVisible());
+  assert.ok(await quiz.locator('[data-quiz-choice="A"]').evaluate(el=>document.activeElement===el));
+  await choose('A');await pending(2);
+  await choose('B');await pending(2); // review attempt with a wrong check does not clear
+  await next.click();await position(2,1);await choose('B');await pending(1);
+  assert.ok((await feedback.textContent()).includes('ふくしゅう できたね'));
+  await next.click();await position(0,0);
+  await quiz.locator('[data-quiz-reset]').click();await position(0,0);
+  assert.ok(await mode.isVisible());
+  await choose('B');await pending(0);
+  assert.equal(await panel.isVisible(),false);
+  assert.equal(await quiz.locator('[data-quiz-trail-count]').getAttribute('data-completed'),'2');
+  await quiz.locator('[data-quiz-reset]').click();await choose('A');await pending(1);
+  await quiz.locator('[data-quiz-level="1"]').click();
+  assert.equal(await mode.isVisible(),false);await pending(1);
+  await next.click();await position(0,0);await pending(1);
+  assert.deepEqual(await savedState(page),before,'review is not a persisted learning record');
+  await page.reload();await guide(page,mount,'rotate');
+  await page.locator('[data-r01-quiz="rotate"] > summary').click();
+  assert.equal(await page.locator('[data-quiz-review-count]').getAttribute('data-pending'),'0');
+  assert.equal(await page.locator('[data-quiz-review-panel]').isVisible(),false);
+  assert.deepEqual(await savedState(page),before);
+  report(labelOf(mount)+' '+width+' focused review: duplicate errors, ordinary retry, fresh checks, wrap, requeue, exit, keyboard and no writes');
+ }finally{await context.close();}
+}
+
 async function guidedQuizSuite(mount,width,size){
  const {context,page}=await makePage(mount,width,size);
  // Manually checked first-condition, first-question micro answers and main answer.
@@ -809,6 +861,8 @@ try {
     await variantSuite(mount,1280,'standard');
     await practiceTrailSuite(mount,320,'large');
     await practiceTrailSuite(mount,1280,'standard');
+    await focusedReviewSuite(mount,320,'large');
+    await focusedReviewSuite(mount,1280,'standard');
     await guidedQuizSuite(mount,320,'large');
     await guidedQuizSuite(mount,1280,'standard');
     await visualHintSuite(mount,320,'large');
