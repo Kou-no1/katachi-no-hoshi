@@ -4,6 +4,7 @@ import { guideEntry, guidePage, GUIDE_UNIT_TOPICS } from './r01-guide';
 import './r01-guide.css';
 import './home-design.css';
 import { mountHomeHero } from './home-hero';
+import { mountMiniLab } from './r01-mini-lab';
 import { COURSE_PREFIX, COURSE_RESET, refreshTopicHistory } from './r01-topic-history';
 import { researchLinks, researchUnit } from './research';
 import { growthSummary, learnerGrowth, revisitHref, stampMark } from './learner-growth';
@@ -345,6 +346,7 @@ export function mountIndex(host: HTMLElement, section: string, filter: string) {
     host.dispatchEvent(new Event('material-render'));
   }
   render();
+  const stopMiniLab = mountMiniLab(host);
   if (section === 'home' || section === 'check') {
     const refresh = () => refreshTopicHistory(host);
     window.addEventListener('storage', event => {
@@ -413,5 +415,5 @@ export function mountIndex(host: HTMLElement, section: string, filter: string) {
     },
     { signal: abort.signal }
   );
-  return () => { abort.abort(); stopPreferences(); stopHero(); };
+  return () => { abort.abort(); stopPreferences(); stopHero(); stopMiniLab(); };
 }

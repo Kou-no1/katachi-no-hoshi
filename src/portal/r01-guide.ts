@@ -2,6 +2,7 @@
  * The linked activities are existing routes, not new ability assessments.
  */
 import { TOPIC_STEPS, STEP_NAMES } from './r01-topic-history';
+import { miniLab } from './r01-mini-lab';
 
 type Step = { label: string; detail: string; href: string; kind: 'app' | 'paper' };
 type Topic = { id: string; title: string; brief: string; question: string; real: string; caution: string; art: string; steps: readonly Step[] };
@@ -136,7 +137,7 @@ export function guidePage(filter = ''): string {
       esc(start.label) + '</span><span aria-hidden="true">→</span></a><p>' +
       (school ? 'きになる がくねんや かもくを、じゆうに えらべるよ。' : 'ヒントも つかえるよ。じぶんの ペースで ためそう。') +
       '</p>' + (!school && (TOPIC_STEPS[selected.id]?.length ?? 0) > 1 ? historyForStep(TOPIC_STEPS[selected.id][0]) : '') +
-      stepChoices(selected.id) + '</section>' +
+      stepChoices(selected.id) + '</section>' + miniLab(selected.id) +
       '<details class="r01g-options" data-r01-options><summary>ほかの やりかたで ためす</summary>' +
       contrastEntry(selected.id) + workshopEntry(selected.id) + spaceEntry(selected.id) +
       courseEntry(selected.id) + motionEntry(selected.id) + deepEntry(selected.id) +

@@ -1,0 +1,20 @@
+/* Optional worked examples, after the existing primary practice entrance. */
+.r01g .r01-mini { min-width:0; margin-block:1rem; border:1px solid var(--r01-rule); border-radius:14px; background:var(--r01-surface); }
+.r01-mini > summary { min-height:52px; padding:.75rem .9rem; box-sizing:border-box; font-weight:750; cursor:pointer; overflow-wrap:anywhere; }
+.r01-mini[open] > summary { border-bottom:1px solid var(--r01-rule); }
+.r01-mini-body { padding:clamp(.65rem,2.5vw,1.25rem); min-width:0; }
+.r01-mini-body h2 { margin:0 0 .4rem; font-size:1.15rem; line-height:1.6; }
+.r01-mini-body p { margin:.6rem 0; overflow-wrap:anywhere; }
+.r01-mini-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; margin-block:.8rem; }
+.r01-mini-controls button { min-height:48px; min-width:0; border:1.5px solid #8a9eb5; border-radius:10px; background:#f3f7fb; color:#20314e; padding:.5rem; font:inherit; font-weight:650; line-height:1.5; white-space:normal; overflow-wrap:anywhere; cursor:pointer; }
+.r01-mini-controls button[aria-pressed="true"] { background:#31588a; border-color:#31588a; color:white; outline:2px solid #31588a; outline-offset:1px; }
+.r01-mini-controls button:focus-visible { outline:3px solid #9c6b25; outline-offset:3px; }
+.r01-mini-figure { display:block; width:100%; max-width:380px; height:auto; margin-inline:auto; }
+.r01-mini-note { font-size:.85rem; color:var(--atlas-muted,#52657d); }
+@media (max-width:26rem) { html[data-text-size='large'] .r01-mini-controls { grid-template-columns:minmax(0,1fr); } }
+@media (forced-colors:active) {
+  .r01-mini-controls button { border-color:ButtonText; color:ButtonText; background:ButtonFace; }
+  .r01-mini-controls button[aria-pressed="true"] { outline-color:Highlight; border-color:Highlight; background:Highlight; color:HighlightText; }
+  .r01-mini-controls button:focus-visible { outline-color:Highlight; }
+  .r01-mini-figure { forced-color-adjust:none; }
+}
