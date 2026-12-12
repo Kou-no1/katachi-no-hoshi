@@ -63,7 +63,7 @@ describe('question-specific manually stepped visual hints',()=>{
   }
   expect(foldPaper([])).toHaveLength(16);
  });
- it('covers exactly 45 existing patterns with accessible, different frames and no initial answer reveal',()=>{
+ it('covers all 72 existing patterns with accessible, different frames and no initial answer reveal',()=>{
   let count=0,frameCount=0;
   for(const topic of QUIZ_TOPICS)for(let v=0;v<QUIZ_VARIANTS;v++)for(const [level,q] of miniQuestions(topic,v).entries()){
    const frames=visualHintFrames(topic,q,level),enabled=VISUAL_HINT_TOPICS.some(t=>t===topic);
@@ -83,7 +83,7 @@ describe('question-specific manually stepped visual hints',()=>{
    }
    expect(miniQuiz(topic)).toContain('data-quiz-visual-host');
   }
-  expect(count).toBe(45);
-  expect(frameCount).toBe(75+27+44);
+  expect(count).toBe(72);
+  expect(frameCount).toBe(75+27+44+81);
  });
 });

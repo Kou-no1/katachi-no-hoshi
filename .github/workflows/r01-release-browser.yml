@@ -17,6 +17,7 @@ on:
       - feature/r01-visual-hints-v036
       - feature/r01-spatial-hints-v037
       - feature/r01-vite-patch-v038
+      - feature/r01-all-visual-hints-v039
   workflow_dispatch:
 
 permissions:

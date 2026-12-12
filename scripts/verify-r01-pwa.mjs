@@ -295,6 +295,23 @@ async function suite(mount,width,label){
      assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeExample);
     }
     report(label+' offline spatial block layers and cube folding without writes');
+    for(const [topic,attribute,value,answer] of [['left-right','data-hint-mark','2,0','B'],['lines','data-hint-dots','1','B'],['compose','data-hint-placed','1','B']]){
+     await visit(page,site,'#check/'+topic,'[data-r01-quiz="'+topic+'"] > summary');
+     await page.locator('[data-r01-quiz="'+topic+'"] > summary').click();
+     await page.locator('[data-visual-hint] > summary').click();
+     for(let i=1;i<=2;i++){
+      await page.locator('[data-visual-next]').click();
+      assert.equal(await page.locator('[data-visual-hint-frame]').getAttribute('data-hint-step'),String(i));
+     }
+     assert.equal(await page.locator('[data-visual-hint-frame]').getAttribute(attribute),value);
+     assert.equal(await page.locator('[data-visual-next]').isDisabled(),true);
+     await page.locator('[data-visual-close]').click();
+     assert.equal(await page.locator('[data-quiz-check]').isDisabled(),true);
+     await page.locator('[data-quiz-choice="'+answer+'"]').click();await page.locator('[data-quiz-check]').click();
+     assert.equal(await page.locator('[data-quiz-feedback]').getAttribute('data-status'),'correct');
+     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeExample);
+    }
+    report(label+' offline remaining three visual hint topics without writes');
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     await page.locator('[data-number]').fill('４');
     await page.reload();await page.locator('[data-number]').waitFor();

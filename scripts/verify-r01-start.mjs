@@ -320,6 +320,8 @@ async function miniLabSuite(mount,width,size) {
 async function miniQuizSuite(mount,width,size) {
   const {context,page}=await makePage(mount,width,size);
   const keys={'left-right':['B','C','A'],rotate:['B','C','A'],mirror:['A','C','B'],net:['B','C','A'],lines:['B','C','A'],compose:['B','A','C'],fold:['A','B','C'],blocks:['B','C','A']};
+  let failure=false;
+  await context.tracing.start({screenshots:true,snapshots:true,sources:false});
   try {
     const before=await savedState(page);
     for(const [topic,answers] of Object.entries(keys)){
@@ -378,7 +380,14 @@ async function miniQuizSuite(mount,width,size) {
     }
     await guide(page,mount,'school');
     assert.equal(await page.locator('[data-r01-quiz]').count(),0);
-  }finally{await context.close();}
+  }catch(error){
+    failure=true;
+    throw error;
+  }finally{
+    const tracePath=join(output,labelOf(mount)+'-'+width+'-mini-quiz-failure.zip');
+    try{await context.tracing.stop(failure?{path:tracePath}:{});}catch(error){console.warn('Mini quiz trace diagnostic unavailable: '+String(error));}
+    await context.close();
+  }
 }
 
 async function variantSuite(mount,width,size){
@@ -504,7 +513,10 @@ async function visualHintSuite(mount,width,size){
   mirror:[['A','C','B'],['B','A','C'],['A','C','B']],
   fold:[['A','B','C'],['B','B','B'],['C','C','C']],
   net:[['B','C','A'],['A','B','C'],['B','A','B']],
-  blocks:[['B','C','A'],['B','B','B'],['A','A','C']]
+  blocks:[['B','C','A'],['B','B','B'],['A','A','C']],
+  'left-right':[['B','C','A'],['C','A','A'],['B','C','C']],
+  lines:[['B','C','A'],['C','A','B'],['A','B','C']],
+  compose:[['B','A','C'],['C','B','A'],['A','C','B']]
  };
  try{
   const before=await savedState(page);
@@ -542,6 +554,23 @@ async function visualHintSuite(mount,width,size){
       }
       if(topic==='mirror')assert.equal(await frame.getAttribute('data-hint-phase'),String(step));
       if(topic==='net')assert.equal(await frame.getAttribute('data-hint-fold-angle'),String(step*45));
+      if(topic==='left-right'){
+       const directions=[[0,2,1],[0,2,3],[1,3,3]];
+       const hands=[['right','right','left'],['left','left','right'],['right','right','left']];
+       const turns=step===1?0:directions[v][level],hand=hands[v][level];
+       const rightHand=[[2,0],[0,2],[-2,0],[0,-2]][turns];
+       const mark=rightHand.map(n=>hand==='right'?n:-n).join(',');
+       assert.equal(await frame.getAttribute('data-hint-facing'),String(turns));
+       assert.equal(await frame.getAttribute('data-hint-mark'),mark);
+      }
+      if(topic==='lines'){
+       assert.equal(await frame.getAttribute('data-hint-dots'),String(step===1&&level===0?0:[1,3,4][level]));
+       assert.equal(await frame.getAttribute('data-hint-edges'),String(step===1?0:[0,3,3][level]));
+      }
+      if(topic==='compose'){
+       assert.equal(await frame.getAttribute('data-hint-missing'),String(level+1));
+       assert.equal(await frame.getAttribute('data-hint-placed'),String(step===1?0:level+1));
+      }
       if(topic==='blocks'){
        const h=await frame.getAttribute('data-hint-layer');
        assert.equal(h,String(Math.min(step,last-1)));
@@ -575,7 +604,7 @@ async function visualHintSuite(mount,width,size){
    assert.deepEqual(await savedState(page),before);
    report(labelOf(mount)+' '+width+' '+topic+' all nine visual hints: exact steps, keyboard, reverse, reset, answer independence and no writes');
   }
-  await guide(page,mount,'lines');
+  await guide(page,mount,'school');
   assert.equal(await page.locator('[data-visual-hint]').count(),0);
  }finally{await context.close();}
 }
