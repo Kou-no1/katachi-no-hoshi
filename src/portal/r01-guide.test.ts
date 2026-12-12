@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { TOPIC_STEPS } from './r01-topic-history';
 import { TASK_BY_ID, LESSON_THEMES } from './catalog';
 import { R01_TOPICS, GUIDE_UNIT_TOPICS, DEEP_MODE_BY_TOPIC, guideEntry, guidePage } from './r01-guide';
 
@@ -40,6 +41,14 @@ describe('R01 guide links in the actual portal', () => {
       expect(guidePage(topic)).toContain('./r01-deep/index.html#r01/guide');
     }
     expect(guidePage('school')).not.toContain('./r01-deep/');
+  });
+  it('offers every additional course step only in its mapped topic while preserving the primary URL',()=>{
+    for (const topic of R01_TOPICS) {
+      const html=guidePage(topic.id), steps=TOPIC_STEPS[topic.id] ?? [];
+      const choices=[...html.matchAll(/data-r01-step-choice="([^"]+)" href="([^"]+)"/g)].map(m=>[m[1],m[2]]);
+      expect(choices).toEqual(steps.slice(1).map(step=>[step,'./r01-course/index.html?topic='+topic.id+'&amp;step='+step]));
+      expect(html).toContain('data-r01-start="'+topic.id+'" href="'+(topic.id==='school'?'#courses':'./r01-course/index.html?topic='+topic.id)+'"');
+    }
   });
   it('preserves nine optional topics and three voluntary activities per topic', () => {
     expect(new Set(R01_TOPICS.map(t=>t.id)).size).toBe(9);

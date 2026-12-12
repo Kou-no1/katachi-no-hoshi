@@ -1,6 +1,8 @@
 /** R01 learning guide. Pure presentation; does not read or modify learning records.
  * The linked activities are existing routes, not new ability assessments.
  */
+import { TOPIC_STEPS, STEP_NAMES } from './r01-topic-history';
+
 type Step = { label: string; detail: string; href: string; kind: 'app' | 'paper' };
 type Topic = { id: string; title: string; brief: string; question: string; real: string; caution: string; art: string; steps: readonly Step[] };
 const app = (label: string, detail: string, href: string): Step => ({label, detail, href, kind:'app'});
@@ -53,6 +55,18 @@ const topicStarts: Readonly<Record<string, { label: string; detail: string }>> =
   net: { label: 'むかいの めんを えらぶ', detail: 'おった はこの むかいがわに くる めんを えらぼう。' },
   school: { label: 'がくねん・かもくを えらぶ', detail: 'いま ためしたい がくねんや ないようを えらぼう。' },
 };
+const alternateDetails: Readonly<Record<string,string>> = {"lines":"てんと てんを むすんで、おてほんと おなじ せんを つくろう。","transform":"まわすときと、うらがえすときの ちがいを くらべよう。","fold-two":"2かい おった かみを ひらくと、あなは どこかな？","hidden":"うえから みえない つみきを かぞえよう。","front":"しょうめんから みえる かたちを つくろう。","right":"みぎがわから みえる かたちを つくろう。","top":"うえから みえる かたちを つくろう。"};
+const historyForStep = (step: string) => '<span class="r01g-topic-history" data-r01-step-history="' + esc(step) + '" hidden></span>';
+/** Show other steps in this topic without unlocking or gating any exercise. */
+function stepChoices(topic: string) {
+  const steps = Object.hasOwn(TOPIC_STEPS,topic) ? TOPIC_STEPS[topic] : [];
+  if (steps.length < 2) return '';
+  return '<div class="r01g-step-choices" data-r01-step-choices><h3>ほかの れんしゅうも えらべるよ</h3>' +
+    '<div class="r01g-step-choice-grid">' + steps.slice(1).map((step,i) =>
+      '<a class="r01g-step-choice" data-r01-step-choice="' + esc(step) + '" href="./r01-course/index.html?topic=' + esc(topic) + '&amp;step=' + esc(step) + '">' +
+      '<span class="r01g-step-choice-body"><strong>' + esc(STEP_NAMES[step]) + '</strong><span>' + esc(alternateDetails[step]) + '</span>' +
+      historyForStep(step) + '</span><span aria-hidden="true">→</span></a>').join('') + '</div></div>';
+}
 const historySlot = (topic: string) => topic === 'school' ? '' : '<span class="r01g-topic-history" data-r01-topic-history="' + esc(topic) + '" hidden></span>';
 /** A direct, read-only home entrance to the existing nine-topic guide. */
 export function homeTopics(): string {
@@ -121,7 +135,8 @@ export function guidePage(filter = ''): string {
       '<a class="r01g-start-link" data-r01-start="' + selected.id + '" href="' + esc(href) + '"><span>' +
       esc(start.label) + '</span><span aria-hidden="true">→</span></a><p>' +
       (school ? 'きになる がくねんや かもくを、じゆうに えらべるよ。' : 'ヒントも つかえるよ。じぶんの ペースで ためそう。') +
-      '</p></section>' +
+      '</p>' + (!school && (TOPIC_STEPS[selected.id]?.length ?? 0) > 1 ? historyForStep(TOPIC_STEPS[selected.id][0]) : '') +
+      stepChoices(selected.id) + '</section>' +
       '<details class="r01g-options" data-r01-options><summary>ほかの やりかたで ためす</summary>' +
       contrastEntry(selected.id) + workshopEntry(selected.id) + spaceEntry(selected.id) +
       courseEntry(selected.id) + motionEntry(selected.id) + deepEntry(selected.id) +

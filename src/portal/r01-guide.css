@@ -131,3 +131,16 @@
 @media (forced-colors: active) {
   .r01g .r01g-topic-history:not([hidden]) { border-inline-start-color: CanvasText; background: Canvas; color: CanvasText; }
 }
+
+/* Other steps are always selectable; the single original start stays primary. */
+.r01g-step-choices { margin-block-start: 1.2rem; padding-block-start: .9rem; border-top: 1px solid var(--r01-rule); min-width: 0; }
+.r01g-step-choices h3 { font-size: 1rem; margin: 0 0 .6rem; line-height: 1.65; overflow-wrap: anywhere; }
+.r01g-step-choice-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .6rem; }
+.r01g .r01g-step-choice { display:flex; align-items:center; justify-content:space-between; gap:.55rem; min-width:0; min-height:64px; padding:.7rem .85rem; border:1px solid var(--r01-rule); border-radius:12px; background:#f3f7fb; color:var(--r01-ink); text-decoration:none; overflow-wrap:anywhere; white-space:normal; }
+.r01g-step-choice-body { display:grid; gap:.2rem; flex:1; min-width:0; }
+.r01g-step-choice-body strong { font-size:1rem; line-height:1.55; }
+.r01g-step-choice-body > span { font-size:.9rem; line-height:1.65; }
+.r01g-step-choice > span:last-child { flex:none; color:var(--r01-accent); }
+.r01g .r01g-step-choice:hover { border-color:var(--r01-accent); box-shadow:0 0 0 1px var(--r01-accent); }
+@media(max-width:42.99rem) { .r01g-step-choice-grid { grid-template-columns:minmax(0,1fr); } }
+@media(forced-colors:active) { .r01g .r01g-step-choice { border-color:LinkText; background:Canvas; color:LinkText; } }
