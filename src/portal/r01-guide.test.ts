@@ -56,6 +56,23 @@ describe('R01 guide links in the actual portal', () => {
       expect(count).toBe(['left-right','rotate','mirror'].includes(topic.id)?1:0);
     }
   });
+  it('offers a quick jump only when the corresponding exercise exists, with child-readable labels',()=>{
+    const destinations=[
+      ['worked','data-r01-mini='],['quiz','data-r01-quiz='],['mixed','data-r01-mix>'],
+      ['paper','data-r01-paper-cycle>'],['options','data-r01-options>'],
+    ] as const;
+    for(const topic of R01_TOPICS){
+      const html=guidePage(topic.id);
+      expect(html.match(/data-r01-guide-jump-menu/g)).toHaveLength(1);
+      for(const [id,target] of destinations){
+        expect(html.includes('data-r01-guide-jump="'+id+'"')).toBe(html.includes(target));
+      }
+      const labels=[...html.matchAll(/data-r01-guide-jump="[^"]+">([^<]+)<\/button>/g)].map(m=>m[1]);
+      expect(labels.length).toBeGreaterThan(0);
+      expect(labels.every(label=>!/[\p{Script=Han}々]/u.test(label))).toBe(true);
+    }
+    expect(guidePage()).not.toContain('data-r01-guide-jump-menu');
+  });
   it('preserves nine optional topics and three voluntary activities per topic', () => {
     expect(new Set(R01_TOPICS.map(t=>t.id)).size).toBe(9);
     for (const topic of R01_TOPICS) {
