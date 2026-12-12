@@ -14,7 +14,7 @@ export const SHEETS=[
  ]},
  {id:'mixed',title:'回す？ うつす？',focus:'2つの図を見くらべ、どの操作をしたか考えよう。',activity:'紙の形を裏返さずに回した場合と、裏返した場合をくらべよう。',questions:[
   {id:'F07',op:'mirror-x',cells:[[0,0],[0,-1],[0,-2],[-1,-2]],mixed:true},
-  {id:'F08',op:'left',cells:[[0,0],[1,0],[1,-1],[0,1],[-1,1]],mixed:true}
+  {id:'F08',op:'left',cells:[[0,0],[1,0],[2,0],[0,1],[0,2],[1,2]],mixed:true}
  ]}
 ];
 export const OPERATIONS={
@@ -30,6 +30,9 @@ export function transform(cells,op){
  return cells.map(([x,y])=>op==='right'?[-y,x]:op==='left'?[y,-x]:op==='half'?[-x,-y]:op==='mirror-x'?[-x,y]:[x,-y]).map(([x,y])=>[x||0,y||0]);
 }
 export function cellKey(cells){return cells.map(p=>p.join(',')).sort().join(';');}
+for(const sheet of SHEETS)for(const q of sheet.questions){
+ if(q.mixed&&new Set(MIXED_OPTIONS.map(op=>cellKey(transform(q.cells,op)))).size!==MIXED_OPTIONS.length)throw Error('ambiguous worksheet '+q.id);
+}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function board(cells,axis,label){
  const o=76,u=20;
