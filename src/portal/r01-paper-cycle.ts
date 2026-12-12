@@ -1,3 +1,4 @@
+import { guideJumpBack } from './r01-guide-jump';
 /** Optional links between the four family worksheets and existing digital exercises.
  * No completion is inferred from the route, and no storage is used. */
 type MiniStart={kind:'quiz';level:number;variant:number};
@@ -21,5 +22,5 @@ export function paperCycle(topic:string):string{
  '<a data-paper-cycle-learn href="'+attr(row.learnHref)+'">1　アプリで うごかす →</a>'+
  '<a data-paper-cycle-print href="./r01-family-paper/index.html?sheet='+row.sheet+'">2　紙に かく →</a>'+
  '<a data-paper-cycle-try href="#check/'+row.topic+'?paper='+row.sheet+'">3　ちがう ずに チャレンジ →</a></div></section>').join('')+
- '<p>紙で できたかどうかは アプリには きろくされないよ。</p></section>';
+ '<p>紙で できたかどうかは アプリには きろくされないよ。</p>'+guideJumpBack()+'</section>';
 }
