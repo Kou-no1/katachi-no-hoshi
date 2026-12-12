@@ -7,6 +7,7 @@ import { mountHomeHero } from './home-hero';
 import { mountMiniLab } from './r01-mini-lab';
 import { mountMiniQuiz } from './r01-mini-quiz';
 import { mountTransformMix } from './r01-transform-mix';
+import { mountGuideJump } from './r01-guide-jump';
 import { COURSE_PREFIX, COURSE_RESET, refreshTopicHistory, parentCoursePanel, courseRecommendationPanel } from './r01-topic-history';
 import { researchLinks, researchUnit } from './research';
 import { growthSummary, learnerGrowth, revisitHref, stampMark } from './learner-growth';
@@ -351,6 +352,7 @@ export function mountIndex(host: HTMLElement, section: string, filter: string, p
   const stopMiniLab = mountMiniLab(host);
   const stopMiniQuiz = mountMiniQuiz(host);
   const stopTransformMix = mountTransformMix(host);
+  const stopGuideJump = mountGuideJump(host);
   if (section === 'home' || section === 'check' || section === 'records') {
     const refresh = () => refreshTopicHistory(host);
     window.addEventListener('storage', event => {
@@ -419,5 +421,5 @@ export function mountIndex(host: HTMLElement, section: string, filter: string, p
     },
     { signal: abort.signal }
   );
-  return () => { abort.abort(); stopPreferences(); stopHero(); stopMiniLab(); stopMiniQuiz(); stopTransformMix(); };
+  return () => { abort.abort(); stopPreferences(); stopHero(); stopMiniLab(); stopMiniQuiz(); stopTransformMix(); stopGuideJump(); };
 }
