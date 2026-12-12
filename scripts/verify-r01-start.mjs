@@ -598,6 +598,52 @@ async function studyStepsSuite(mount,width,size){
  }finally{await context.close();}
 }
 
+async function transformMixSuite(mount,width,size){
+ const {context,page}=await makePage(mount,width,size);
+ const answers=['right','mirror','left','half','mirror','half','right','left','left','right','half','mirror'];
+ try{
+  const before=await savedState(page);
+  for(const topic of ['left-right','rotate','mirror']){
+   await guide(page,mount,topic);
+   const mix=page.locator('[data-r01-mix]');
+   assert.equal(await mix.count(),1);
+   assert.equal(await mix.evaluate(el=>el.open),false);
+  }
+  await guide(page,mount,'fold');assert.equal(await page.locator('[data-r01-mix]').count(),0);
+  await guide(page,mount,'rotate');
+  const mix=page.locator('[data-r01-mix]');await mix.locator(':scope > summary').click();
+  const count=mix.locator('[data-mix-count]'),position=mix.locator('[data-mix-position]'),check=mix.locator('[data-mix-check]'),next=mix.locator('[data-mix-next]'),prev=mix.locator('[data-mix-prev]'),feedback=mix.locator('[data-mix-feedback]');
+  await fits(page,'[data-mix-choice],[data-mix-check],[data-mix-hint],[data-mix-reset],[data-mix-prev],[data-mix-next]',width);
+  assert.equal(await prev.isDisabled(),true);assert.equal(await check.isDisabled(),true);
+  assert.equal(await mix.locator('[data-mix-figures] svg').count(),2);
+  const choose=async action=>{await mix.locator('[data-mix-choice="'+action+'"]').click();await check.click();};
+  await mix.locator('[data-mix-hint]').click();
+  assert.ok((await feedback.textContent()).includes('きょり'));
+  assert.equal(await count.getAttribute('data-count'),'0');
+  await choose('mirror');assert.equal(await feedback.getAttribute('data-result'),'practice');assert.equal(await count.getAttribute('data-count'),'0');
+  for(let i=0;i<answers.length;i++){
+   assert.equal(await position.getAttribute('data-index'),String(i));
+   await choose(answers[i]);assert.equal(await feedback.getAttribute('data-result'),'correct');
+   assert.equal(await count.getAttribute('data-count'),String(i+1));
+   assert.equal(await check.isDisabled(),true);
+   if(i===0){await mix.locator('[data-mix-reset]').click();await choose(answers[i]);assert.equal(await count.getAttribute('data-count'),'1');}
+   if(i<answers.length-1){
+    await next.focus();await page.keyboard.press('Enter');
+    assert.ok(await mix.locator('[data-mix-heading]').evaluate(el=>el===document.activeElement));
+    assert.equal(await check.isDisabled(),true);
+   }
+  }
+  assert.equal(await next.isDisabled(),true);assert.ok((await count.textContent()).includes('12 / 12'));
+  await prev.click();assert.equal(await position.getAttribute('data-index'),'10');
+  await choose(answers[10]);assert.equal(await count.getAttribute('data-count'),'12');
+  assert.deepEqual(await savedState(page),before);
+  await guide(page,mount,'mirror');await page.locator('[data-r01-mix] > summary').click();
+  assert.equal(await page.locator('[data-mix-count]').getAttribute('data-count'),'0');
+  assert.deepEqual(await savedState(page),before);
+  report(labelOf(mount)+' '+width+' mixed transforms: 12 answers, hints, retries, keyboard, deduplication and no writes');
+ }finally{await context.close();}
+}
+
 async function guidedQuizSuite(mount,width,size){
  const {context,page}=await makePage(mount,width,size);
  // Manually checked first-condition, first-question micro answers and main answer.
@@ -915,6 +961,8 @@ try {
     await focusedReviewSuite(mount,1280,'standard');
     await studyStepsSuite(mount,320,'large');
     await studyStepsSuite(mount,1280,'standard');
+    await transformMixSuite(mount,320,'large');
+    await transformMixSuite(mount,1280,'standard');
     await guidedQuizSuite(mount,320,'large');
     await guidedQuizSuite(mount,1280,'standard');
     await visualHintSuite(mount,320,'large');
