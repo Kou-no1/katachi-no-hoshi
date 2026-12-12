@@ -87,7 +87,10 @@ async function navSuite(site,width,label){
     ];
     for(const [topic,kind,ready,back] of targets){
       await visit(p,site,'#check/'+topic,'[data-r01-guide="detail"]');
-      await clickLink(p,'.r01g a[href^="./r01-'+kind+'/index.html"]',ready);
+      await p.locator('details[data-r01-options] > summary').click();
+      const entry = kind === 'course' ? '.r01g-course a[href^="./r01-course/index.html"]' :
+        'details[data-r01-options] a[href^="./r01-'+kind+'/index.html"]';
+      await clickLink(p,entry,ready);
       assert.ok(new URL(p.url()).pathname.includes('/r01-'+kind+'/'));
       if(kind==='paper'){
         assert.equal(await p.locator('.page:not([hidden])').count(),1);

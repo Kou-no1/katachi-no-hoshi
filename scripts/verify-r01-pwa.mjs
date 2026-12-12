@@ -176,6 +176,16 @@ async function suite(mount,width,label){
     await page.reload();await page.locator('.record-metrics').waitFor();
     assert.equal(await page.locator('.record-metrics strong').first().innerText(),'1');
     report(label+' offline home + all 7 R01 pages + actual hint record reload');
+    await visit(page,site,'#check/net','[data-r01-guide="detail"]');
+    assert.equal(await page.locator('details[data-r01-options]').getAttribute('open'),null);
+    await page.locator('[data-r01-start="net"]').click();
+    await page.locator('#course[data-entry-topic="net"] iframe.lesson-frame').waitFor();
+    assert.equal(await page.locator('#course h1').innerText(),'はこの 向かいの面');
+    await page.frameLocator('iframe.lesson-frame').locator('#space').waitFor();
+    await page.locator('[data-topic-return]').click();
+    await page.locator('[data-r01-start="net"]').waitFor();
+    assert.equal(new URL(page.url()).hash,'#check/net');
+    report(label+' offline selected-topic start and matching return');
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     await page.locator('[data-number]').fill('４');
     await page.reload();await page.locator('[data-number]').waitFor();
