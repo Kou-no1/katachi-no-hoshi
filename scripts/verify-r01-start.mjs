@@ -440,6 +440,63 @@ async function variantSuite(mount,width,size){
  }finally{await context.close();}
 }
 
+async function guidedQuizSuite(mount,width,size){
+ const {context,page}=await makePage(mount,width,size);
+ // Manually checked first-condition, first-question micro answers and main answer.
+ const cases={'left-right':[[0,1],'B'],rotate:[[0,1],'B'],mirror:[[0,1],'A'],net:[[0,1],'B'],lines:[[0,1],'B'],compose:[[1,0],'B'],fold:[[0,1],'A'],blocks:[[0,0],'B']};
+ try{
+  const before=await savedState(page);
+  for(const [topic,[answers,mainAnswer]] of Object.entries(cases)){
+   await guide(page,mount,topic);
+   const quiz=page.locator('[data-r01-quiz="'+topic+'"]');
+   await quiz.locator(':scope > summary').click();
+   const panel=quiz.locator('[data-quiz-guide]'),check=quiz.locator('[data-quiz-check]');
+   const original=await quiz.locator('[data-quiz-figure] svg').getAttribute('aria-label');
+   assert.equal(await panel.evaluate(el=>el.open),false);
+   await panel.locator(':scope > summary').click();
+   await fits(page,'[data-guide-choice], [data-guide-skip]',width);
+   for(let i=0;i<2;i++){
+    const stage=panel.locator('[data-guide-stage]');
+    const feedback=panel.locator('[data-guide-feedback]');
+    assert.equal(await stage.getAttribute('data-guide-stage'),String(i));
+    assert.equal(await check.isDisabled(),true);
+    assert.equal(await panel.locator('[data-guide-next]').isVisible(),false);
+    await panel.locator('[data-guide-choice="'+(1-answers[i])+'"]').click();
+    assert.equal(await stage.getAttribute('data-guide-status'),'retry');
+    assert.match(await plainText(feedback),/もういちど/);
+    await panel.locator('[data-guide-choice="'+answers[i]+'"]').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await stage.getAttribute('data-guide-status'),'correct');
+    assert.match(await plainText(feedback),/そうだね/);
+    assert.equal(await panel.locator('[data-guide-choice]:disabled').count(),2);
+    assert.equal(await quiz.locator('[data-quiz-choice][aria-pressed="true"]').count(),0);
+    assert.equal(await quiz.locator('[data-quiz-feedback]').textContent(),'');
+    assert.equal(await quiz.locator('[data-quiz-figure] svg').getAttribute('aria-label'),original);
+    if(i===1&&width===320)await panel.screenshot({path:join(output,labelOf(mount)+'-'+topic+'-guided-large.png')});
+    await panel.locator('[data-guide-next]').click();
+   }
+   assert.equal(await panel.evaluate(el=>el.open),false);
+   assert.ok(await quiz.locator('[data-quiz-choice="A"]').evaluate(el=>document.activeElement===el));
+   await quiz.locator('[data-quiz-choice="'+mainAnswer+'"]').click();await check.click();
+   assert.equal(await quiz.locator('[data-quiz-feedback]').getAttribute('data-status'),'correct');
+   // Repeat keeps the same question, but resets the optional scaffold.
+   await quiz.locator('[data-quiz-reset]').click();
+   assert.equal(await panel.evaluate(el=>el.open),false);
+   assert.equal(await panel.locator('[data-guide-stage]').getAttribute('data-guide-stage'),'0');
+   await panel.locator(':scope > summary').click();await panel.locator('[data-guide-skip]').click();
+   assert.equal(await panel.evaluate(el=>el.open),false);
+   await quiz.locator('[data-quiz-variant]').click();
+   assert.equal(await panel.evaluate(el=>el.open),false);
+   assert.equal(await panel.locator('[data-guide-stage]').getAttribute('data-guide-status'),'ready');
+   assert.equal(await quiz.locator('[data-quiz-variant-label]').getAttribute('data-variant'),'1');
+   await quiz.locator('[data-quiz-level="1"]').click();
+   assert.equal(await panel.locator('[data-guide-stage]').getAttribute('data-guide-stage'),'0');
+   assert.deepEqual(await savedState(page),before);
+   report(labelOf(mount)+' '+width+' '+topic+' tiny steps: wrong, correct, skip, independent main answer, reset, variant and no writes');
+  }
+ }finally{await context.close();}
+}
+
 async function focusedLayoutSuite(mount) {
   const label = labelOf(mount);
   const { context, page } = await makePage(mount, 320);
@@ -591,6 +648,8 @@ try {
     await miniQuizSuite(mount,1280,'standard');
     await variantSuite(mount,320,'large');
     await variantSuite(mount,1280,'standard');
+    await guidedQuizSuite(mount,320,'large');
+    await guidedQuizSuite(mount,1280,'standard');
     await routingSuite(mount);
     await historySuite(mount);
     await evidenceSuite(mount);
