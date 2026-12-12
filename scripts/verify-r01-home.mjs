@@ -128,6 +128,9 @@ async function topicHistorySuite(mount) {
   let writer;
   try {
     assert.equal(await page.locator('[data-r01-topic-history]:visible').count(),0,'no invented history');
+    const recommendation=page.locator('[data-r01-recommend]');
+    const suggested=page.locator('[data-r01-recommend-slot]:visible');
+    assert.equal(await recommendation.isVisible(),false);
     writer=await context.newPage();
     await writer.goto(origin+mount+'#home');
     const rows=[row('qa-points-001','points',7),row('qa-lines-0001','lines',44,{started:3,updated:4,hint:true,complete:false}),
@@ -142,9 +145,21 @@ async function topicHistorySuite(mount) {
     assert.equal(await slot('net').isVisible(),false);
     assert.equal(await slot('compose').isVisible(),false);
     assert.equal(await slot('school').count(),0);
+    await recommendation.waitFor({state:'visible'});
+    assert.deepEqual(await suggested.evaluateAll(items=>items.map(e=>[e.dataset.sourceStep,e.dataset.targetStep,e.getAttribute('href')])),[
+      ['fold-one','mirror','./r01-course/index.html?topic=mirror&step=mirror'],
+      ['rotate','rotate','./r01-course/index.html?topic=rotate&step=rotate']
+    ]);
+    await fits(page,'[data-r01-recommend-slot]:visible',320);
     await fits(page,'[data-r01-home-topic]',320);
     await page.locator('.r01g-home').screenshot({path:join(output,label+'-topic-history-320-large.png')});
     const before=await savedState(page);
+    await page.locator('.r01g-home-heading a[href="#check"]').click();
+    await page.locator('[data-r01-guide="index"]').waitFor();
+    await page.locator('[data-r01-recommend-slot="0"]').waitFor({state:'visible'});
+    assert.equal(await page.locator('[data-r01-recommend-slot="0"]').getAttribute('href'),'./r01-course/index.html?topic=mirror&step=mirror');
+    await page.locator('.r01g-footer a[href="#home"]').click();await settled(page);
+    assert.deepEqual(await savedState(page),before);
     await page.locator('[data-r01-home-topic="rotate"]').click();
     await page.locator('[data-r01-guide="detail"]').waitFor();
     assert.match(await slot('rotate').textContent(),/やりなおしで できた/);
@@ -154,15 +169,24 @@ async function topicHistorySuite(mount) {
     // The existing reset generation is authoritative, even if old keys remain.
     await writer.evaluate(reset=>localStorage.setItem(reset,'qa-reset-generation'),reset);
     await page.waitForFunction(()=>document.querySelectorAll('[data-r01-topic-history]:not([hidden])').length===0);
+    assert.equal(await recommendation.isVisible(),false);
     const valid=row('qa-new-net001','net',17,{epoch:'qa-reset-generation'});
     await writer.evaluate(({prefix,valid})=>localStorage.setItem(prefix+valid.id,JSON.stringify(valid)),{prefix,valid});
     await page.waitForFunction(()=>document.querySelector('[data-r01-topic-history="net"]')?.getAttribute('data-result')==='direct');
     assert.equal(await slot('lines').isVisible(),false);
+    assert.equal(await recommendation.isVisible(),false,'direct completion alone does not trigger review');
+    const needsReview=row('qa-new-rotate1','transform',19,{epoch:'qa-reset-generation',complete:false,wrong:true});
+    await writer.evaluate(({prefix,needsReview})=>localStorage.setItem(prefix+needsReview.id,JSON.stringify(needsReview)),{prefix,needsReview});
+    await page.locator('[data-r01-recommend-slot="0"]').waitFor({state:'visible'});
+    assert.equal(await page.locator('[data-r01-recommend-slot="0"]').getAttribute('href'),'./r01-course/index.html?topic=rotate&step=rotate');
+    const direct=row('qa-new-rotate2','transform',20,{epoch:'qa-reset-generation',started:5,updated:6});
+    await writer.evaluate(({prefix,direct})=>localStorage.setItem(prefix+direct.id,JSON.stringify(direct)),{prefix,direct});
+    await recommendation.waitFor({state:'hidden'});
     const saved=await savedState(page);
     await page.reload();await settled(page);
     assert.equal(await slot('net').getAttribute('data-result'),'direct');
     assert.deepEqual(await savedState(page),saved,'reload does not alter existing journal');
-    report(label+' topic journal: actual step, support/reveal/retry, reset epoch, cross-tab refresh, 320px large and no writes');
+    report(label+' topic journal: actual step, support/reveal/retry, reset epoch, cross-tab refresh, optional recommendations, 320px large and no writes');
   }finally{await writer?.close();await context.close();}
 }
 
