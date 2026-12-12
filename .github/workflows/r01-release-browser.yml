@@ -21,6 +21,7 @@ on:
       - feature/r01-practice-trail-v040
       - feature/r01-focused-review-v041
       - feature/r01-study-steps-v042
+      - feature/r01-transform-mix-v043
   workflow_dispatch:
 
 permissions:
