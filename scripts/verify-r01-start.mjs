@@ -775,6 +775,48 @@ async function paperCycleSuite(mount,width,size){
  }finally{await context.close();}
 }
 
+async function curriculumReviewSuite(mount,width,size){
+ const {context,page}=await makePage(mount,width,size);
+ try{
+  const before=await savedState(page);
+  await page.goto(origin+mount+'#courses');
+  const entry=page.locator('[data-curriculum-map-link]');
+  await entry.waitFor({state:'visible'});
+  await entry.click();
+  const scope=page.locator('[data-curriculum-scope]');
+  await scope.waitFor({state:'visible'});
+  assert.equal(await scope.evaluate(e=>e.open),false);
+  assert.equal(await page.locator('[data-curriculum-route]').count(),5);
+  assert.equal(await page.locator('[data-route-foundation]').count(),5);
+  await fits(page,'[data-route-foundation]',width);
+  assert.equal(await page.locator('.hs-route-grade').count(),await page.locator('[data-curriculum-route] .hs-star').count());
+  for(const route of await page.locator('[data-curriculum-route]').all()){
+   assert.ok(await route.locator('.hs-star').count()>=7);
+   const hrefs=await route.locator('.hs-star').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
+   assert.equal(new Set(hrefs).size,hrefs.length);
+   assert.ok(hrefs.every(href=>href.startsWith('#task/')));
+  }
+  await scope.locator('summary').focus();await page.keyboard.press('Enter');
+  assert.ok(await scope.evaluate(e=>e.open));
+  assert.equal(await scope.locator('[data-curriculum-grade]').count(),16);
+  await fits(page,'[data-curriculum-grade]',width);
+  assert.ok((await scope.textContent()).includes('416'));
+  assert.ok((await scope.textContent()).includes('75'));
+  const grade=scope.locator('[data-curriculum-grade="小4"]');
+  assert.equal(await grade.getAttribute('href'),'#courses/'+encodeURIComponent('小4'));
+  await grade.click();
+  await page.waitForURL(origin+mount+'#courses/'+encodeURIComponent('小4'));
+  await page.locator('.portal-page h1').waitFor({state:'visible'});
+  assert.deepEqual(await savedState(page),before,'curriculum navigation never awards learning results');
+  await page.goto(origin+mount+'#routes');await page.locator('[data-route-foundation]').first().waitFor();
+  await page.locator('[data-route-foundation]').first().click();
+  await page.waitForURL(origin+mount+'#check/rotate');
+  await page.locator('[data-r01-start="rotate"]').waitFor();
+  assert.deepEqual(await savedState(page),before);
+  report(labelOf(mount)+' '+width+' curriculum inventory and five foundational bridges: responsive, links, no saved writes');
+ }finally{await context.close();}
+}
+
 async function guidedQuizSuite(mount,width,size){
  const {context,page}=await makePage(mount,width,size);
  // Manually checked first-condition, first-question micro answers and main answer.
@@ -1118,6 +1160,8 @@ try {
     await familyPaperSuite(mount,1280);
     await paperCycleSuite(mount,320,'large');
     await paperCycleSuite(mount,1280,'standard');
+    await curriculumReviewSuite(mount,320,'large');
+    await curriculumReviewSuite(mount,1280,'standard');
     await guidedQuizSuite(mount,320,'large');
     await guidedQuizSuite(mount,1280,'standard');
     await visualHintSuite(mount,320,'large');
