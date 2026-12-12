@@ -50,3 +50,8 @@
 .r01-quiz button[data-visual-next]:not(:disabled){background:#31588a;color:white;border-color:#31588a}
 @media(max-width:42.99rem){.r01-visual-controls{grid-template-columns:minmax(0,1fr)}}
 @media(forced-colors:active){.r01-visual-hint,.r01-visual-hint>summary{border-color:CanvasText;background:Canvas;color:CanvasText}.r01-visual-counter{color:CanvasText}.r01-visual-hint-figure{forced-color-adjust:none}.r01-quiz button[data-visual-next]:not(:disabled){background:Highlight;color:HighlightText;border-color:Highlight}}
+
+/* Session-only trail: text stays legible in large-text and forced-colors modes. */
+.r01-quiz .r01-quiz-trail{padding:.55rem .65rem;border:1px solid #a98b50;border-radius:10px;background:#f7f0e3;color:#20314e;font-weight:700}
+.r01-quiz button[data-quiz-trail-next]:not(:disabled){background:#31588a;color:white;border-color:#31588a;width:100%;margin-block:.35rem}
+@media(forced-colors:active){.r01-quiz .r01-quiz-trail{background:Canvas;color:CanvasText;border-color:CanvasText}.r01-quiz button[data-quiz-trail-next]:not(:disabled){background:Highlight;color:HighlightText;border-color:Highlight}}
