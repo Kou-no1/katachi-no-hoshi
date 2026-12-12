@@ -6,9 +6,25 @@ import { createReadStream } from 'node:fs';
 import { mkdir, stat, writeFile, readFile } from 'node:fs/promises';
 import { resolve, join, extname, sep } from 'node:path';
 import { createRequire } from 'node:module';
+import {SHEETS,transform,cellKey,MIXED_OPTIONS,worksheetPage} from '../public/r01-family-paper/worksheets.mjs';
 
 const { chromium } = createRequire(process.env.PLAYWRIGHT_PACKAGE || import.meta.url)('playwright');
 const dist = resolve('dist');
+// Independent answers: coordinates relative to O, +x right and +y down.
+const familyExpected={
+ F01:'0,0;0,1;1,0', F02:'-1,0;0,0;0,1;1,1',
+ F03:'-1,-1;-1,0;-2,-1;0,0', F04:'-1,-1;0,-1;0,0;1,0;2,0',
+ F05:'0,0;1,-1;1,0;2,-1', F06:'0,-1;0,0;1,-1;2,-1',
+ F07:'0,-1;0,-2;0,0;1,-2', F08:'0,-1;0,-2;0,0;1,0;2,-1;2,0'
+};
+assert.equal(SHEETS.length,4);
+assert.deepEqual(SHEETS.flatMap(s=>s.questions.map(q=>q.id)),Object.keys(familyExpected));
+for(const sheet of SHEETS)for(const q of sheet.questions){
+ assert.equal(cellKey(transform(q.cells,q.op)),familyExpected[q.id],q.id+' independent coordinate answer');
+ if(q.mixed)assert.equal(new Set(MIXED_OPTIONS.map(op=>cellKey(transform(q.cells,op)))).size,4,q.id+' unique operation');
+ assert.ok(transform(q.cells,q.op).every(([x,y])=>Math.abs(x)<=3&&Math.abs(y)<=3));
+ assert.ok(worksheetPage(sheet,true).includes('考え方'));
+}
 const output = resolve(process.env.CHECK_OUTPUT || 'work/r01-release-browser/start');
 const nested = '/katachi-no-hoshi/';
 const portalKey = 'katachi-planet:portal:v2';
@@ -644,6 +660,54 @@ async function transformMixSuite(mount,width,size){
  }finally{await context.close();}
 }
 
+async function familyPaperSuite(mount,width){
+ const {context,page}=await makePage(mount,width,'standard');
+ try{
+  const before=await savedState(page);
+  await guide(page,mount,'rotate');
+  await page.locator('[data-r01-options] > summary').click();
+  const link=page.locator('a[href="./r01-family-paper/index.html?sheet=quarter"]');
+  assert.equal(await link.count(),1);
+  await link.click();
+  const count=page.locator('[data-family-count]'),visible=page.locator('.page:not([hidden])');
+  await count.waitFor({state:'visible'});
+  assert.equal(await visible.count(),1);
+  assert.equal(await visible.first().getAttribute('data-family-sheet'),'quarter');
+  assert.equal(await visible.first().getAttribute('data-family-side'),'student');
+  assert.equal(await visible.locator('[data-family-question="F01"] figure:nth-child(2) [data-cell]').count(),0,'student drawing area is empty');
+  await fits(page,'[data-family-choice],[data-family-output],[data-family-color],[data-print]',width);
+  await page.locator('[data-family-choice="all"]').click();
+  assert.equal(await visible.count(),4);
+  await page.locator('[data-family-output="answers"]').click();
+  assert.equal(await visible.count(),4);
+  assert.equal(await visible.locator('[data-family-question="F01"] figure:nth-child(2) [data-cell]').count(),3);
+  await page.locator('[data-family-output="both"]').click();
+  assert.equal(await visible.count(),8);
+  await page.locator('[data-family-color="mono"]').click();
+  assert.ok(await page.locator('body').evaluate(e=>e.classList.contains('mono')));
+  await page.locator('[data-family-choice="mixed"]').click();
+  assert.equal(await visible.count(),2);
+  assert.equal(await visible.locator('[data-family-side="answers"] .correct').count(),0); // cards themselves are the visible pages
+  assert.equal(await page.locator('.page[data-family-sheet="mixed"][data-family-side="answers"] .correct').count(),2);
+  await page.evaluate(()=>{window.print=()=>{window.__printCalled=true;};});
+  await page.locator('[data-print]').click();
+  assert.ok(await page.evaluate(()=>window.__printCalled));
+  await page.emulateMedia({media:'print'});
+  assert.equal(await page.locator('.toolbar').isVisible(),false);
+  assert.equal(await visible.count(),2);
+  assert.equal(await page.locator('.page.last-visible').count(),1);
+  const paper=await visible.evaluateAll(pages=>pages.map(p=>({w:p.getBoundingClientRect().width,h:p.getBoundingClientRect().height,overflow:p.scrollHeight>p.clientHeight+1,exercises:[...p.querySelectorAll('.exercise')].map(e=>e.scrollHeight>e.clientHeight+1)})));
+  for(const p of paper){assert.ok(Math.abs(p.w-210*96/25.4)<1);assert.ok(Math.abs(p.h-297*96/25.4)<1);assert.equal(p.overflow,false);assert.ok(p.exercises.every(v=>!v),'exercise fits on A4');}
+  await page.locator('.page.last-visible').screenshot({path:join(output,labelOf(mount)+'-'+width+'-family-mixed-print.png')});
+  await page.emulateMedia({media:'screen'});
+  assert.deepEqual(await savedState(page),before,'paper selection and printing never write learning records');
+  await page.locator('.links a[href="../r01-paper/index.html"]').click();
+  await page.locator('[data-pack-choice="basic"]').waitFor({state:'visible'});
+  assert.equal(await page.locator('a[href="../r01-family-paper/index.html"]').count(),1);
+  report(labelOf(mount)+' '+width+' family paper: eight exercises, student/answer filters, mono, A4, print and legacy navigation');
+ }finally{await context.close();}
+}
+
 async function guidedQuizSuite(mount,width,size){
  const {context,page}=await makePage(mount,width,size);
  // Manually checked first-condition, first-question micro answers and main answer.
@@ -983,6 +1047,8 @@ try {
     await studyStepsSuite(mount,1280,'standard');
     await transformMixSuite(mount,320,'large');
     await transformMixSuite(mount,1280,'standard');
+    await familyPaperSuite(mount,320);
+    await familyPaperSuite(mount,1280);
     await guidedQuizSuite(mount,320,'large');
     await guidedQuizSuite(mount,1280,'standard');
     await visualHintSuite(mount,320,'large');
