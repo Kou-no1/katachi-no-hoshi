@@ -190,6 +190,52 @@ async function topicHistorySuite(mount) {
   }finally{await writer?.close();await context.close();}
 }
 
+async function parentDashboardSuite(mount,width,size){
+ const {context,page}=await makePage(mount,width,size);
+ const prefix='manabitane:katachi:r01-course:v1:attempt:',reset='manabitane:katachi:r01-course:v1:reset';
+ const row=(id,step,seed,flags={})=>({version:1,id,step,seed,started:1,updated:2,hint:false,support:false,wrong:false,reveal:false,complete:true,...flags});
+ const counts=()=>page.locator('[data-parent-count]').evaluateAll(items=>Object.fromEntries(items.map(e=>[e.dataset.parentCount,Number(e.textContent)])));
+ const expectedEmpty={direct:0,supported:0,observed:0,retry:0,'help-only':0,unrecorded:15};
+ let writer;
+ try{
+  const before=await savedState(page);
+  const entrance=page.locator('[data-r01-parent-entry]');
+  assert.equal(await entrance.getAttribute('href'),'#records');
+  await fits(page,'[data-r01-parent-entry]',width);
+  await entrance.focus();await page.keyboard.press('Enter');
+  const panel=page.locator('[data-r01-parent]');await panel.waitFor({state:'visible'});
+  assert.deepEqual(await counts(),expectedEmpty);
+  assert.equal(await panel.locator('[data-parent-topic]').count(),8);
+  assert.equal(await panel.locator('[data-parent-step-link]').count(),15);
+  assert.deepEqual(await savedState(page),before,'reading the dashboard adds no progress');
+  writer=await context.newPage();await writer.goto(origin+mount+'#home');
+  const rows=[row('parent-points1','points',7,{complete:false,wrong:true}),
+   row('parent-points2','points',8,{started:3,updated:4}),
+   row('parent-lines01','lines',44,{hint:true}),row('parent-mirror1','mirror',8,{reveal:true}),
+   row('parent-fold001','fold-one',11,{complete:false,wrong:true}),
+   row('parent-blocks1','total',9,{complete:false,support:true}),
+   row('parent-net0001','net',17,{complete:false}),row('parent-invalid','compose',999)];
+  const focus=panel.locator('[data-parent-step-link="points"]');await focus.focus();
+  await writer.evaluate(({prefix,rows})=>{for(const row of rows)localStorage.setItem(prefix+row.id,JSON.stringify(row));},{prefix,rows});
+  await page.waitForFunction(()=>document.querySelector('[data-parent-total]')?.getAttribute('data-value')==='5');
+  assert.deepEqual(await counts(),{direct:1,supported:1,observed:1,retry:1,'help-only':1,unrecorded:10});
+  for(const [step,status] of [['points','direct'],['lines','supported'],['mirror','observed'],['fold-one','retry'],['total','help-only'],['net','unrecorded']]){
+   assert.equal(await panel.locator('[data-parent-step="'+step+'"]').getAttribute('data-result'),status);
+  }
+  assert.ok(await focus.evaluate(e=>document.activeElement===e),'background refresh preserves focus');
+  assert.equal(await panel.locator('[data-parent-step-link="fold-one"]').getAttribute('href'),'./r01-course/index.html?topic=fold&step=fold-one');
+  await fits(page,'[data-parent-step-link]',width);
+  await panel.screenshot({path:join(output,(mount==='/'?'root':'nested')+'-parent-'+width+'-'+size+'.png')});
+  const saved=await savedState(page);await page.reload();await panel.waitFor({state:'visible'});
+  assert.equal((await counts()).unrecorded,10);assert.deepEqual(await savedState(page),saved);
+  await writer.evaluate(reset=>localStorage.setItem(reset,'parent-reset'),reset);
+  await page.waitForFunction(()=>document.querySelector('[data-parent-total]')?.getAttribute('data-value')==='0');
+  assert.deepEqual(await counts(),expectedEmpty);
+  assert.equal(await panel.locator('[data-parent-step][data-result="unrecorded"]').count(),15);
+  report((mount==='/'?'root':'nested')+' '+width+' parent dashboard: six outcome types, latest records, cross-tab update, focus, reset, no writes');
+ }finally{await writer?.close();await context.close();}
+}
+
 async function navigationSuite(mount) {
   const label = mount === '/' ? 'root' : 'nested';
   const { context, page } = await makePage(mount);
@@ -310,6 +356,8 @@ try {
     await preferencesSuite(mount);
     await growthSuite(mount);
     await topicHistorySuite(mount);
+    await parentDashboardSuite(mount,320,'large');
+    await parentDashboardSuite(mount,1280,'standard');
   }
   assert.deepEqual(errors, [], 'no application exceptions or failed local resources');
   await writeFile(join(output, 'report.json'), JSON.stringify({ ok: true, browser: browser.version(), results, errors }, null, 2));
