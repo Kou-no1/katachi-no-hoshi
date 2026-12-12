@@ -125,6 +125,22 @@ export function nextReviewPractice(mask:number,after?:{level:number;variant:numb
     if(mask&(1<<index))return {level:Math.floor(index/QUIZ_VARIANTS),variant:index%QUIZ_VARIANTS};
   }
 }
+export const STUDY_STEPS=[
+  {id:'observe',label:'1. ひとつずつ みる',description:'もとの ずを みながら、ちいさな といを たしかめよう。'},
+  {id:'move',label:'2. ずを うごかす',description:'ボタンで ずを かえて たしかめよう。さいごに こたえの ずも みえるよ。'},
+  {id:'try',label:'3. じぶんで ためす',description:'まず じぶんで かんがえよう。こまったら ヒントを みていいよ。'},
+] as const;
+export type StudyStep=typeof STUDY_STEPS[number]['id'];
+export function isStudyStep(value:unknown):value is StudyStep{return STUDY_STEPS.some(step=>step.id===value);}
+/** A different, already-authored drawing of the same skill, preferring one not yet completed. */
+export function nextChallengeVariant(mask:number,level:number,variant:number):number{
+  practiceIndex(level,variant);
+  for(let offset=1;offset<QUIZ_VARIANTS;offset++){
+    const next=(variant+offset)%QUIZ_VARIANTS;
+    if(!(mask&(1<<practiceIndex(level,next))))return next;
+  }
+  return (variant+1)%QUIZ_VARIANTS;
+}
 type CoreTopic=Exclude<QuizTopic,ExtraTopic>;
 const directions=['うえ','みぎ','した','ひだり'] as const;
 function personVariant(turns:Person['turns'],hand:Person['hand'],points:readonly Point[],title:string):Quiz {
@@ -233,19 +249,23 @@ export function miniQuiz(topic:string):string {
     '<div class="r01-quiz-review" data-quiz-review-panel hidden><p data-quiz-review-count role="status" aria-live="polite" data-pending="0">ふくしゅうする ず 0こ</p>'+
     '<p>もういちど たしかめよう。ヒントを みても いいよ。</p><button type="button" data-quiz-review-next>ふくしゅうする →</button></div>'+
     '<div class="r01-quiz-variant-row"><span data-quiz-variant-label role="status" aria-live="polite" data-variant="0">ず 1 / 3</span><button type="button" data-quiz-variant>ちがう ずで ためす</button></div>'+
-    '<p data-quiz-review-mode hidden>いまは ふくしゅうちゅう</p><h2 data-quiz-title>'+esc(q.title)+'</h2><p data-quiz-prompt>'+esc(q.prompt)+'</p>'+
+    '<p data-quiz-review-mode hidden>いまは ふくしゅうちゅう</p><h2 data-quiz-title>'+esc(q.title)+'</h2><p data-quiz-prompt tabindex="-1">'+esc(q.prompt)+'</p>'+
     '<div data-quiz-figure>'+quizFigure(q)+'</div>'+
+    '<div class="r01-study-steps"><h3>じぶんに あう やりかたを えらぼう</h3><p>どこからでも はじめられるよ。</p>'+
+    '<div class="r01-study-options" role="group" aria-label="学び方を選ぶ">'+STUDY_STEPS.map(step=>'<button type="button" data-quiz-study-step="'+step.id+'" aria-pressed="false">'+step.label+'</button>').join('')+'</div>'+
+    '<p data-quiz-study-note role="status" aria-live="polite"></p></div>'+
     '<div data-quiz-guide-host>'+quizGuide(topic,q,0)+'</div>'+
     '<div data-quiz-visual-host>'+visualHint(topic,q)+'</div>'+
     '<div class="r01-quiz-choices" data-quiz-choices role="group" aria-label="答えを選ぶ">'+choices(q)+'</div>'+
     '<div class="r01-quiz-actions"><button type="button" data-quiz-check disabled>たしかめる</button><button type="button" data-quiz-reset>もういちど</button><button type="button" data-quiz-next hidden>つぎの もんだい →</button></div>'+
     '<p data-quiz-feedback role="status" aria-live="polite"></p>'+
+    '<button type="button" data-quiz-study-next hidden>ちがう ずに じぶんで チャレンジ →</button>'+
     '<button type="button" data-quiz-trail-next hidden>まだ できていない ずへ →</button>'+
     '<p class="r01-mini-note">この がめんで できた ずの 数だよ。ヒントを つかった ずも ふくむよ。ふくしゅうも この がめんだけだよ。がめんを はなれると 数は もどり、きろくや スタンプは ふえないよ。</p>'+
     '<a class="r01g-link" href="./r01-course/index.html?topic='+topic+'">きほんの れんしゅうへ →</a></div></details>';
 }
-type State={level:number; variant:number; completed:number; pending:number; review:boolean; reviewHadError:boolean; selected:string|null; solved:boolean; feedback:string; status:'ready'|'retry'|'correct'};
-const initial=(level=0,variant=0,completed=0,pending=0,review=false):State=>({level,variant,completed,pending,review,reviewHadError:false,selected:null,solved:false,feedback:'',status:'ready'});
+type State={level:number; variant:number; completed:number; pending:number; review:boolean; reviewHadError:boolean; study:StudyStep|null; selected:string|null; solved:boolean; feedback:string; status:'ready'|'retry'|'correct'};
+const initial=(level=0,variant=0,completed=0,pending=0,review=false):State=>({level,variant,completed,pending,review,reviewHadError:false,study:null,selected:null,solved:false,feedback:'',status:'ready'});
 const restart=(s:State,level:number,variant:number,review=false):State=>initial(level,variant,s.completed,s.pending,review);
 export function mountMiniQuiz(host:HTMLElement):()=>void {
   const abort=new AbortController(),states=new WeakMap<HTMLElement,State>();
@@ -291,6 +311,12 @@ export function mountMiniQuiz(host:HTMLElement):()=>void {
     const reviewNext=get<HTMLButtonElement>('[data-quiz-review-next]');
     const reviewLabel=s.review?'つぎの ふくしゅうへ →':'ふくしゅうする →';
     if(reviewNext.textContent!==reviewLabel)reviewNext.textContent=reviewLabel;
+    for(const button of lab.querySelectorAll<HTMLButtonElement>('[data-quiz-study-step]'))
+      button.setAttribute('aria-pressed',String(button.dataset.quizStudyStep===s.study));
+    const studyNote=get('[data-quiz-study-note]');
+    const note=STUDY_STEPS.find(step=>step.id===s.study)?.description??'';
+    if(studyNote.textContent!==note)studyNote.textContent=note;
+    get<HTMLButtonElement>('[data-quiz-study-next]').hidden=!s.solved||s.review||(s.study!=='observe'&&s.study!=='move');
     const feedback=get('[data-quiz-feedback]');
     feedback.dataset.status=s.status;
     feedback.textContent=s.feedback;
@@ -305,8 +331,17 @@ export function mountMiniQuiz(host:HTMLElement):()=>void {
     const activeQuestion=miniQuestions(topic,s.variant)[s.level];
     if(handleVisualHint(lab,b,topic,activeQuestion,s.level))return;
     if(handleQuizGuide(lab,b,topic,activeQuestion,s.level))return;
-    let rebuild=false,focus='';
-    if(b.hasAttribute('data-quiz-level')){
+    let rebuild=false,focus='',setStudyPanels=false;
+    if(b.hasAttribute('data-quiz-study-step')){
+      const step=b.dataset.quizStudyStep;
+      if(!isStudyStep(step))return;
+      s={...s,study:step};setStudyPanels=true;
+      focus=step==='observe'?'[data-quiz-guide] > summary':step==='move'?'[data-visual-hint] > summary':'[data-quiz-prompt]';
+    }else if(b.hasAttribute('data-quiz-study-next')){
+      if(!s.solved||s.review||(s.study!=='observe'&&s.study!=='move'))return;
+      const variant=nextChallengeVariant(s.completed,s.level,s.variant);
+      s={...restart(s,s.level,variant),study:'try'};rebuild=true;setStudyPanels=true;focus='[data-quiz-prompt]';
+    }else if(b.hasAttribute('data-quiz-level')){
       const v=b.dataset.quizLevel;
       if(!['0','1','2'].includes(v??'')||Number(v)===s.level)return;
       s=restart(s,Number(v),0);rebuild=true;
@@ -337,7 +372,13 @@ export function mountMiniQuiz(host:HTMLElement):()=>void {
       s=restart(s,next.level,next.variant,true);rebuild=true;focus='[data-quiz-choice="A"]';
     }else return;
     states.set(lab,s);render(lab,topic,s,rebuild);
-    if(focus)lab.querySelector<HTMLButtonElement>(focus)?.focus({preventScroll:true});
+    if(setStudyPanels){
+      const guide=lab.querySelector<HTMLDetailsElement>('[data-quiz-guide]');
+      const visual=lab.querySelector<HTMLDetailsElement>('[data-visual-hint]');
+      if(guide)guide.open=s.study==='observe';
+      if(visual)visual.open=s.study==='move';
+    }
+    if(focus)lab.querySelector<HTMLElement>(focus)?.focus({preventScroll:!setStudyPanels});
   },{signal:abort.signal});
   return ()=>abort.abort();
 }
