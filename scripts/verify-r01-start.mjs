@@ -817,6 +817,82 @@ async function curriculumReviewSuite(mount,width,size){
  }finally{await context.close();}
 }
 
+async function guideAccessibilitySuite(mount,width,size){
+ const {context,page}=await makePage(mount,width,size);
+ const destinations={worked:'[data-r01-mini]',quiz:'[data-r01-quiz]',mixed:'[data-r01-mix]',paper:'[data-r01-paper-cycle]',options:'[data-r01-options]'};
+ const focusVisible=async locator=>{
+  assert.ok(await locator.evaluate(el=>el===document.activeElement),'keyboard focus is at destination');
+  assert.ok(await locator.evaluate(el=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;}),'focus is scrolled into the viewport');
+ };
+ try{
+  const before=await savedState(page);
+  for(const topic of topics){
+   await guide(page,mount,topic);
+   const menu=page.locator('[data-r01-guide-jump-menu]');
+   assert.equal(await menu.count(),1);
+   const available=[];
+   for(const [id,selector] of Object.entries(destinations))if(await page.locator(selector).count())available.push(id);
+   assert.deepEqual(await menu.locator('button').evaluateAll(buttons=>buttons.map(b=>b.dataset.r01GuideJump)),available);
+   await fits(page,'[data-r01-guide-jump-menu] button',width);
+  }
+  await guide(page,mount,'rotate');
+  const url=page.url(),menu=page.locator('[data-r01-guide-jump-menu]');
+  const activate=async id=>{
+   await menu.locator('[data-r01-guide-jump="'+id+'"]').focus();await page.keyboard.press('Enter');
+   const panel=page.locator(destinations[id]);
+   const target=panel.locator(id==='paper'?':scope > h2':':scope > summary');
+   await focusVisible(target);
+   if(id!=='paper')assert.ok(await panel.evaluate(e=>e.open));
+   assert.equal(page.url(),url);
+   return panel;
+  };
+  const back=async panel=>{
+   const control=panel.locator('[data-r01-guide-jump="menu"]');
+   await control.focus();await page.keyboard.press('Enter');
+   await focusVisible(menu.locator('[data-r01-guide-jump-heading]'));
+  };
+  const worked=await activate('worked');
+  await worked.locator('[data-mini-stage="2"]').click();
+  await back(worked);
+  const quiz=await activate('quiz');
+  await quiz.locator('[data-quiz-choice="A"]').click();await quiz.locator('[data-quiz-check]').click();
+  assert.equal(await quiz.locator('[data-quiz-review-count]').getAttribute('data-pending'),'1');
+  await quiz.locator('[data-quiz-choice="B"]').click();await quiz.locator('[data-quiz-check]').click();
+  assert.equal(await quiz.locator('[data-quiz-trail-count]').getAttribute('data-completed'),'1');
+  await focusVisible(quiz.locator('[data-quiz-next]'));
+  await back(quiz);
+  const mix=await activate('mixed');
+  await mix.locator('[data-mix-choice="right"]').click();await mix.locator('[data-mix-check]').click();
+  assert.equal(await mix.locator('[data-mix-count]').getAttribute('data-count'),'1');
+  await focusVisible(mix.locator('[data-mix-next]'));
+  await back(mix);
+  await back(await activate('paper'));
+  await back(await activate('options'));
+  await activate('worked');
+  assert.equal(await worked.locator('[data-mini-display]').getAttribute('data-stage'),'2');
+  await back(worked);await activate('quiz');
+  assert.equal(await quiz.locator('[data-quiz-trail-count]').getAttribute('data-completed'),'1');
+  assert.equal(await quiz.locator('[data-quiz-review-count]').getAttribute('data-pending'),'1');
+  await quiz.locator('[data-quiz-reset]').click();
+  await page.emulateMedia({forcedColors:'active',reducedMotion:'reduce'});
+  const selected=quiz.locator('[data-quiz-choice="A"]');
+  await selected.focus();await page.keyboard.press('Space');
+  assert.equal(await selected.getAttribute('aria-pressed'),'true');
+  assert.ok(await selected.evaluate(el=>matchMedia('(forced-colors: active)').matches&&parseFloat(getComputedStyle(el).outlineWidth)>=2));
+  await fits(page,'[data-quiz-choice]',width);
+  await page.screenshot({path:join(output,labelOf(mount)+'-'+width+'-guide-forced-colors.png')});
+  await back(quiz);await activate('mixed');
+  assert.equal(await mix.locator('[data-mix-count]').getAttribute('data-count'),'1');
+  await mix.locator('[data-mix-reset]').click();
+  const mixedChoice=mix.locator('[data-mix-choice="mirror"]');
+  await mixedChoice.focus();await page.keyboard.press('Space');
+  assert.equal(await mixedChoice.getAttribute('aria-pressed'),'true');
+  assert.ok(await mixedChoice.evaluate(el=>parseFloat(getComputedStyle(el).outlineWidth)>=2));
+  assert.deepEqual(await savedState(page),before,'same-page navigation and practice never write records');
+  report(labelOf(mount)+' '+width+' all guide jump destinations, state preservation, keyboard focus, forced colors, no writes');
+ }finally{await context.close();}
+}
+
 async function guidedQuizSuite(mount,width,size){
  const {context,page}=await makePage(mount,width,size);
  // Manually checked first-condition, first-question micro answers and main answer.
@@ -1162,6 +1238,8 @@ try {
     await paperCycleSuite(mount,1280,'standard');
     await curriculumReviewSuite(mount,320,'large');
     await curriculumReviewSuite(mount,1280,'standard');
+    await guideAccessibilitySuite(mount,320,'large');
+    await guideAccessibilitySuite(mount,1280,'standard');
     await guidedQuizSuite(mount,320,'large');
     await guidedQuizSuite(mount,1280,'standard');
     await visualHintSuite(mount,320,'large');
