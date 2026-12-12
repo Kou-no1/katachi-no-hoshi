@@ -89,7 +89,7 @@ export function guideEntry(unit = ''): string {
 }
 function contrastEntry(topic: string): string {
   if (!['left-right','rotate','mirror'].includes(topic)) return '';
-  return '<section class="r01g-real r01g-contrast"><h2>くらべる れんしゅう</h2><p>条件を１つだけ変えて、図のちがいを見つけよう。</p>'+link('./r01-contrast/index.html?topic='+topic,'２つの 図をくらべる','r01g-primary')+(topic==='rotate'||topic==='mirror'?link('./r01-contrast/index.html?topic=transform','回す？ うつす？'):'')+'</section>';
+  return '<section class="r01g-real r01g-contrast"><h2>くらべる れんしゅう</h2><p>条件を１つだけ変えて、図のちがいを見つけよう。</p>'+link('./r01-contrast/index.html?topic='+topic,'２つの 図をくらべる','r01g-primary')+(topic==='rotate'||topic==='mirror'?link('./r01-contrast/index.html?topic=transform','回す？ うつす？')+link('./r01-family-paper/index.html?sheet='+(topic==='rotate'?'quarter':'mirror'),'かいて ためす プリント'):'')+'</section>';
 }
 function workshopEntry(topic: string): string {
   const modes: Record<string,readonly [string,string][]> = {lines:[['points','てんを うつす'],['lines','せんを つなぐ']],compose:[['compose','ピースで かたちを つくる']],fold:[['fold','おって ひらく']]};
