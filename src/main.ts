@@ -211,8 +211,10 @@ async function route() {
     return;
   }
   if (Object.hasOwn(sections, key) || key === 'unit' || key === 'check') {
-    cleanup = mountIndex(host, key, value);
+    cleanup = mountIndex(host, key, value, key==='check'&&params.getAll('paper').length===1?params.get('paper'):null);
     window.scrollTo(0, 0);
+    const paperFocus=host.querySelector<HTMLElement>('[data-r01-paper-return-focus]');
+    if(paperFocus){paperFocus.focus({preventScroll:true});paperFocus.scrollIntoView({block:'start'});}
     return;
   }
   const lab = task?.lab ?? (Object.hasOwn(modules, key) ? (key as LabId) : undefined);
