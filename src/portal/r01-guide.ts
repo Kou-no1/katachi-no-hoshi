@@ -6,6 +6,7 @@ import { miniLab } from './r01-mini-lab';
 import { miniQuiz } from './r01-mini-quiz';
 import { transformMix } from './r01-transform-mix';
 import { paperCycle, paperFollowup } from './r01-paper-cycle';
+import { guideJumpMenu, guideJumpBack } from './r01-guide-jump';
 
 type Step = { label: string; detail: string; href: string; kind: 'app' | 'paper' };
 type Topic = { id: string; title: string; brief: string; question: string; real: string; caution: string; art: string; steps: readonly Step[] };
@@ -126,6 +127,9 @@ export function guidePage(filter = '',paper: string|null = null): string {
     const start = topicStarts[selected.id];
     const followup=paperFollowup(selected.id,paper);
     const practice=followup?.practice;
+    const worked=miniLab(selected.id),quiz=miniQuiz(selected.id,practice?.kind==='quiz'?practice:undefined);
+    const mixed=transformMix(selected.id,practice?.kind==='mix'?practice.index:undefined),paperPanel=paperCycle(selected.id);
+    const jump=guideJumpMenu({worked:!!worked,quiz:!!quiz,mixed:!!mixed,paper:!!paperPanel,options:true});
     const school = selected.id === 'school';
     const href = school ? '#courses' : './r01-course/index.html?topic=' + selected.id;
     const activities = selected.steps.map((s, i) =>
@@ -142,13 +146,13 @@ export function guidePage(filter = '',paper: string|null = null): string {
       esc(start.label) + '</span><span aria-hidden="true">→</span></a><p>' +
       (school ? 'きになる がくねんや かもくを、じゆうに えらべるよ。' : 'ヒントも つかえるよ。じぶんの ペースで ためそう。') +
       '</p>' + (!school && (TOPIC_STEPS[selected.id]?.length ?? 0) > 1 ? historyForStep(TOPIC_STEPS[selected.id][0]) : '') +
-      stepChoices(selected.id) + '</section>' + paperCycle(selected.id) +
+      stepChoices(selected.id) + '</section>' + jump + paperPanel +
       (followup?'<p class="r01-paper-return-note" data-paper-return-note>紙とは ちがう ずで ためそう。ヒントも つかえるよ。紙の けっかは きろくしないよ。</p>':'')+
-      miniLab(selected.id) + miniQuiz(selected.id,practice?.kind==='quiz'?practice:undefined) + transformMix(selected.id,practice?.kind==='mix'?practice.index:undefined) +
+      worked + quiz + mixed +
       '<details class="r01g-options" data-r01-options><summary>ほかの やりかたで ためす</summary>' +
       contrastEntry(selected.id) + workshopEntry(selected.id) + spaceEntry(selected.id) +
       courseEntry(selected.id) + motionEntry(selected.id) + deepEntry(selected.id) +
-      '<h2>つながる がくしゅう</h2><div class="r01g-steps">' + activities + '</div></details>' +
+      '<h2>つながる がくしゅう</h2><div class="r01g-steps">' + activities + '</div>' + guideJumpBack() + '</details>' +
       '<section class="r01g-real"><h2>実物でも やってみよう</h2><p>' + esc(selected.real) +
       '</p><details><summary>おうちの方・先生へ</summary><p>' + esc(selected.caution) +
       '</p><p>練習の順番は一例です。どこからでも始められ、できた・できないで能力を決めるものではありません。</p>' +
