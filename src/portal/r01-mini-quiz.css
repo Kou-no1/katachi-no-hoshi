@@ -55,3 +55,11 @@
 .r01-quiz .r01-quiz-trail{padding:.55rem .65rem;border:1px solid #a98b50;border-radius:10px;background:#f7f0e3;color:#20314e;font-weight:700}
 .r01-quiz button[data-quiz-trail-next]:not(:disabled){background:#31588a;color:white;border-color:#31588a;width:100%;margin-block:.35rem}
 @media(forced-colors:active){.r01-quiz .r01-quiz-trail{background:Canvas;color:CanvasText;border-color:CanvasText}.r01-quiz button[data-quiz-trail-next]:not(:disabled){background:Highlight;color:HighlightText;border-color:Highlight}}
+
+/* Review is an optional, local session aid; text carries the meaning without color. */
+.r01-quiz .r01-quiz-review{padding:.65rem;border:1px solid #8a9eb5;border-radius:10px;background:#f3f7fb;color:#20314e;margin-block:.75rem;min-width:0}
+.r01-quiz [data-quiz-review-count],.r01-quiz [data-quiz-review-mode]{font-weight:700}
+.r01-quiz [data-quiz-review-mode]:not([hidden]){border-inline-start:4px solid #31588a;padding:.4rem .65rem;background:#edf3f8;color:#20314e}
+.r01-quiz button[data-quiz-review-next]:not(:disabled){width:100%;background:#31588a;color:white;border-color:#31588a}
+.r01-quiz [data-quiz-review-panel][hidden],.r01-quiz [data-quiz-review-mode][hidden]{display:none}
+@media(forced-colors:active){.r01-quiz .r01-quiz-review,.r01-quiz [data-quiz-review-mode]:not([hidden]){background:Canvas;color:CanvasText;border-color:CanvasText}.r01-quiz button[data-quiz-review-next]:not(:disabled){background:Highlight;color:HighlightText;border-color:Highlight}}
