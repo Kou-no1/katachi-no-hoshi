@@ -312,6 +312,16 @@ async function suite(mount,width,label){
      assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeExample);
     }
     report(label+' offline remaining three visual hint topics without writes');
+    await visit(page,site,'#check/rotate','[data-r01-mix] > summary');
+    const beforeMix=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
+    await page.locator('[data-r01-mix] > summary').click();
+    await page.locator('[data-mix-choice="right"]').click();await page.locator('[data-mix-check]').click();
+    assert.equal(await page.locator('[data-mix-count]').getAttribute('data-count'),'1');
+    await page.locator('[data-mix-next]').click();
+    await page.locator('[data-mix-choice="mirror"]').click();await page.locator('[data-mix-check]').click();
+    assert.equal(await page.locator('[data-mix-count]').getAttribute('data-count'),'2');
+    assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeMix);
+    report(label+' offline mixed rotation and reflection, two correct answers without saved writes');
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     await page.locator('[data-number]').fill('４');
     await page.reload();await page.locator('[data-number]').waitFor();
