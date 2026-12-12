@@ -16,7 +16,7 @@ const prefKey = 'katachi-planet:portal-preferences:v1';
 const motionKey = 'katachi-planet:card-motion:v1';
 const topics = ['lines', 'left-right', 'compose', 'rotate', 'mirror', 'fold', 'blocks', 'net', 'school'];
 const materials = ['rotate', 'tiles', 'angle', 'net', 'mirror', 'blocks', 'perpendicular', 'congruent', 'similar', 'split', 'section', 'vector'];
-const movies = ['katachi-hero-desktop.webm', 'katachi-hero-desktop.mp4', 'katachi-hero-mobile.mp4'];
+const movies = ['katachi-hero-desktop.webm', 'katachi-hero-desktop.mp4', 'katachi-hero-mobile.webm', 'katachi-hero-mobile.mp4'];
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.vtt': 'text/vtt', '.woff2': 'font/woff2' };
 const results = [], errors = [], expectedVideoFailures = [];
 let browser;
@@ -68,7 +68,7 @@ async function makePage(mount, { width = 390, size = 'standard', reducedMotion =
   });
   page.on('response', response => {
     if (!response.url().startsWith(origin + '/') || response.status() < 400) return;
-    // Only the three exact hero movie URLs intentionally fulfilled with 503 in
+    // Only the exact hero movie URLs intentionally fulfilled with 503 in
     // this case are expected failures. All application exceptions remain errors.
     if (failVideo && movieUrls.has(response.url()) && response.status() === 503) {
       const failure = { mount, status: response.status(), url: response.url() };
@@ -180,23 +180,66 @@ async function still(page, noSource = false) {
 }
 
 async function playing(page, mount, width) {
-  const filename = width < 768 ? 'katachi-hero-mobile.mp4' : await page.locator('[data-hero-video]').evaluate(video => video.canPlayType('video/webm; codecs="vp9"') ? 'katachi-hero-desktop.webm' : 'katachi-hero-desktop.mp4');
+  const format = await page.locator('[data-hero-video]').evaluate(video => video.canPlayType('video/webm; codecs="vp9"') ? 'webm' : 'mp4');
+  const filename = 'katachi-hero-' + (width < 768 ? 'mobile' : 'desktop') + '.' + format;
   const expected = origin + mount + 'media/hero/' + filename;
-  await page.waitForFunction(url => {
-    const hero = document.querySelector('[data-home-hero]'), video = hero?.querySelector('[data-hero-video]');
-    if (!video) return false;
-    const style = getComputedStyle(video);
-    return video.currentSrc === url && video.readyState >= 2 && !video.paused && !video.error && hero.hasAttribute('data-hero-playing') && style.display !== 'none' && style.visibility === 'visible' && Number(style.opacity) > 0;
-  }, expected, { timeout: 20000 });
-  const state = await page.locator('[data-hero-video]').evaluate(video => {
-    const style = getComputedStyle(video);
-    return { time: video.currentTime, muted: video.muted, inline: video.playsInline, visible: style.display !== 'none' && style.visibility === 'visible' && Number(style.opacity) > 0 };
-  });
-  assert.ok(state.muted && state.inline && state.visible, 'actual playback is muted, inline and visible');
-  await page.waitForFunction(time => {
-    const video = document.querySelector('[data-hero-video]');
-    return !video.paused && (video.currentTime > time + 0.06 || video.currentTime < time - 1);
-  }, state.time, { timeout: 5000 });
+  let phase = 'visible-playback';
+  try {
+    await page.waitForFunction(url => {
+      const hero = document.querySelector('[data-home-hero]'), video = hero?.querySelector('[data-hero-video]');
+      if (!video) return false;
+      const style = getComputedStyle(video);
+      return video.currentSrc === url && video.readyState >= 2 && !video.paused && !video.error && hero.hasAttribute('data-hero-playing') && style.display !== 'none' && style.visibility === 'visible' && Number(style.opacity) > 0;
+    }, expected, { timeout: 20000 });
+    const state = await page.locator('[data-hero-video]').evaluate(video => {
+      const style = getComputedStyle(video);
+      return { time: video.currentTime, muted: video.muted, inline: video.playsInline, visible: style.display !== 'none' && style.visibility === 'visible' && Number(style.opacity) > 0 };
+    });
+    assert.ok(state.muted && state.inline && state.visible, 'actual playback is muted, inline and visible');
+    phase = 'time-advance';
+    await page.waitForFunction(time => {
+      const video = document.querySelector('[data-hero-video]');
+      return !video.paused && (video.currentTime > time + 0.06 || video.currentTime < time - 1);
+    }, state.time, { timeout: 5000 });
+  } catch (error) {
+    if (error.name !== 'TimeoutError') throw error;
+    const diagnostic = { mount, width, expected, phase };
+    try {
+      diagnostic.mediaState = await page.evaluate(() => {
+        const hero = document.querySelector('[data-home-hero]'), video = hero?.querySelector('[data-hero-video]');
+        const box = hero?.getBoundingClientRect(), style = video && getComputedStyle(video);
+        return {
+          currentSrc: video?.currentSrc ?? null,
+          src: video?.getAttribute('src') ?? null,
+          resolvedSrc: video?.src ?? null,
+          error: video?.error ? { code: video.error.code, message: video.error.message } : null,
+          readyState: video?.readyState ?? null,
+          networkState: video?.networkState ?? null,
+          paused: video?.paused ?? null,
+          seeking: video?.seeking ?? null,
+          currentTime: video?.currentTime ?? null,
+          canPlay: { webm: video?.canPlayType('video/webm; codecs="vp9"') ?? null, mp4: video?.canPlayType('video/mp4; codecs="avc1.42E01E"') ?? null },
+          viewport: { width: innerWidth, height: innerHeight, scrollX, scrollY },
+          heroBox: box ? { x: box.x, y: box.y, width: box.width, height: box.height, bottom: box.bottom, right: box.right } : null,
+          playingAttribute: hero?.hasAttribute('data-hero-playing') ?? null,
+          opacity: style?.opacity ?? null,
+          display: style?.display ?? null,
+          visibility: style?.visibility ?? null,
+          reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+          mobile: matchMedia('(max-width: 47.99rem)').matches,
+          online: navigator.onLine,
+          hidden: document.hidden,
+        };
+      });
+    } catch (failure) { diagnostic.stateCaptureError = String(failure); }
+    const basename = labelOf(mount) + '-' + width + '-playing-timeout';
+    try { await page.screenshot({ path: join(output, basename + '.png'), timeout: 5000 }); }
+    catch (failure) { diagnostic.screenshotError = String(failure); }
+    console.error('Hero playback timeout: ' + JSON.stringify(diagnostic));
+    try { await writeFile(join(output, basename + '.json'), JSON.stringify(diagnostic, null, 2)); }
+    catch (failure) { console.error('Could not write hero timeout diagnostics: ' + String(failure)); }
+    throw error;
+  }
   return expected;
 }
 

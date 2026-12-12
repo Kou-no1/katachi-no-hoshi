@@ -47,11 +47,9 @@ export function mountHomeHero(host: HTMLElement): () => void {
   video.defaultMuted = true;
   video.playsInline = true;
 
-  const sourceForView = () => mediaRoot + (mobile.matches
-    ? 'katachi-hero-mobile.mp4'
-    : video.canPlayType('video/webm; codecs="vp9"')
-      ? 'katachi-hero-desktop.webm'
-      : 'katachi-hero-desktop.mp4');
+  const sourceForView = () => mediaRoot + 'katachi-hero-' +
+    (mobile.matches ? 'mobile' : 'desktop') +
+    (video.canPlayType('video/webm; codecs="vp9"') ? '.webm' : '.mp4');
 
   const permitted = () => !disposed && hero.isConnected && inView &&
     !reduced.matches && !motionPaused() && navigator.onLine !== false && !document.hidden;
