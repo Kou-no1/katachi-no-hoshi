@@ -156,6 +156,12 @@ async function suite(mount,width,label){
     await context.setOffline(true);
     await page.reload();
     await page.locator('.r01g-entry').waitFor();
+    await page.waitForFunction(() => {
+      const image = document.querySelector('[data-home-hero] picture img');
+      return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0;
+    });
+    assert.equal(await page.locator('[data-hero-video]').getAttribute('src'),null,'offline hero uses its cached still without fetching video');
+    assert.equal(await page.locator('[data-r01-home-topic]').count(),9,'offline hero preserves all theme entrances');
     await page.locator('.r01g-entry a[href="#check"]').click();
     await page.locator('[data-r01-guide="index"]').waitFor();
     assert.equal(await page.locator('[data-r01-topic]').count(),9);

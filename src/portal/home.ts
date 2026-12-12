@@ -2,6 +2,8 @@ import { cardHome } from './home-cards';
 import { mountHomePreferences } from './home-preferences';
 import { guideEntry, guidePage, GUIDE_UNIT_TOPICS } from './r01-guide';
 import './r01-guide.css';
+import './home-design.css';
+import { mountHomeHero } from './home-hero';
 import { researchLinks, researchUnit } from './research';
 import { growthSummary, learnerGrowth, revisitHref, stampMark } from './learner-growth';
 import { LEARNING_LABS, labCompletedCount } from '../curriculum';
@@ -306,7 +308,9 @@ function legacyCheck() {
 }
 export function mountIndex(host: HTMLElement, section: string, filter: string) {
   const abort = new AbortController();
+  let stopHero = () => {};
   function render() {
+    stopHero();
     let html: string;
     if (section === 'home') html = home();
     else if (section === 'unit') html = unit(filter);
@@ -335,6 +339,7 @@ export function mountIndex(host: HTMLElement, section: string, filter: string) {
       html = curriculumIndex(section, filter, directoryGroup(), taskList);
     }
     host.innerHTML = '<div class="portal-page">' + html + '</div>';
+    stopHero = mountHomeHero(host);
     host.dispatchEvent(new Event('material-render'));
   }
   render();
@@ -396,5 +401,5 @@ export function mountIndex(host: HTMLElement, section: string, filter: string) {
     },
     { signal: abort.signal }
   );
-  return () => { abort.abort(); stopPreferences(); };
+  return () => { abort.abort(); stopPreferences(); stopHero(); };
 }

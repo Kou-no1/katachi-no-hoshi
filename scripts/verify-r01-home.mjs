@@ -77,7 +77,17 @@ async function fits(page, selector, width) {
     assert.ok(box.width >= 48 && box.height >= 48, `${selector}: touch target ${JSON.stringify(box)}`);
     assert.ok(box.fits && box.x >= -1 && box.right <= width + 1, `${selector}: no clipping ${JSON.stringify(box)}`);
   }
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'page has no horizontal overflow');
+  const overflow = await page.evaluate(() => {
+    const fits = document.documentElement.scrollWidth <= innerWidth + 1;
+    if (fits) return { fits, offenders: [] };
+    const offenders = [...document.querySelectorAll('header,main,main *')].filter(el => {
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0 && (rect.right > innerWidth + 1 || rect.left < -1);
+    }).slice(0, 30).map(el => ({ tag: el.tagName, class: el.className?.baseVal ?? el.className,
+      text: el.textContent.trim().slice(0, 80), left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right }));
+    return { fits, offenders };
+  });
+  assert.ok(overflow.fits, 'page has no horizontal overflow: ' + JSON.stringify(overflow.offenders));
 }
 
 async function layoutSuite(mount, width, size) {
