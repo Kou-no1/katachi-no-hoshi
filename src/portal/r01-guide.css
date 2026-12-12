@@ -195,3 +195,14 @@
 .r01-paper-return-note{padding:.65rem;border-inline-start:4px solid #31588a;background:#edf3f8;color:#20314e;overflow-wrap:anywhere}
 @media(max-width:42.99rem){.r01-paper-cycle-links{grid-template-columns:minmax(0,1fr)}}
 @media(forced-colors:active){.r01-paper-cycle-row,.r01-paper-cycle-links a,.r01-paper-return-note{background:Canvas;color:CanvasText;border-color:CanvasText}.r01-paper-cycle-links a:focus-visible{outline-color:Highlight}}
+
+/* Jump within one topic without losing the exercise's session state. */
+.r01g-jump{margin-block:1rem;padding:.8rem;border:1px solid var(--r01-rule);border-radius:12px;background:var(--r01-surface);min-width:0}
+.r01g-jump h2{font-size:1.05rem;line-height:1.6;margin:0 0 .65rem;overflow-wrap:anywhere}
+.r01g-jump-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.5rem}
+.r01g .r01g-jump button,.r01g .r01g-jump-back{font:inherit;font-weight:700;line-height:1.6;min-height:48px;min-width:0;max-width:100%;box-sizing:border-box;border:1.5px solid #8a9eb5;border-radius:10px;padding:.65rem;background:#f3f7fb;color:#20314e;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+.r01g .r01g-jump-back{display:block;margin-block:.8rem .2rem;width:100%}
+.r01g [data-r01-guide-jump]:focus-visible,.r01g [data-r01-guide-jump-heading]:focus-visible,.r01g .r01-paper-cycle>h2:focus-visible{outline:3px solid #99651d;outline-offset:3px}
+.r01g :is([data-r01-guide-jump-heading],[data-r01-mini]>summary,[data-r01-quiz]>summary,[data-r01-mix]>summary,[data-r01-options]>summary,.r01-paper-cycle>h2){scroll-margin-block:1rem}
+@media(max-width:26rem){html[data-text-size='large'] .r01g-jump-grid{grid-template-columns:minmax(0,1fr)}}
+@media(forced-colors:active){.r01g-jump{background:Canvas;color:CanvasText;border-color:CanvasText}.r01g .r01g-jump button,.r01g .r01g-jump-back{background:ButtonFace;color:ButtonText;border-color:ButtonText}.r01g [data-r01-guide-jump]:focus-visible,.r01g [data-r01-guide-jump-heading]:focus-visible,.r01g .r01-paper-cycle>h2:focus-visible{outline-color:Highlight}}
