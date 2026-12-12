@@ -502,7 +502,9 @@ async function visualHintSuite(mount,width,size){
  const expected={
   rotate:[['B','C','A'],['A','C','B'],['C','A','C']],
   mirror:[['A','C','B'],['B','A','C'],['A','C','B']],
-  fold:[['A','B','C'],['B','B','B'],['C','C','C']]
+  fold:[['A','B','C'],['B','B','B'],['C','C','C']],
+  net:[['B','C','A'],['A','B','C'],['B','A','B']],
+  blocks:[['B','C','A'],['B','B','B'],['A','A','C']]
  };
  try{
   const before=await savedState(page);
@@ -526,7 +528,7 @@ async function visualHintSuite(mount,width,size){
      assert.equal(await next.isDisabled(),false);
      await fits(page,'[data-visual-prev], [data-visual-next], [data-visual-reset], [data-visual-close]',width);
      const labels=[await frame.locator('svg').getAttribute('aria-label')];
-     const last=topic==='fold'&&level<2?1:2;
+     const last=topic==='blocks'?(v===2&&level===2?3:4):topic==='fold'&&level<2?1:2;
      for(let step=1;step<=last;step++){
       await next.focus();await page.keyboard.press('Enter');
       assert.equal(await frame.getAttribute('data-hint-step'),String(step));
@@ -539,6 +541,13 @@ async function visualHintSuite(mount,width,size){
        assert.equal(await frame.getAttribute('data-hint-angle'),String(target*step/2));
       }
       if(topic==='mirror')assert.equal(await frame.getAttribute('data-hint-phase'),String(step));
+      if(topic==='net')assert.equal(await frame.getAttribute('data-hint-fold-angle'),String(step*45));
+      if(topic==='blocks'){
+       const h=await frame.getAttribute('data-hint-layer');
+       assert.equal(h,String(Math.min(step,last-1)));
+       const counts=[[[3,5,6],[3,5,6],[4,6,7]],[[4,7,8],[4,6,7],[4,6,7]],[[3,4,5],[3,6,8],[3,4]]];
+       assert.equal(await frame.getAttribute('data-hint-blocks'),String(counts[v][level][Math.min(step,last-1)-1]));
+      }
       labels.push(await frame.locator('svg').getAttribute('aria-label'));
       assert.equal(await mainFigure.getAttribute('aria-label'),original);
       assert.equal(await quiz.locator('[data-quiz-choice][aria-pressed="true"]').count(),0);
@@ -566,7 +575,7 @@ async function visualHintSuite(mount,width,size){
    assert.deepEqual(await savedState(page),before);
    report(labelOf(mount)+' '+width+' '+topic+' all nine visual hints: exact steps, keyboard, reverse, reset, answer independence and no writes');
   }
-  await guide(page,mount,'blocks');
+  await guide(page,mount,'lines');
   assert.equal(await page.locator('[data-visual-hint]').count(),0);
  }finally{await context.close();}
 }

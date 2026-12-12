@@ -16,6 +16,11 @@ export const NET_FACES = [
   {name:'D',x:1,y:0},{name:'E',x:1,y:2},{name:'F',x:1,y:3},
 ] as const;
 export const NET_OPPOSITE = Object.freeze({A:'C',B:'F',C:'A',D:'E',E:'D',F:'B'});
+export const STRIP_FACES = [
+  {name:'A',x:0,y:1},{name:'B',x:1,y:1},{name:'C',x:2,y:1},
+  {name:'D',x:1,y:0},{name:'E',x:1,y:2},{name:'F',x:3,y:1},
+] as const;
+export const STRIP_OPPOSITE=Object.freeze({A:'C',B:'F',C:'A',D:'E',E:'D',F:'B'});
 export function personRight(turned: boolean): Point { return [turned ? -1 : 1,0]; }
 type Content = { title:string; prompts:readonly [string,string,string]; labels:readonly [string,string,string] };
 const content: Record<MiniTopic,Content> = {

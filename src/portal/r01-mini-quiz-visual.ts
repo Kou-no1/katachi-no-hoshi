@@ -3,6 +3,7 @@
  */
 import type { Quiz, QuizTopic } from './r01-mini-quiz';
 import { unfoldedHoles, type Cell } from './r01-mini-quiz-extra';
+import { spatialHintFrames, spatialHintInner, spatialHintDescription, spatialHintAttrs, type SpatialHintFrame } from './r01-mini-quiz-spatial';
 
 type Point = readonly [number,number];
 type Axis = 'x'|'y';
@@ -10,8 +11,8 @@ type BaseFrame = {label:string; explanation:string; final:boolean};
 type TurnFrame = BaseFrame & {kind:'turn'; center:Point; source:Point; point:Point; angle:number};
 type MirrorFrame = BaseFrame & {kind:'mirror'; axis:Axis; offset:number; source:Point; foot:Point; reflected:Point; phase:0|1|2};
 type FoldFrame = BaseFrame & {kind:'fold'; paper:readonly Cell[]; holes:readonly Cell[]; remaining:readonly Axis[]; opened?:Axis};
-export type HintFrame = TurnFrame|MirrorFrame|FoldFrame;
-export const VISUAL_HINT_TOPICS=['rotate','mirror','fold'] as const;
+export type HintFrame = TurnFrame|MirrorFrame|FoldFrame|SpatialHintFrame;
+export const VISUAL_HINT_TOPICS=['rotate','mirror','fold','blocks','net'] as const;
 const tidy=(v:number)=>Math.round(v*1e9)/1e9 || 0;
 export function rotateAt(p:Point,center:Point,angle:number):Point {
  const t=angle*Math.PI/180,x=p[0]-center[0],y=p[1]-center[1];
@@ -29,7 +30,8 @@ const relative=([x,y]:Point,center:Point)=>{
  return (a===0?'よこは 中心':(a>0?'みぎ':'ひだり')+' '+Math.abs(a)+'マス')+'、'+
   (b===0?'たては 中心':(b>0?'した':'うえ')+' '+Math.abs(b)+'マス');
 };
-export function visualHintFrames(topic:QuizTopic,q:Quiz):readonly HintFrame[]{
+export function visualHintFrames(topic:QuizTopic,q:Quiz,level=0):readonly HintFrame[]{
+ if(topic==='blocks'||topic==='net')return spatialHintFrames(topic,q,level);
  const g=q.geometry;
  if(topic==='rotate'&&g.kind==='turn'){
   const target=g.turns===3?-90:g.turns*90;
@@ -123,17 +125,18 @@ function renderFold(f:FoldFrame):string{
 export function visualHintFigure(f:HintFrame):string{
  let description=f.label+'。'+f.explanation;
  if(f.kind==='fold')description+=' 穴の位置：'+f.holes.map(position).join('。');
- const inner=f.kind==='turn'?renderTurn(f):f.kind==='mirror'?renderMirror(f):renderFold(f);
+ if(f.kind==='blocks'||f.kind==='net')description+=spatialHintDescription(f);
+ const inner=f.kind==='turn'?renderTurn(f):f.kind==='mirror'?renderMirror(f):f.kind==='fold'?renderFold(f):spatialHintInner(f);
  return '<svg class="r01-mini-figure r01-visual-hint-figure" viewBox="0 0 320 252" role="img" aria-label="'+esc(description)+'" focusable="false"><rect x="1" y="1" width="318" height="250" rx="12" fill="'+paper+'" stroke="#cfdae4"/>'+inner+'</svg>';
 }
 function frameMarkup(f:HintFrame,index:number,total:number){
  return '<div data-visual-hint-frame data-hint-step="'+index+'" data-hint-last="'+f.final+'" data-hint-kind="'+f.kind+'"'+
-  (f.kind==='fold'?' data-hint-holes="'+f.holes.length+'"':f.kind==='turn'?' data-hint-angle="'+f.angle+'"':' data-hint-phase="'+f.phase+'"')+'>'+
+  (f.kind==='fold'?' data-hint-holes="'+f.holes.length+'"':f.kind==='turn'?' data-hint-angle="'+f.angle+'"':f.kind==='mirror'?' data-hint-phase="'+f.phase+'"':spatialHintAttrs(f))+'>'+
   '<p class="r01-visual-counter">ず '+(index+1)+' / '+total+'</p><h3>'+esc(f.label)+'</h3>'+visualHintFigure(f)+
   '<p data-visual-explanation>'+esc(f.explanation)+'</p></div>';
 }
-export function visualHint(topic:QuizTopic,q:Quiz):string{
- const frames=visualHintFrames(topic,q);
+export function visualHint(topic:QuizTopic,q:Quiz,level=0):string{
+ const frames=visualHintFrames(topic,q,level);
  if(!frames.length)return '';
  return '<details class="r01-visual-hint" data-visual-hint><summary>ずを ひとつずつ うごかす（こたえの ずまで）</summary>'+
   '<div class="r01-visual-body"><p>ボタンを おすと ずが かわるよ。さいごに こたえの ずが みえるよ。</p>'+
@@ -143,12 +146,12 @@ export function visualHint(topic:QuizTopic,q:Quiz):string{
   '<button type="button" data-visual-next>つぎの ず →</button><button type="button" data-visual-reset>はじめの ず</button>'+
   '<button type="button" data-visual-close>もんだいに もどる</button></div></div></details>';
 }
-export function handleVisualHint(lab:HTMLElement,button:HTMLButtonElement,topic:QuizTopic,q:Quiz):boolean{
+export function handleVisualHint(lab:HTMLElement,button:HTMLButtonElement,topic:QuizTopic,q:Quiz,level=0):boolean{
  const panel=button.closest<HTMLDetailsElement>('[data-visual-hint]');
  if(!panel||!lab.contains(panel))return false;
  const display=panel.querySelector<HTMLElement>('[data-visual-hint-display]');
  const frame=display?.querySelector<HTMLElement>('[data-visual-hint-frame]');
- const frames=visualHintFrames(topic,q);
+ const frames=visualHintFrames(topic,q,level);
  if(!display||!frame||!frames.length)return true;
  if(button.hasAttribute('data-visual-close')){
   panel.open=false;

@@ -15,6 +15,7 @@ on:
       - feature/r01-quiz-variants-v034
       - feature/r01-guided-quiz-v035
       - feature/r01-visual-hints-v036
+      - feature/r01-spatial-hints-v037
   workflow_dispatch:
 
 permissions:
@@ -31,6 +32,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Inspect full and production dependency audit
+        run: node scripts/report-dependency-audit.mjs
       - run: npm run build
       - name: Install Japanese fonts for visual checks
         run: |

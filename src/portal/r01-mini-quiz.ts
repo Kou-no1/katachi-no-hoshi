@@ -1,5 +1,5 @@
 /** Three freely selectable practice questions per topic. No journal or mastery writes. */
-import { type MiniTopic, cw, mirrorX, NET_FACES, NET_OPPOSITE } from './r01-mini-lab';
+import { type MiniTopic, cw, mirrorX, NET_FACES, NET_OPPOSITE, STRIP_FACES, STRIP_OPPOSITE } from './r01-mini-lab';
 import './r01-mini-quiz.css';
 import { quizGuide, handleQuizGuide } from './r01-mini-quiz-guide';
 import { visualHint, handleVisualHint } from './r01-mini-quiz-visual';
@@ -31,11 +31,7 @@ export function reflectedPoint(p:Point,axis:'x'|'y',offset:number):Point {
 export function handPoint(turns:number,hand:'right'|'left'):Point {
   return turnPoint([hand==='right'?2:-2,0],[0,0],turns);
 }
-export const STRIP_FACES = [
-  {name:'A',x:0,y:1},{name:'B',x:1,y:1},{name:'C',x:2,y:1},
-  {name:'D',x:1,y:0},{name:'E',x:1,y:2},{name:'F',x:3,y:1},
-] as const;
-export const STRIP_OPPOSITE=Object.freeze({A:'C',B:'F',C:'A',D:'E',E:'D',F:'B'});
+export { STRIP_FACES, STRIP_OPPOSITE } from './r01-mini-lab';
 function pointQuestion(title:string,prompt:string,hint:string,reason:string,geometry:Person|Turn|Mirror,points:readonly Point[],answer:Point):Quiz {
   const screenSide=([x,y]:Point)=>'がめんの '+(x<0?'ひだり':x>0?'みぎ':y<0?'うえ':'した');
   const labelFor=(p:Point)=>geometry.kind==='person'?screenSide(p):geometry.kind==='turn'?
@@ -216,7 +212,7 @@ export function mountMiniQuiz(host:HTMLElement):()=>void {
       get('[data-quiz-prompt]').textContent=q.prompt;
       get('[data-quiz-choices]').innerHTML=choices(q);
       get('[data-quiz-guide-host]').innerHTML=quizGuide(topic,q,s.level);
-      get('[data-quiz-visual-host]').innerHTML=visualHint(topic,q);
+      get('[data-quiz-visual-host]').innerHTML=visualHint(topic,q,s.level);
     }
     get('[data-quiz-figure]').innerHTML=quizFigure(q,s.selected,s.solved);
     const variantLabel=get('[data-quiz-variant-label]');
@@ -243,7 +239,7 @@ export function mountMiniQuiz(host:HTMLElement):()=>void {
     const topic=lab.dataset.r01Quiz;if(!isQuizTopic(topic))return;
     let s=states.get(lab)??initial();
     const activeQuestion=miniQuestions(topic,s.variant)[s.level];
-    if(handleVisualHint(lab,b,topic,activeQuestion))return;
+    if(handleVisualHint(lab,b,topic,activeQuestion,s.level))return;
     if(handleQuizGuide(lab,b,topic,activeQuestion,s.level))return;
     let rebuild=false,focus='';
     if(b.hasAttribute('data-quiz-level')){
