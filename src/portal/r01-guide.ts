@@ -5,6 +5,7 @@ import { TOPIC_STEPS, STEP_NAMES, courseRecommendationPanel } from './r01-topic-
 import { miniLab } from './r01-mini-lab';
 import { miniQuiz } from './r01-mini-quiz';
 import { transformMix } from './r01-transform-mix';
+import { paperCycle, paperFollowup } from './r01-paper-cycle';
 
 type Step = { label: string; detail: string; href: string; kind: 'app' | 'paper' };
 type Topic = { id: string; title: string; brief: string; question: string; real: string; caution: string; art: string; steps: readonly Step[] };
@@ -119,10 +120,12 @@ function deepEntry(topic = ''): string {
   if (topic && !mode) return '';
   return '<section class="r01g-real r01g-deep"><h2>もっと じっくり 練習</h2><p>6つの工房・34モード。曲線、ななめ折り、箱づくりなどを 自分でためそう。</p>'+link('./r01-deep/index.html#r01/'+(mode||'guide'),mode?'この分野の 練習をひらく':'34モードから えらぶ','r01g-primary')+(mode?link('./r01-deep/index.html#r01/guide','ほかの 工房へ'):'')+'</section>';
 }
-export function guidePage(filter = ''): string {
+export function guidePage(filter = '',paper: string|null = null): string {
   const selected=R01_TOPICS.find(t=>t.id===filter);
   if (selected) {
     const start = topicStarts[selected.id];
+    const followup=paperFollowup(selected.id,paper);
+    const practice=followup?.practice;
     const school = selected.id === 'school';
     const href = school ? '#courses' : './r01-course/index.html?topic=' + selected.id;
     const activities = selected.steps.map((s, i) =>
@@ -139,7 +142,9 @@ export function guidePage(filter = ''): string {
       esc(start.label) + '</span><span aria-hidden="true">→</span></a><p>' +
       (school ? 'きになる がくねんや かもくを、じゆうに えらべるよ。' : 'ヒントも つかえるよ。じぶんの ペースで ためそう。') +
       '</p>' + (!school && (TOPIC_STEPS[selected.id]?.length ?? 0) > 1 ? historyForStep(TOPIC_STEPS[selected.id][0]) : '') +
-      stepChoices(selected.id) + '</section>' + miniLab(selected.id) + miniQuiz(selected.id) + transformMix(selected.id) +
+      stepChoices(selected.id) + '</section>' + paperCycle(selected.id) +
+      (followup?'<p class="r01-paper-return-note" data-paper-return-note>紙とは ちがう ずで ためそう。ヒントも つかえるよ。紙の けっかは きろくしないよ。</p>':'')+
+      miniLab(selected.id) + miniQuiz(selected.id,practice?.kind==='quiz'?practice:undefined) + transformMix(selected.id,practice?.kind==='mix'?practice.index:undefined) +
       '<details class="r01g-options" data-r01-options><summary>ほかの やりかたで ためす</summary>' +
       contrastEntry(selected.id) + workshopEntry(selected.id) + spaceEntry(selected.id) +
       courseEntry(selected.id) + motionEntry(selected.id) + deepEntry(selected.id) +
