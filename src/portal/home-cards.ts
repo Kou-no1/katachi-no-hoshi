@@ -2,6 +2,7 @@ import { cardGrid, HOME_CARDS, type MaterialCard } from './material-cards';
 import { homeGrowth } from './learner-growth';
 import { homeTopics } from './r01-guide';
 import { homePreferences } from './home-preferences';
+import { homeHero } from './home-hero';
 import { MOVIE_BY_ID } from '../movies/catalog';
 import {
   TASKS,
@@ -86,7 +87,7 @@ function mission(plan: DailyPlan) {
     ? pending.status === 'opened' ? 'つづきを やる' : pending.role === 'movie' ? 'どうがを みる' : 'おだいを やる'
     : deferred ? deferredAction(deferred) : 'けっかを みる';
   return (
-    '<section class="mission-strip"><div><h1>きょうの おだい</h1><p>' +
+    '<section class="mission-strip"><div><h2>きょうの おだい</h2><p>' +
     (active ? esc(stepTitle(active)) : '') + '<small class="mission-count">' +
     plan.steps.length + 'こ のうち ' + done + 'こ できた</small>' +
     '</p></div>' +
@@ -222,12 +223,15 @@ export function cardHome(prefs: Preferences) {
   const followUp = practiceLinks(last, prefs);
   return (
     '<div class="atlas-home">' +
+    homeHero() +
+    homeTopics() +
+    '<div class="home-learning">' +
     mission(plan) +
+    homeGrowth(rows) +
     (last || (lastId.startsWith('movie:') && MOVIE_BY_ID.has(lastId.slice(6))) || lastId === OBSERVATORY_ID ? '<section class="atlas-resume"><h2>前回のつづき</h2>' +
     resumeLink(plan, lastId, last) +
     '</section>' : '') +
-    homeGrowth(rows) +
-    homeTopics() +
+    '</div>' +
     '<section class="atlas-section" aria-labelledby="home-choices"><div class="atlas-section-head"><h2 id="home-choices">つぎに ためす おだい</h2><button type="button" class="motion-button" data-card-motion>カードの動き</button></div>' +
     homePreferences(prefs) +
     cardGrid(picked, { id: 'home-materials' }) +

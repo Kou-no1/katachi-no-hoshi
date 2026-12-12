@@ -96,12 +96,12 @@ export function observeMaterialCards(host: HTMLElement, app: HTMLElement) {
       const on = !reduced.matches && !motionPaused() && !!watcher;
       button.disabled = reduced.matches || !watcher;
       button.setAttribute('aria-pressed', String(on));
-      button.setAttribute('aria-label', 'カードの動き');
+      button.setAttribute('aria-label', '画面の動き');
       button.title = reduced.matches
         ? '端末の設定に合わせて静止画を表示中'
         : !watcher
           ? '静止画を表示中'
-          : 'カードの動きを切り替える';
+          : '画面の動きを切り替える';
       const text = button.disabled ? '動き：静止画' : on ? '動き：オン' : '動き：オフ';
       if (button.dataset.label !== text) {
         button.textContent = text;

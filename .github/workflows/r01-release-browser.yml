@@ -6,6 +6,7 @@ on:
       - feature/r01-pwa-v025
       - feature/r01-home-v026
       - feature/r01-start-v027
+      - feature/r01-hero-v028
   workflow_dispatch:
 
 permissions:
@@ -55,6 +56,11 @@ jobs:
           PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/r01-browser/package.json
           CHECK_OUTPUT: work/r01-release-browser/start
         run: node scripts/verify-r01-start.mjs
+      - name: Verify responsive hero, motion and learning entrances
+        env:
+          PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/r01-browser/package.json
+          CHECK_OUTPUT: work/r01-release-browser/hero
+        run: node scripts/verify-r01-hero.mjs
       - name: Store browser evidence
         if: always()
         uses: actions/upload-artifact@v4
