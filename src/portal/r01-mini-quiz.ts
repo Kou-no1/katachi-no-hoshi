@@ -86,6 +86,31 @@ const bank:Record<QuizTopic,readonly Quiz[]>={
  * Variants preserve the exercise type and change the question, not just the answer order.
  */
 export const QUIZ_VARIANTS=3;
+const QUIZ_LEVELS=3;
+export const QUIZ_TRAIL_TOTAL=QUIZ_LEVELS*QUIZ_VARIANTS;
+/** Session-only completion, not independent mastery or a saved learning record. */
+function practiceIndex(level:number,variant:number):number {
+  if(!Number.isInteger(level)||level<0||level>=QUIZ_LEVELS||!Number.isInteger(variant)||variant<0||variant>=QUIZ_VARIANTS)
+    throw RangeError('mini quiz practice position outside bank');
+  return level*QUIZ_VARIANTS+variant;
+}
+export function completePractice(mask:number,level:number,variant:number):number {
+  return mask | (1<<practiceIndex(level,variant));
+}
+export function completedPracticeCount(mask:number):number {
+  let count=0;
+  for(let i=0;i<QUIZ_TRAIL_TOTAL;i++)if(mask&(1<<i))count++;
+  return count;
+}
+/** Finish the current drawing first; then try another condition of the same skill before advancing. */
+export function nextUnfinishedPractice(mask:number,level:number,variant:number):{level:number;variant:number}|undefined {
+  const current=practiceIndex(level,variant);
+  if(!(mask&(1<<current)))return;
+  for(let offset=1;offset<QUIZ_TRAIL_TOTAL;offset++){
+    const next=(current+offset)%QUIZ_TRAIL_TOTAL;
+    if(!(mask&(1<<next)))return {level:Math.floor(next/QUIZ_VARIANTS),variant:next%QUIZ_VARIANTS};
+  }
+}
 type CoreTopic=Exclude<QuizTopic,ExtraTopic>;
 const directions=['うえ','みぎ','した','ひだり'] as const;
 function personVariant(turns:Person['turns'],hand:Person['hand'],points:readonly Point[],title:string):Quiz {
@@ -190,6 +215,7 @@ export function miniQuiz(topic:string):string {
   return '<details class="r01-quiz" data-r01-quiz="'+topic+'"><summary>じぶんで よそうして こたえよう（3つの れんしゅう）</summary>'+
     '<div class="r01-quiz-body"><p>3つの れんしゅうに、3しゅるいの ずが あるよ。じかんの せいげんは ないよ。</p>'+
     '<div class="r01-quiz-levels" role="group" aria-label="問題を選ぶ">'+qs.map((_,i)=>'<button type="button" data-quiz-level="'+i+'" aria-pressed="'+(i===0)+'">'+(i+1)+'もんめ</button>').join('')+'</div>'+
+    '<p class="r01-quiz-trail" data-quiz-trail-count role="status" aria-live="polite" data-completed="0">できた ず 0 / '+QUIZ_TRAIL_TOTAL+'（この がめん）</p>'+
     '<div class="r01-quiz-variant-row"><span data-quiz-variant-label role="status" aria-live="polite" data-variant="0">ず 1 / 3</span><button type="button" data-quiz-variant>ちがう ずで ためす</button></div>'+
     '<h2 data-quiz-title>'+esc(q.title)+'</h2><p data-quiz-prompt>'+esc(q.prompt)+'</p>'+
     '<div data-quiz-figure>'+quizFigure(q)+'</div>'+
@@ -197,11 +223,13 @@ export function miniQuiz(topic:string):string {
     '<div data-quiz-visual-host>'+visualHint(topic,q)+'</div>'+
     '<div class="r01-quiz-choices" data-quiz-choices role="group" aria-label="答えを選ぶ">'+choices(q)+'</div>'+
     '<div class="r01-quiz-actions"><button type="button" data-quiz-check disabled>たしかめる</button><button type="button" data-quiz-reset>もういちど</button><button type="button" data-quiz-next hidden>つぎの もんだい →</button></div>'+
-    '<p data-quiz-feedback role="status" aria-live="polite"></p><p class="r01-mini-note">この れんしゅうは きろくや スタンプを ふやさないよ。</p>'+
+    '<p data-quiz-feedback role="status" aria-live="polite"></p>'+
+    '<button type="button" data-quiz-trail-next hidden>まだ できていない ずへ →</button>'+
+    '<p class="r01-mini-note">この がめんで できた ずの 数だよ。ヒントを つかった ずも ふくむよ。がめんを はなれると 数は もどり、きろくや スタンプは ふえないよ。</p>'+
     '<a class="r01g-link" href="./r01-course/index.html?topic='+topic+'">きほんの れんしゅうへ →</a></div></details>';
 }
-type State={level:number; variant:number; selected:string|null; solved:boolean; feedback:string; status:'ready'|'retry'|'correct'};
-const initial=(level=0,variant=0):State=>({level,variant,selected:null,solved:false,feedback:'',status:'ready'});
+type State={level:number; variant:number; completed:number; selected:string|null; solved:boolean; feedback:string; status:'ready'|'retry'|'correct'};
+const initial=(level=0,variant=0,completed=0):State=>({level,variant,completed,selected:null,solved:false,feedback:'',status:'ready'});
 export function mountMiniQuiz(host:HTMLElement):()=>void {
   const abort=new AbortController(),states=new WeakMap<HTMLElement,State>();
   function render(lab:HTMLElement,topic:QuizTopic,s:State,rebuild:boolean){
@@ -227,6 +255,13 @@ export function mountMiniQuiz(host:HTMLElement):()=>void {
     }
     get<HTMLButtonElement>('[data-quiz-check]').disabled=!s.selected||s.solved;
     get<HTMLButtonElement>('[data-quiz-next]').hidden=!s.solved||s.level===2;
+    const count=completedPracticeCount(s.completed);
+    const trail=get('[data-quiz-trail-count]');
+    if(trail.dataset.completed!==String(count)){
+      trail.dataset.completed=String(count);
+      trail.textContent='できた ず '+count+' / '+QUIZ_TRAIL_TOTAL+'（この がめん）'+(count===QUIZ_TRAIL_TOTAL?' ぜんぶ ためせたね！':'');
+    }
+    get<HTMLButtonElement>('[data-quiz-trail-next]').hidden=!nextUnfinishedPractice(s.completed,s.level,s.variant);
     const feedback=get('[data-quiz-feedback]');
     feedback.dataset.status=s.status;
     feedback.textContent=s.feedback;
@@ -245,22 +280,26 @@ export function mountMiniQuiz(host:HTMLElement):()=>void {
     if(b.hasAttribute('data-quiz-level')){
       const v=b.dataset.quizLevel;
       if(!['0','1','2'].includes(v??'')||Number(v)===s.level)return;
-      s=initial(Number(v));rebuild=true;
+      s=initial(Number(v),0,s.completed);rebuild=true;
     }else if(b.hasAttribute('data-quiz-choice')){
       if(s.solved||!miniQuestions(topic,s.variant)[s.level].choices.some(c=>c.id===b.dataset.quizChoice))return;
       s={...s,selected:b.dataset.quizChoice!,feedback:'',status:'ready'};
     }else if(b.hasAttribute('data-quiz-check')){
       if(s.solved||!s.selected)return;
       const q=miniQuestions(topic,s.variant)[s.level],ok=s.selected===q.correct;
-      s={...s,solved:ok,status:ok?'correct':'retry',feedback:ok?'できた！ '+q.reason:'もういちど かんがえよう。 '+q.hint};
+      s={...s,completed:ok?completePractice(s.completed,s.level,s.variant):s.completed,solved:ok,status:ok?'correct':'retry',feedback:ok?'できた！ '+q.reason:'もういちど かんがえよう。 '+q.hint};
       if(ok)focus=s.level===2?'[data-quiz-reset]':'[data-quiz-next]';
     }else if(b.hasAttribute('data-quiz-variant')){
-      s=initial(s.level,(s.variant+1)%QUIZ_VARIANTS);rebuild=true;
+      s=initial(s.level,(s.variant+1)%QUIZ_VARIANTS,s.completed);rebuild=true;
     }else if(b.hasAttribute('data-quiz-reset')){
-      s=initial(s.level,s.variant);rebuild=true;
+      s=initial(s.level,s.variant,s.completed);rebuild=true;
     }else if(b.hasAttribute('data-quiz-next')){
       if(!s.solved||s.level>=2)return;
-      s=initial(s.level+1);rebuild=true;focus='[data-quiz-level="'+s.level+'"]';
+      s=initial(s.level+1,0,s.completed);rebuild=true;focus='[data-quiz-level="'+s.level+'"]';
+    }else if(b.hasAttribute('data-quiz-trail-next')){
+      const next=nextUnfinishedPractice(s.completed,s.level,s.variant);
+      if(!next)return;
+      s=initial(next.level,next.variant,s.completed);rebuild=true;focus='[data-quiz-choice="A"]';
     }else return;
     states.set(lab,s);render(lab,topic,s,rebuild);
     if(focus)lab.querySelector<HTMLButtonElement>(focus)?.focus({preventScroll:true});
