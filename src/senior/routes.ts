@@ -1,5 +1,6 @@
 import { svgEscape as esc, diagramSvg } from '../geometry/diagram';
 import { TASK_BY_ID, taskHref } from '../portal/catalog';
+import { curriculumScope } from '../portal/r01-curriculum-review';
 import { recordGeometry } from '../portal/geometry-records';
 import { stampLevel } from '../progress/evidence';
 import { portalProgress } from '../progress';
@@ -20,25 +21,35 @@ import './style.css';
 export const pathways = [
   {
     name: '回転と移動',
+    foundation: {topic:'rotate', label:'中心・向き・角度から ためす'},
     chain: [
+      'lesson-P08-03',
       'el-symmetry',
-      'jr-congruence',
       'jr-move',
+      'jr-congruence',
+      'hs2-distance',
       'hsc-components',
       'hsc-add',
+      'hsc-complex-plane',
+      'hsc-argument',
       'hsc-complex-product',
     ],
   },
   {
     name: '相似から三角関数へ',
-    chain: ['el-scale-area', 'jr-similar', 'jr-pythagoras', 'hs1-ratio', 'hs2-unit-circle', 'hs2-graph'],
+    foundation: {topic:'compose', label:'形を あわせて くらべる'},
+    chain: ['el-corresponding-vertex','el-scale-area','jr-similar','jr-similarity-criteria','jr-pythagoras','hs1-ratio','hs2-unit-circle','hs2-graph'],
   },
   {
     name: '広さを測る',
+    foundation: {topic:'compose', label:'小さな 形を あわせる'},
     chain: [
       'el-missing-tiles',
+      'el-rectangle-area',
       'el-split-floor',
+      'el-triangle-area',
       'el-circle-area',
+      'jr-sector-area',
       'hs2-integral',
       'hs3-sums',
       'hs3-integral',
@@ -46,10 +57,13 @@ export const pathways = [
   },
   {
     name: '空間と体積',
+    foundation: {topic:'blocks', label:'つみきの かずと 見え方から'},
     chain: [
       'el-cuboid-volume',
       'el-prism-volume',
+      'jr-prism',
       'jr-space-distance',
+      'jr-revolution',
       'hsc-space',
       'hs3-sections',
       'hs3-revolution',
@@ -57,10 +71,13 @@ export const pathways = [
   },
   {
     name: '補助線から証明へ',
+    foundation: {topic:'lines', label:'点と点を つなぐところから'},
     chain: [
       'el-hidden-triangles',
-      'aux-07-02',
+      'jr-correspondence',
+      'jr-congruence',
       'jr-proof',
+      'aux-07-02',
       'jr-similarity-criteria',
       'jr-cyclic',
       'hsa-cyclic',
@@ -146,13 +163,14 @@ const routeMark = [
 function mapPage() {
   const history = portalProgress.history();
   return (
-    '<h1>図形の学習星図</h1>' +
+    '<h1>図形の学習星図</h1><p>基礎から高校まで、考え方がつながる教材を並べました。順番は一例です。どこからでも始められ、学年やスタンプで制限しません。</p>' +
+    curriculumScope() +
     pathways
       .map(
         (r) =>
-          '<section class="hs-route"><h2>' +
+          '<section class="hs-route" data-curriculum-route><h2>' +
           r.name +
-          '</h2><ol>' +
+          '</h2><a class="hs-foundation-link" data-route-foundation href="#check/'+r.foundation.topic+'">きほんから：'+esc(r.foundation.label)+' →</a><ol>' +
           r.chain
             .map((id) => {
               const t = TASK_BY_ID.get(id)!;
@@ -165,7 +183,7 @@ function mapPage() {
                 routeMark[n] +
                 '</svg><span>' +
                 esc(t.title) +
-                '</span>' +
+                '<small class="hs-route-grade">'+esc(t.grades.join('・'))+'</small></span>' +
                 (n ? '<small>' + ['', '点', '線', '三角形'][n] + '</small>' : '') +
                 ' ' +
                 '</a></li>'
