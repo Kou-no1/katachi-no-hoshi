@@ -111,8 +111,8 @@ function netVariant(title:string,base:Face,layout:Net['layout'],choices:readonly
 }
 const coreAlternatives:Record<CoreTopic,readonly [readonly Quiz[],readonly Quiz[]]>={
   'left-right':[
-    [personVariant(0,'left',[[2,0],[0,2],[-2,0]],'おなじ むき'),personVariant(2,'left',[[2,0],[-2,0],[0,-2]],'はんぶん まわる'),personVariant(3,'right',[[0,2],[0,-2],[2,0]],'よこを むく')],
-    [personVariant(1,'right',[[0,-2],[0,2],[-2,0]],'むきを たしかめる'),personVariant(3,'right',[[0,2],[-2,0],[0,-2]],'むきを かえる'),personVariant(3,'left',[[0,2],[2,0],[0,-2]],'よこを むく')],
+    [personVariant(0,'left',[[2,0],[0,2],[-2,0]],'おなじ むき'),personVariant(2,'left',[[2,0],[-2,0],[0,-2]],'はんぶん まわる'),personVariant(3,'right',[[0,-2],[0,2],[2,0]],'よこを むく')],
+    [personVariant(1,'right',[[0,-2],[0,2],[-2,0]],'むきを たしかめる'),personVariant(3,'right',[[0,2],[-2,0],[0,-2]],'むきを かえる'),personVariant(3,'left',[[0,-2],[2,0],[0,2]],'よこを むく')],
   ],
   rotate:[
     [turnVariant('みぎへ 90°',[0,0],[-2,0],1,[[0,-2],[0,2],[2,0]]),turnVariant('ひだりへ 90°',[0,0],[0,2],3,[[-2,0],[0,-2],[2,0]]),turnVariant('中心が ちがう 180°',[-1,0],[1,-1],2,[[3,1],[-3,1],[-1,2]])],
