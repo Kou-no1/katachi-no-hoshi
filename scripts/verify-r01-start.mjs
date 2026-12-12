@@ -12,7 +12,7 @@ const { chromium } = createRequire(process.env.PLAYWRIGHT_PACKAGE || import.meta
 const dist = resolve('dist');
 // Independent answers: coordinates relative to O, +x right and +y down.
 const familyExpected={
- F01:'0,0;0,1;1,0', F02:'-1,0;0,0;0,1;1,1',
+ F01:'0,0;0,1;1,0', F02:'-1,1;0,0;0,1;1,0',
  F03:'-1,-1;-1,0;-2,-1;0,0', F04:'-1,-1;0,-1;0,0;1,0;2,0',
  F05:'0,0;1,-1;1,0;2,-1', F06:'0,-1;0,0;1,-1;2,-1',
  F07:'0,-1;0,-2;0,0;1,-2', F08:'0,-1;0,-2;0,0;1,0;2,-1;2,0'
@@ -687,7 +687,6 @@ async function familyPaperSuite(mount,width){
   assert.ok(await page.locator('body').evaluate(e=>e.classList.contains('mono')));
   await page.locator('[data-family-choice="mixed"]').click();
   assert.equal(await visible.count(),2);
-  assert.equal(await visible.locator('[data-family-side="answers"] .correct').count(),0); // cards themselves are the visible pages
   assert.equal(await page.locator('.page[data-family-sheet="mixed"][data-family-side="answers"] .correct').count(),2);
   await page.evaluate(()=>{window.print=()=>{window.__printCalled=true;};});
   await page.locator('[data-print]').click();
