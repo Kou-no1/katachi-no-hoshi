@@ -1,6 +1,7 @@
 /** Three freely selectable practice questions per topic. No journal or mastery writes. */
 import { type MiniTopic, cw, mirrorX, NET_FACES, NET_OPPOSITE, STRIP_FACES, STRIP_OPPOSITE } from './r01-mini-lab';
 import './r01-mini-quiz.css';
+import { guideJumpBack, focusGuideControl } from './r01-guide-jump';
 import { quizGuide, handleQuizGuide } from './r01-mini-quiz-guide';
 import { visualHint, handleVisualHint } from './r01-mini-quiz-visual';
 import { EXTRA_TOPICS, extraBank, extraAlternatives, extraFigure, type ExtraTopic, type ExtraGeometry } from './r01-mini-quiz-extra';
@@ -269,7 +270,7 @@ export function miniQuiz(topic:string,start?:QuizStart):string {
     '<button type="button" data-quiz-study-next hidden>ちがう ずに じぶんで チャレンジ →</button>'+
     '<button type="button" data-quiz-trail-next hidden>まだ できていない ずへ →</button>'+
     '<p class="r01-mini-note">この がめんで できた ずの 数だよ。ヒントを つかった ずも ふくむよ。ふくしゅうも この がめんだけだよ。がめんを はなれると 数は もどり、きろくや スタンプは ふえないよ。</p>'+
-    '<a class="r01g-link" href="./r01-course/index.html?topic='+topic+'">きほんの れんしゅうへ →</a></div></details>';
+    '<a class="r01g-link" href="./r01-course/index.html?topic='+topic+'">きほんの れんしゅうへ →</a>'+guideJumpBack()+'</div></details>';
 }
 type State={level:number; variant:number; completed:number; pending:number; review:boolean; reviewHadError:boolean; study:StudyStep|null; selected:string|null; solved:boolean; feedback:string; status:'ready'|'retry'|'correct'};
 const initial=(level=0,variant=0,completed=0,pending=0,review=false):State=>({level,variant,completed,pending,review,reviewHadError:false,study:null,selected:null,solved:false,feedback:'',status:'ready'});
@@ -386,7 +387,7 @@ export function mountMiniQuiz(host:HTMLElement):()=>void {
       if(guide)guide.open=s.study==='observe';
       if(visual)visual.open=s.study==='move';
     }
-    if(focus)lab.querySelector<HTMLElement>(focus)?.focus({preventScroll:!setStudyPanels});
+    if(focus)focusGuideControl(lab.querySelector<HTMLElement>(focus));
   },{signal:abort.signal});
   return ()=>abort.abort();
 }
