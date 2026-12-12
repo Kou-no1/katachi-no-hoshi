@@ -278,6 +278,23 @@ async function suite(mount,width,label){
     assert.equal(await page.locator('[data-quiz-feedback]').getAttribute('data-status'),'correct');
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeExample);
     report(label+' offline manually unfolded visual hint and independent answer');
+    for(const [topic,last,answer] of [['net',2,'B'],['blocks',4,'B']]){
+     await visit(page,site,'#check/'+topic,'[data-r01-quiz="'+topic+'"] > summary');
+     await page.locator('[data-r01-quiz="'+topic+'"] > summary').click();
+     await page.locator('[data-visual-hint] > summary').click();
+     for(let i=1;i<=last;i++){
+      await page.locator('[data-visual-next]').click();
+      assert.equal(await page.locator('[data-visual-hint-frame]').getAttribute('data-hint-step'),String(i));
+     }
+     assert.equal(await page.locator('[data-visual-next]').isDisabled(),true);
+     assert.equal(await page.locator('[data-visual-hint-frame]').getAttribute(topic==='net'?'data-hint-fold-angle':'data-hint-blocks'),topic==='net'?'90':'6');
+     await page.locator('[data-visual-close]').click();
+     assert.equal(await page.locator('[data-quiz-check]').isDisabled(),true);
+     await page.locator('[data-quiz-choice="'+answer+'"]').click();await page.locator('[data-quiz-check]').click();
+     assert.equal(await page.locator('[data-quiz-feedback]').getAttribute('data-status'),'correct');
+     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeExample);
+    }
+    report(label+' offline spatial block layers and cube folding without writes');
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     await page.locator('[data-number]').fill('４');
     await page.reload();await page.locator('[data-number]').waitFor();
