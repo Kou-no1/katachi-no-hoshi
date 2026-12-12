@@ -20,6 +20,7 @@ on:
       - feature/r01-all-visual-hints-v039
       - feature/r01-practice-trail-v040
       - feature/r01-focused-review-v041
+      - feature/r01-study-steps-v042
   workflow_dispatch:
 
 permissions:
