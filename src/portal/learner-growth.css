@@ -206,9 +206,9 @@
 .home-growth-counts dd { margin: 0; font-size: 1.35rem; font-weight: 750; white-space: nowrap; }
 .home-growth-counts small { margin-inline-start: .15em; font-size: .85rem; }
 .portal-page .home-growth-latest {
-  display: flex;
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr) auto;
   align-items: center;
-  flex-wrap: wrap;
   gap: .5rem .8rem;
   min-height: 48px;
   padding-block: .55rem;
@@ -252,6 +252,7 @@
   .home-growth { padding: .65rem .75rem; }
   .home-growth-counts { display: grid; gap: .1rem; }
   .home-growth-counts > div { justify-content: space-between; }
-  .home-growth-stamp { flex-direction: row; max-width: none; text-align: start; }
-  .home-growth-activity { flex-basis: 100%; }
+  .portal-page .home-growth-latest { grid-template-columns: 4.5rem minmax(0, 1fr); }
+  .home-growth-stamp { grid-row: span 2; }
+  .home-growth-replay { grid-column: 2; }
 }

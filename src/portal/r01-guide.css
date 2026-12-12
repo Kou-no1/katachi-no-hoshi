@@ -90,6 +90,11 @@
   .r01g-home-card .r01g-art { width: 60px; }
   .r01g .r01g-home-card { padding: .55rem; }
 }
+@media (max-width: 26rem) {
+  html[data-text-size='large'] .r01g-home-grid { grid-template-columns: minmax(0, 1fr); }
+  html[data-text-size='large'] .r01g-home-card { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+  html[data-text-size='large'] .r01g-home-card .r01g-art { grid-column: auto; width: 60px; }
+}
 @media (forced-colors: active) {
   .r01g-home-card:hover { outline: 2px solid Highlight; }
 }

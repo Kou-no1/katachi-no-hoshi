@@ -197,12 +197,20 @@ async function growthSuite(mount) {
     assert.match(await plainText(latest), /ヒントでできた/);
     assert.doesNotMatch(await plainText(page.locator('.home-growth')), /習得|習熟|初回に独力で正解/);
     assert.deepEqual(await savedState(page), before, 'rendering growth does not rewrite evidence');
+    await page.screenshot({ path: join(output, label + '-home-with-growth.png') });
     await page.locator('.home-growth').screenshot({ path: join(output, label + '-growth.png') });
     await latest.click();
     await page.waitForURL(origin + mount + '#task/el-missing-tiles?seed=4&view=check');
     await page.locator('[data-number]').waitFor();
     report(label + ' growth keeps actual supported success and saved seed without crediting views/examples/errors');
   } finally { await context.close(); }
+  const compact = await makePage(mount, 320, 'large', episodes);
+  try {
+    assert.deepEqual(await compact.page.locator('.home-growth-counts dd').allTextContents(), ['1こ', '1こ']);
+    await fits(compact.page, '.home-growth a', 320);
+    await compact.page.locator('.home-growth').screenshot({ path: join(output, label + '-growth-320-large.png') });
+    report(label + ' populated growth fits 320px with large text');
+  } finally { await compact.context.close(); }
   const opened = await makePage(mount, 320, 'large', [episode(1, unopened)]);
   try {
     assert.equal(await opened.page.locator('.home-growth-empty').count(), 1);
