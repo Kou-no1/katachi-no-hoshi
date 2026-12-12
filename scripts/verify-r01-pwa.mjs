@@ -210,6 +210,17 @@ async function suite(mount,width,label){
     }
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeExample);
     report(label+' offline mini lab prediction, reveal and reset without saved writes');
+    await page.locator('[data-r01-quiz="rotate"] > summary').click();
+    await page.locator('[data-quiz-choice="A"]').click();
+    await page.locator('[data-quiz-check]').click();
+    assert.equal(await page.locator('[data-quiz-feedback]').getAttribute('data-status'),'retry');
+    await page.locator('[data-quiz-choice="B"]').click();
+    await page.locator('[data-quiz-check]').click();
+    assert.equal(await page.locator('[data-quiz-feedback]').getAttribute('data-status'),'correct');
+    await page.locator('[data-quiz-next]').click();
+    assert.equal(await page.locator('[data-quiz-level="1"]').getAttribute('aria-pressed'),'true');
+    assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeExample);
+    report(label+' offline mini quiz wrong, hint, correct and next without saved writes');
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     await page.locator('[data-number]').fill('４');
     await page.reload();await page.locator('[data-number]').waitFor();

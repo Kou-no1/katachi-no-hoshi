@@ -1,0 +1,197 @@
+/** Three freely selectable practice questions per topic. No journal or mastery writes. */
+import { isMiniTopic, type MiniTopic, cw, mirrorX, NET_FACES, NET_OPPOSITE } from './r01-mini-lab';
+import './r01-mini-quiz.css';
+type Point = readonly [number,number];
+type Face = keyof typeof NET_OPPOSITE;
+type Choice = { id: string; label: string; point?: Point; face?: Face };
+type Person = { kind:'person'; turns:0|2|1; hand:'right'|'left' };
+type Turn = { kind:'turn'; origin:Point; point:Point; turns:1|2|3 };
+type Mirror = { kind:'mirror'; point:Point; axis:'x'|'y'; offset:number };
+type Net = { kind:'net'; base:Face; layout:'cross'|'strip' };
+type Geometry = Person|Turn|Mirror|Net;
+export type Quiz = { title:string; prompt:string; hint:string; reason:string; geometry:Geometry; choices:readonly Choice[]; correct:string };
+const keys=['A','B','C'] as const;
+const position=([x,y]:Point)=> (x===0?'よこは 中心':x<0?'ひだり '+(-x)+'マス':'みぎ '+x+'マス')+'、'+(y===0?'たては 中心':y<0?'うえ '+(-y)+'マス':'した '+y+'マス');
+const eq=([x,y]:Point,[a,b]:Point)=>x===a&&y===b;
+export function turnPoint(p:Point,origin:Point,turns:number):Point {
+  let r:Point=[p[0]-origin[0],p[1]-origin[1]];
+  for(let i=0;i<turns;i++)r=cw(r);
+  return [r[0]+origin[0],r[1]+origin[1]];
+}
+export function reflectedPoint(p:Point,axis:'x'|'y',offset:number):Point {
+  if(axis==='x') { const r=mirrorX([p[0]-offset,p[1]]);return [r[0]+offset,r[1]]; }
+  return [p[0],2*offset-p[1]];
+}
+export function handPoint(turns:number,hand:'right'|'left'):Point {
+  return turnPoint([hand==='right'?2:-2,0],[0,0],turns);
+}
+export const STRIP_FACES = [
+  {name:'A',x:0,y:1},{name:'B',x:1,y:1},{name:'C',x:2,y:1},
+  {name:'D',x:1,y:0},{name:'E',x:1,y:2},{name:'F',x:3,y:1},
+] as const;
+export const STRIP_OPPOSITE=Object.freeze({A:'C',B:'F',C:'A',D:'E',E:'D',F:'B'});
+function pointQuestion(title:string,prompt:string,hint:string,reason:string,geometry:Person|Turn|Mirror,points:readonly Point[],answer:Point):Quiz {
+  const choices=points.map((p,i)=>({id:keys[i],label:position(p),point:p}));
+  const correct=choices.filter(c=>eq(c.point,answer));
+  if(points.length!==3||new Set(points.map(p=>p.join(','))).size!==3||correct.length!==1)throw Error('invalid mini quiz choices');
+  return {title,prompt,hint,reason,geometry,choices,correct:correct[0].id};
+}
+function personQuiz(turns:Person['turns'],hand:Person['hand'],points:readonly Point[],title:string,reason:string):Quiz {
+  return pointQuestion(title,'この ひとの '+(hand==='right'?'みぎ手':'ひだり手')+'は どこかな？',
+    'ひとと おなじ むきに なって、じぶんの 手を あげてみよう。',reason,{kind:'person',turns,hand},points,handPoint(turns,hand));
+}
+function turnQuiz(title:string,origin:Point,p:Point,turns:Turn['turns'],points:readonly Point[],reason:string):Quiz {
+  const instruction=turns===1?'みぎへ 90°':turns===3?'ひだりへ 90°':'180°';
+  return pointQuestion(title,'O の まわりに '+instruction+' まわすと、● は どこへ いく？',
+    '中心 O は うごかさないよ。O からの きょりを かえず、てんを まわそう。',reason,{kind:'turn',origin,point:p,turns},points,turnPoint(p,origin,turns));
+}
+function mirrorQuiz(title:string,p:Point,axis:Mirror['axis'],offset:number,points:readonly Point[],reason:string):Quiz {
+  return pointQuestion(title,'おりめで かさなる てんは どれかな？','おりめに まっすぐ すすんで、はんたいがわの おなじ きょりを さがそう。',reason,{kind:'mirror',point:p,axis,offset},points,reflectedPoint(p,axis,offset));
+}
+function netQuiz(title:string,base:Face,layout:Net['layout'],faces:readonly Face[],reason:string):Quiz {
+  const opposite=(layout==='cross'?NET_OPPOSITE:STRIP_OPPOSITE)[base];
+  const choices=faces.map((face,i)=>({id:keys[i],label:face+' の めん',face}));
+  if(faces.length!==3||new Set(faces).size!==3||faces.includes(base)||!faces.includes(opposite))throw Error('invalid net quiz');
+  return {title,prompt:base+' と むかいあう めんは どれかな？',hint:'えらんだ めんを そこに して、まわりの めんを たちあげよう。',reason,geometry:{kind:'net',base,layout},choices,correct:choices.find(c=>c.face===opposite)!.id};
+}
+const bank:Record<MiniTopic,readonly Quiz[]>={
+  'left-right':[
+    personQuiz(0,'right',[[-2,0],[2,0],[0,2]],'おなじ むき','ひとは うえを むいているから、みぎ手は がめんの みぎがわ。'),
+    personQuiz(2,'right',[[0,-2],[2,0],[-2,0]],'はんぶん まわる','ひとは したを むいているから、ひと じしんの みぎ手は がめんの ひだりがわ。'),
+    personQuiz(1,'left',[[0,-2],[0,2],[-2,0]],'よこを むく','ひとは みぎを むいているよ。ひと じしんの ひだり手は がめんの うえがわ。'),
+  ],
+  rotate:[
+    turnQuiz('みぎへ 90°',[0,0],[0,-2],1,[[-2,0],[2,0],[0,2]],'O の うえ 2マスの てんは、みぎ 2マスに うつる。'),
+    turnQuiz('ひだりへ 90°',[0,0],[2,-1],3,[[1,2],[-2,1],[-1,-2]],'O から みぎ2、うえ1の てんは、ひだり1、うえ2に うつる。'),
+    turnQuiz('中心が ちがう 180°',[1,0],[-1,-1],2,[[3,1],[-3,1],[1,2]],'O を はさんで まはんたい。O から みぎ2、した1に なるよ。'),
+  ],
+  mirror:[
+    mirrorQuiz('たての おりめ',[-2,-1],'x',0,[[2,-1],[2,1],[1,-1]],'たての おりめの はんたいがわへ、みぎに 2マス。たかさは おなじ。'),
+    mirrorQuiz('よこの おりめ',[1,-2],'y',0,[[-1,2],[1,-1],[1,2]],'よこの おりめの はんたいがわへ、したに 2マス。よこの ばしょは おなじ。'),
+    mirrorQuiz('おりめが うごく',[-1,1],'x',1,[[2,1],[3,1],[3,-1]],'おりめは 中心より みぎ1マス。もとの てんは おりめの ひだり2マスだから、みぎ2マスの てんと かさなる。'),
+  ],
+  net:[
+    netQuiz('そこ と ふた','B','cross',['A','F','E'],'B の 4へんに つながる めんは よこ。F が ふたに なる。'),
+    netQuiz('そこを かえる','A','cross',['E','B','C'],'A と C は B の りょうがわ。おると むかいあう めんに なる。'),
+    netQuiz('ちがう てんかいず','D','strip',['E','C','F'],'4つ よこに つながった めんを まくと、D と E が りょうはしを ふさぐ。'),
+  ],
+};
+export function miniQuestions(topic:MiniTopic):readonly Quiz[] {return bank[topic];}
+const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+const ink='#29496c',gold='#99651d',paper='#fffdf8',blue='#b8d4ec';
+const unit=28,ox=160,oy=116;
+const px=(p:Point)=>ox+p[0]*unit,py=(p:Point)=>oy+p[1]*unit;
+const tx=(x:number,y:number,v:string,size=14)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+size+'" font-weight="700" fill="'+ink+'">'+esc(v)+'</text>';
+const line=(x1:number,y1:number,x2:number,y2:number,stroke=ink,extra='')=>'<path d="M'+x1+' '+y1+'L'+x2+' '+y2+'" fill="none" stroke="'+stroke+'" stroke-width="2" '+extra+'/>';
+function grid(){
+  let out='';
+  for(let i=-4;i<=4;i++)out+=line(ox+i*unit,oy-3*unit,ox+i*unit,oy+3*unit,'#dce5ed');
+  for(let i=-3;i<=3;i++)out+=line(ox-4*unit,oy+i*unit,ox+4*unit,oy+i*unit,'#dce5ed');
+  return out;
+}
+const originMark=(p:Point)=>'<circle cx="'+px(p)+'" cy="'+py(p)+'" r="4" fill="'+ink+'"/>'+tx(px(p)-11,py(p)+16,'O',12);
+const sourceMark=(p:Point)=>'<circle cx="'+px(p)+'" cy="'+py(p)+'" r="6" fill="'+ink+'"/>';
+/** Selection is independent of correctness. Only reveal the true answer after a correct check. */
+export function quizFigure(q:Quiz,selected:string|null=null,solved=false):string {
+  const g=q.geometry;
+  let desc='',drawing='';
+  if(g.kind==='person'){
+    const direction=['うえ','みぎ','した'][g.turns];
+    desc='上から見た人物。'+direction+'を向く。';
+    drawing='<g transform="rotate('+(g.turns*90)+' 160 116)" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"><path d="M160 29L151 41H169Z" fill="#d7a450"/><rect x="143" y="104" width="34" height="40" rx="10" fill="'+blue+'"/><circle cx="160" cy="86" r="18" fill="#efd5a7"/><path d="M143 116H104M177 116H216M151 144V164M169 144V164" fill="none"/></g>'+tx(160,211,direction+'を むく');
+  }else if(g.kind==='turn'){
+    desc='方眼の回転中心は '+position(g.origin)+'。元の点は '+position(g.point)+'。';
+    drawing=grid()+originMark(g.origin)+sourceMark(g.point)+tx(160,18,g.turns===1?'みぎへ 90°':g.turns===3?'ひだりへ 90°':'180°');
+  }else if(g.kind==='mirror'){
+    desc=(g.axis==='x'?'縦':'横')+'の折り目は中心から'+(g.offset===0?'0':g.offset)+'マス。元の点は '+position(g.point)+'。';
+    drawing=grid()+(g.axis==='x'?line(px([g.offset,0]),27,px([g.offset,0]),203,gold,'stroke-dasharray="7 4"'):line(45,py([0,g.offset]),275,py([0,g.offset]),gold,'stroke-dasharray="7 4"'))+originMark([0,0])+sourceMark(g.point)+tx(160,18,'おりめ');
+  }else{
+    const faces=g.layout==='cross'?NET_FACES:STRIP_FACES;
+    desc='展開図。'+faces.map(f=>f.name+'は左から'+(f.x+1)+'列目、上から'+(f.y+1)+'行目').join('、')+'。基準面は'+g.base+'。';
+    const size=40,x0=80,y0=22;
+    drawing=faces.map(f=>{
+      const x=x0+f.x*size,y=y0+f.y*size;
+      const chosen=q.choices.find(c=>c.face===f.name)?.id===selected;
+      const answer=solved&&f.name===(g.layout==='cross'?NET_OPPOSITE:STRIP_OPPOSITE)[g.base];
+      return '<rect x="'+x+'" y="'+y+'" width="'+size+'" height="'+size+'" fill="'+(answer||f.name===g.base?'#efd5a7':blue)+'" stroke="'+ink+'" stroke-width="'+(chosen||answer||f.name===g.base?3:1.5)+'" '+(chosen&&!answer?'stroke-dasharray="5 2"':'')+'/>'+tx(x+size/2,y+24,f.name,16);
+    }).join('')+tx(160,211,'きじゅん：'+g.base);
+  }
+  if(g.kind!=='net')drawing+=q.choices.map(c=>{
+    const p=c.point!,active=c.id===selected,answer=solved&&c.id===q.correct;
+    const x=px(p),y=py(p);
+    return '<circle cx="'+x+'" cy="'+y+'" r="11" fill="'+(answer?'#efd5a7':paper)+'" stroke="'+ink+'" stroke-width="'+(active||answer?3:1.5)+'" '+(active&&!answer?'stroke-dasharray="4 2"':'')+'/>'+tx(x,y+5,c.id,12);
+  }).join('');
+  desc+=' 選択肢：'+q.choices.map(c=>c.id+' '+c.label).join('。')+'。'+(solved?' 正解は'+q.correct+'。':'');
+  return '<svg class="r01-mini-figure" viewBox="0 0 320 224" role="img" aria-label="'+esc(desc)+'" focusable="false"><rect x="1" y="1" width="318" height="222" rx="12" fill="'+paper+'" stroke="#cfdae4"/>'+drawing+'</svg>';
+}
+function choices(q:Quiz){
+  return q.choices.map(c=>'<button type="button" data-quiz-choice="'+c.id+'" aria-pressed="false"><strong>'+c.id+'</strong><span>'+esc(c.label)+'</span></button>').join('');
+}
+export function miniQuiz(topic:string):string {
+  if(!isMiniTopic(topic))return '';
+  const qs=miniQuestions(topic),q=qs[0];
+  return '<details class="r01-quiz" data-r01-quiz="'+topic+'"><summary>じぶんで よそうして こたえよう（3もん）</summary>'+
+    '<div class="r01-quiz-body"><p>3つの もんだいから えらぼう。じかんの せいげんは ないよ。</p>'+
+    '<div class="r01-quiz-levels" role="group" aria-label="問題を選ぶ">'+qs.map((_,i)=>'<button type="button" data-quiz-level="'+i+'" aria-pressed="'+(i===0)+'">'+(i+1)+'もんめ</button>').join('')+'</div>'+
+    '<h2 data-quiz-title>'+esc(q.title)+'</h2><p data-quiz-prompt>'+esc(q.prompt)+'</p>'+
+    '<div data-quiz-figure>'+quizFigure(q)+'</div>'+
+    '<div class="r01-quiz-choices" data-quiz-choices role="group" aria-label="答えを選ぶ">'+choices(q)+'</div>'+
+    '<div class="r01-quiz-actions"><button type="button" data-quiz-check disabled>たしかめる</button><button type="button" data-quiz-reset>もういちど</button><button type="button" data-quiz-next hidden>つぎの もんだい →</button></div>'+
+    '<p data-quiz-feedback role="status" aria-live="polite"></p><p class="r01-mini-note">この れんしゅうは きろくや スタンプを ふやさないよ。</p>'+
+    '<a class="r01g-link" href="./r01-course/index.html?topic='+topic+'">きほんの れんしゅうへ →</a></div></details>';
+}
+type State={level:number; selected:string|null; solved:boolean; feedback:string; status:'ready'|'retry'|'correct'};
+const initial=(level=0):State=>({level,selected:null,solved:false,feedback:'',status:'ready'});
+export function mountMiniQuiz(host:HTMLElement):()=>void {
+  const abort=new AbortController(),states=new WeakMap<HTMLElement,State>();
+  function render(lab:HTMLElement,topic:MiniTopic,s:State,rebuild:boolean){
+    const q=miniQuestions(topic)[s.level];
+    const get=<T extends HTMLElement>(selector:string)=>lab.querySelector<T>(selector)!;
+    if(rebuild){
+      get('[data-quiz-title]').textContent=q.title;
+      get('[data-quiz-prompt]').textContent=q.prompt;
+      get('[data-quiz-choices]').innerHTML=choices(q);
+    }
+    get('[data-quiz-figure]').innerHTML=quizFigure(q,s.selected,s.solved);
+    for(const b of lab.querySelectorAll<HTMLButtonElement>('[data-quiz-level]'))b.setAttribute('aria-pressed',String(Number(b.dataset.quizLevel)===s.level));
+    for(const b of lab.querySelectorAll<HTMLButtonElement>('[data-quiz-choice]')){
+      b.setAttribute('aria-pressed',String(b.dataset.quizChoice===s.selected));
+      b.disabled=s.solved;
+    }
+    get<HTMLButtonElement>('[data-quiz-check]').disabled=!s.selected||s.solved;
+    get<HTMLButtonElement>('[data-quiz-next]').hidden=!s.solved||s.level===2;
+    const feedback=get('[data-quiz-feedback]');
+    feedback.dataset.status=s.status;
+    feedback.textContent=s.feedback;
+  }
+  host.addEventListener('click',event=>{
+    if(!(event.target instanceof Element))return;
+    const b=event.target.closest<HTMLButtonElement>('button');
+    const lab=b?.closest<HTMLElement>('[data-r01-quiz]');
+    if(!b||!lab||b.disabled||!host.contains(lab))return;
+    const topic=lab.dataset.r01Quiz;if(!isMiniTopic(topic))return;
+    let s=states.get(lab)??initial();
+    let rebuild=false,focus='';
+    if(b.hasAttribute('data-quiz-level')){
+      const v=b.dataset.quizLevel;
+      if(!['0','1','2'].includes(v??'')||Number(v)===s.level)return;
+      s=initial(Number(v));rebuild=true;
+    }else if(b.hasAttribute('data-quiz-choice')){
+      if(s.solved||!miniQuestions(topic)[s.level].choices.some(c=>c.id===b.dataset.quizChoice))return;
+      s={...s,selected:b.dataset.quizChoice!,feedback:'',status:'ready'};
+    }else if(b.hasAttribute('data-quiz-check')){
+      if(s.solved||!s.selected)return;
+      const q=miniQuestions(topic)[s.level],ok=s.selected===q.correct;
+      s={...s,solved:ok,status:ok?'correct':'retry',feedback:ok?'できた！ '+q.reason:'もういちど かんがえよう。 '+q.hint};
+      if(ok)focus=s.level===2?'[data-quiz-reset]':'[data-quiz-next]';
+    }else if(b.hasAttribute('data-quiz-reset')){
+      s=initial(s.level);rebuild=true;
+    }else if(b.hasAttribute('data-quiz-next')){
+      if(!s.solved||s.level>=2)return;
+      s=initial(s.level+1);rebuild=true;focus='[data-quiz-level="'+s.level+'"]';
+    }else return;
+    states.set(lab,s);render(lab,topic,s,rebuild);
+    if(focus)lab.querySelector<HTMLButtonElement>(focus)?.focus({preventScroll:true});
+  },{signal:abort.signal});
+  return ()=>abort.abort();
+}
