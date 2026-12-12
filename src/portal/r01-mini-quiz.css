@@ -63,3 +63,12 @@
 .r01-quiz button[data-quiz-review-next]:not(:disabled){width:100%;background:#31588a;color:white;border-color:#31588a}
 .r01-quiz [data-quiz-review-panel][hidden],.r01-quiz [data-quiz-review-mode][hidden]{display:none}
 @media(forced-colors:active){.r01-quiz .r01-quiz-review,.r01-quiz [data-quiz-review-mode]:not([hidden]){background:Canvas;color:CanvasText;border-color:CanvasText}.r01-quiz button[data-quiz-review-next]:not(:disabled){background:Highlight;color:HighlightText;border-color:Highlight}}
+
+/* Three support levels use the existing checked geometry and keep all hints optional. */
+.r01-quiz .r01-study-steps{padding:.65rem;border:1px solid #8a9eb5;border-radius:10px;background:#f3f7fb;color:#20314e;margin-block:.75rem;min-width:0}
+.r01-study-steps h3{margin:.2rem 0;font-size:1.02rem;line-height:1.6;overflow-wrap:anywhere}
+.r01-study-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.r01-quiz [data-quiz-study-note]:empty{display:none}
+.r01-quiz button[data-quiz-study-next]:not(:disabled){width:100%;background:#31588a;color:white;border-color:#31588a;margin-block:.35rem}
+@media(max-width:42.99rem){.r01-study-options{grid-template-columns:minmax(0,1fr)}}
+@media(forced-colors:active){.r01-quiz .r01-study-steps{background:Canvas;color:CanvasText;border-color:CanvasText}.r01-quiz button[data-quiz-study-next]:not(:disabled){background:Highlight;color:HighlightText;border-color:Highlight}}
