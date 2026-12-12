@@ -81,7 +81,7 @@ export function homeTopics(): string {
       '" href="#check/' + topic.id + '">' + art(topic) +
       '<span><strong>' + esc(topic.title) + '</strong><span>' + esc(homeActions[topic.id]) +
       '</span>' + historySlot(topic.id) + '</span><span class="r01g-home-arrow" aria-hidden="true">→</span></a>').join('') +
-    '</div></section>'+courseRecommendationPanel();
+    '</div></section>'+courseRecommendationPanel()+'<p class="r01g-parent-entry"><a class="r01g-link" data-r01-parent-entry href="#records">保護者の方へ：学習状況を見る →</a></p>';
 }
 export function guideEntry(unit = ''): string {
   const topic=Object.hasOwn(GUIDE_UNIT_TOPICS,unit)?GUIDE_UNIT_TOPICS[unit]:'';
