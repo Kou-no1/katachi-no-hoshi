@@ -19,3 +19,9 @@
 @media(max-width:42.99rem){.r01-mix-choices,.r01-mix-actions{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:26rem){html[data-text-size='large'] .r01-mix-nav{grid-template-columns:minmax(0,1fr)}}
 @media(forced-colors:active){.r01-mix button{background:ButtonFace;color:ButtonText;border-color:ButtonText}.r01-mix button[aria-pressed="true"],.r01-mix button:focus-visible{outline-color:Highlight}.r01-mix [data-mix-feedback]:not(:empty){background:Canvas;color:CanvasText;border-color:CanvasText}.r01-mix-figure svg{forced-color-adjust:none}}
+
+@media(forced-colors:active){
+ .r01-mix button[aria-pressed="true"],.r01-mix button[data-mix-check]:not(:disabled){background:Highlight;color:HighlightText;border-color:Highlight}
+ .r01-mix button[aria-pressed="true"]:focus-visible{outline:3px double CanvasText;outline-offset:3px}
+ .r01-mix button:disabled{opacity:1;color:GrayText}
+}
