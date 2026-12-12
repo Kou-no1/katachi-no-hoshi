@@ -70,8 +70,8 @@ function person(f:PersonHintFrame){
   '<circle cx="112" cy="118" r="6" fill="'+paper+'"/><circle cx="208" cy="118" r="6" fill="'+paper+'"/></g>';
  let out=text(cx,18,f.phase===0?'うえから みた ひと':f.phase===1?'じぶんと おなじ むき':'もとの ひとの むき')+figure;
  if(f.mark)out+='<circle cx="'+(cx+f.mark[0]*u)+'" cy="'+(cy+f.mark[1]*u)+'" r="9" fill="'+pale+'" stroke="'+gold+'" stroke-width="3"/>'+
-   text(cx,222,(f.hand==='right'?'みぎ手':'ひだり手')+'：がめんの '+side(f.mark));
- return out+text(cx,201,directions[f.turns]+'を むく');
+   text(cx,238,(f.hand==='right'?'みぎ手':'ひだり手')+'：がめんの '+side(f.mark));
+ return out+text(cx,215,directions[f.turns]+'を むく');
 }
 const cellRect=(x:number,y:number,u:number,c:Cell,fill:string,stroke=ink,extra='')=>
  '<rect x="'+(x+c[0]*u)+'" y="'+(y+c[1]*u)+'" width="'+u+'" height="'+u+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="1.5" '+extra+'/>';
