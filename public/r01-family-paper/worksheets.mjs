@@ -17,6 +17,17 @@ export const SHEETS=[
   {id:'F08',op:'left',cells:[[0,0],[1,0],[2,0],[0,1],[0,2],[1,2]],mixed:true}
  ]}
 ];
+/** Fixed routes: no user-supplied destination or answer data is embedded in links. */
+const FAMILY_PATHS=Object.freeze({
+ quarter:{topic:'rotate',step:'rotate'},turn:{topic:'rotate',step:'rotate'},
+ mirror:{topic:'mirror',step:'mirror'},mixed:{topic:'rotate',step:'transform'}
+});
+export function familyCycleLinks(sheet='all'){
+ return SHEETS.filter(s=>sheet==='all'||s.id===sheet).map(s=>{
+  const route=FAMILY_PATHS[s.id];
+  return {sheet:s.id,title:s.title,learnHref:'../r01-course/index.html?topic='+route.topic+'&step='+route.step,tryHref:'../#check/'+route.topic+'?paper='+s.id};
+ });
+}
 export const OPERATIONS={
  right:{label:'右に90°回す',reason:'Oから見て上は右へ、右は下へ移ります。距離は変わりません。'},
  left:{label:'左に90°回す',reason:'Oから見て上は左へ、左は下へ移ります。距離は変わりません。'},
@@ -53,5 +64,5 @@ function exercise(q,answers){
  return '<section class="exercise" data-family-question="'+q.id+'"><h2><small>'+q.id+'</small> '+title+'</h2><div class="figures">'+figure(q.cells,axis,'もとの図')+figure(right,axis,q.mixed?'かわった図':answers?'答えの図':'じぶんの図')+'</div>'+options+explanation+'</section>';
 }
 export function worksheetPage(sheet,answers=false){
- return '<article class="page" data-family-sheet="'+sheet.id+'" data-family-side="'+(answers?'answers':'student')+'"><header class="page-head"><div class="eyebrow"><span>まなびたね｜カタチのほし</span><span>家庭学習 C / '+(answers?'解答・考え方':'児童用')+'</span></div><h1>'+sheet.title+'</h1><p>'+sheet.focus+'</p>'+(answers?'<p>答え合わせのときに、図と考え方を一緒に見ましょう。</p>':'<p class="name">日付：　　　　月　　　日　　名前：　　　　　　　　　</p>')+'</header><main>'+sheet.questions.map(q=>exercise(q,answers)).join('')+'</main><aside><strong>おうちで ためそう</strong><p>'+sheet.activity+'</p></aside><footer><span>家庭学習 C｜R01 v0.46</span><span>'+sheet.questions[0].id+'–'+sheet.questions[1].id+'</span></footer></article>';
+ return '<article class="page" data-family-sheet="'+sheet.id+'" data-family-side="'+(answers?'answers':'student')+'"><header class="page-head"><div class="eyebrow"><span>まなびたね｜カタチのほし</span><span>家庭学習 C / '+(answers?'解答・考え方':'児童用')+'</span></div><h1>'+sheet.title+'</h1><p>'+sheet.focus+'</p>'+(answers?'<p>答え合わせのときに、図と考え方を一緒に見ましょう。</p>':'<p class="name">日付：　　　　月　　　日　　名前：　　　　　　　　　</p>')+'</header><main>'+sheet.questions.map(q=>exercise(q,answers)).join('')+'</main><aside><strong>おうちで ためそう</strong><p>'+sheet.activity+'</p></aside><footer><span>家庭学習 C｜R01 v0.47</span><span>'+sheet.questions[0].id+'–'+sheet.questions[1].id+'</span></footer></article>';
 }
