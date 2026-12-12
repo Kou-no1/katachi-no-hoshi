@@ -1,0 +1,21 @@
+.r01g .r01-mix{min-width:0;margin-block:1rem;border:1px solid var(--r01-rule);border-radius:14px;background:var(--r01-surface)}
+.r01-mix>summary{min-height:52px;box-sizing:border-box;padding:.75rem .9rem;font-weight:750;cursor:pointer;overflow-wrap:anywhere}
+.r01-mix[open]>summary{border-bottom:1px solid var(--r01-rule)}
+.r01-mix-body{min-width:0;padding:clamp(.65rem,2.5vw,1.25rem)}
+.r01-mix-body h2{font-size:1.12rem;line-height:1.6;overflow-wrap:anywhere}
+.r01-mix-body p{margin:.5rem 0;overflow-wrap:anywhere}
+.r01-mix-figures,.r01-mix-choices,.r01-mix-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-block:.75rem;min-width:0}
+.r01-mix-figure{min-width:0;text-align:center;font-weight:700;color:#20314e}
+.r01-mix-figure svg{display:block;width:100%;max-width:260px;height:auto;margin-inline:auto}
+.r01-mix-counts{display:flex;flex-wrap:wrap;gap:.4rem 1rem;justify-content:space-between;font-weight:700;color:var(--r01-ink)}
+.r01-mix-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.r01-mix button{min-height:48px;min-width:0;padding:.55rem;border:1.5px solid #8a9eb5;border-radius:10px;background:#f3f7fb;color:#20314e;font:inherit;font-weight:650;line-height:1.5;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.r01-mix button[aria-pressed="true"]{outline:2px solid #31588a;outline-offset:1px;background:#e2edf7}
+.r01-mix button:focus-visible{outline:3px solid #99651d;outline-offset:3px}
+.r01-mix button:disabled{opacity:.7;cursor:default}
+.r01-mix button[data-mix-check]:not(:disabled){background:#31588a;color:white;border-color:#31588a}
+.r01-mix [data-mix-feedback]:not(:empty){padding:.65rem;border-inline-start:4px solid #99651d;background:#f7f0e3;color:#20314e}
+.r01-mix [data-mix-feedback][data-result="correct"]{border-inline-start-color:#31588a;background:#edf3f8}
+@media(max-width:42.99rem){.r01-mix-choices,.r01-mix-actions{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:26rem){html[data-text-size='large'] .r01-mix-nav{grid-template-columns:minmax(0,1fr)}}
+@media(forced-colors:active){.r01-mix button{background:ButtonFace;color:ButtonText;border-color:ButtonText}.r01-mix button[aria-pressed="true"],.r01-mix button:focus-visible{outline-color:Highlight}.r01-mix [data-mix-feedback]:not(:empty){background:Canvas;color:CanvasText;border-color:CanvasText}.r01-mix-figure svg{forced-color-adjust:none}}
