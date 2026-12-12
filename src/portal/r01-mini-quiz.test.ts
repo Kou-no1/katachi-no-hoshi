@@ -1,6 +1,6 @@
 import { describe,it,expect } from 'vitest';
 import { NET_FACES, NET_OPPOSITE } from './r01-mini-lab';
-import { QUIZ_TOPICS, miniQuestions, miniQuiz, quizFigure, turnPoint, reflectedPoint, handPoint, STRIP_FACES, STRIP_OPPOSITE } from './r01-mini-quiz';
+import { QUIZ_TOPICS, miniQuestions, miniQuiz, quizFigure, turnPoint, reflectedPoint, handPoint, STRIP_FACES, STRIP_OPPOSITE, completePractice, completedPracticeCount, nextUnfinishedPractice } from './r01-mini-quiz';
 describe('R01 mini quiz geometry',()=>{
   it('calculates clockwise, counterclockwise and half turns around the specified origin',()=>{
     expect(turnPoint([0,-2],[0,0],1)).toEqual([2,0]);
@@ -64,5 +64,40 @@ describe('R01 mini quiz geometry',()=>{
       expect(miniQuiz(topic).match(/data-quiz-level=/g)).toHaveLength(3);
     }
     for(const topic of ['school','constructor','__proto__',''])expect(miniQuiz(topic)).toBe('');
+  });
+});
+
+describe('R01 session-only practice trail',()=>{
+  it('counts each of the nine conditions once and recommends an unfinished drawing in skill order',()=>{
+    let mask=0;
+    expect(completedPracticeCount(mask)).toBe(0);
+    expect(nextUnfinishedPractice(mask,0,0)).toBeUndefined();
+    for(let level=0;level<3;level++)for(let variant=0;variant<3;variant++){
+      mask=completePractice(mask,level,variant);
+      expect(completedPracticeCount(mask)).toBe(level*3+variant+1);
+      expect(completePractice(mask,level,variant)).toBe(mask);
+      const next=level*3+variant+1;
+      expect(nextUnfinishedPractice(mask,level,variant)).toEqual(next===9?undefined:{level:Math.floor(next/3),variant:next%3});
+    }
+  });
+  it('skips completed drawings, wraps to earlier gaps and validates the finite position',()=>{
+    let mask=completePractice(0,2,2);
+    expect(nextUnfinishedPractice(mask,2,2)).toEqual({level:0,variant:0});
+    mask=completePractice(mask,0,0);
+    mask=completePractice(mask,0,1);
+    expect(nextUnfinishedPractice(mask,2,2)).toEqual({level:0,variant:2});
+    expect(nextUnfinishedPractice(mask,1,1)).toBeUndefined();
+    expect(()=>completePractice(0,3,0)).toThrow(RangeError);
+    expect(()=>completePractice(0,0,-1)).toThrow(RangeError);
+    expect(()=>nextUnfinishedPractice(0,0,.5)).toThrow(RangeError);
+  });
+  it('starts at zero without exposing answers or claiming mastery',()=>{
+    for(const topic of QUIZ_TOPICS){
+      const html=miniQuiz(topic);
+      expect(html).toContain('data-completed="0"');
+      expect(html).toContain('data-quiz-trail-next hidden');
+      expect(html).toContain('ヒントを つかった ずも ふくむよ');
+      expect(html).not.toContain('正解は');
+    }
   });
 });
