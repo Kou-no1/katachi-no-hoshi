@@ -54,6 +54,20 @@ describe('高校教材と既存カタログ', () => {
         expect(p.accepts(['入力なし'])).toBe(false);
       }
   });
+  it('学習星図の全5ルートが基礎ガイドにつながり、重複のない実在課題で構成される', () => {
+    expect(pathways).toHaveLength(5);
+    for(const route of pathways){
+      expect(['rotate','compose','blocks','lines']).toContain(route.foundation.topic);
+      expect(new Set(route.chain).size).toBe(route.chain.length);
+      expect(route.chain.every(id=>TASK_BY_ID.has(id))).toBe(true);
+      expect(route.chain.some(id=>TASK_BY_ID.get(id)?.grades.some(g=>g.startsWith('数学')))).toBe(true);
+      expect(route.chain.some(id=>TASK_BY_ID.get(id)?.grades.some(g=>g.startsWith('中')))).toBe(true);
+      expect(route.chain.some(id=>TASK_BY_ID.get(id)?.grades.some(g=>g.startsWith('小')||g==='基礎'))).toBe(true);
+    }
+    const rotation=pathways[0].chain;
+    expect(rotation.indexOf('jr-move')).toBeLessThan(rotation.indexOf('jr-congruence'));
+    expect(rotation.indexOf('hsc-argument')).toBeLessThan(rotation.indexOf('hsc-complex-product'));
+  });
   it('誤差を指定した近似値だけ許容する', () => {
     const exact = { kind: 'scalar', value: 'sqrt(2)' } as const;
     expect(matchesSenior(exact, '1.4142135624')).toBe(false);
