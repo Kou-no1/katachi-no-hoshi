@@ -269,6 +269,54 @@ async function stepChoiceSuite(mount) {
   }finally{await context.close();}
 }
 
+async function miniLabSuite(mount,width,size) {
+  const {context,page}=await makePage(mount,width,size);
+  const topics=['left-right','rotate','mirror','net'];
+  try {
+    const before=await savedState(page);
+    for(const topic of topics){
+      await guide(page,mount,topic);
+      const lab=page.locator('[data-r01-mini="'+topic+'"]');
+      const summary=lab.locator(':scope > summary');
+      assert.equal(await lab.evaluate(el=>el.open),false);
+      await fits(page,'[data-r01-mini] > summary',width);
+      await summary.click();
+      assert.equal(await lab.evaluate(el=>el.open),true);
+      await fits(page,'[data-mini-stage]',width);
+      const display=lab.locator('[data-mini-display]');
+      const labels=[];
+      for(const stage of [0,1,2,0]){
+        const btn=lab.locator('[data-mini-stage="'+stage+'"]');
+        await btn.click();
+        assert.equal(await display.getAttribute('data-stage'),String(stage));
+        assert.deepEqual(await lab.locator('[data-mini-stage]').evaluateAll(items=>items.map(e=>e.getAttribute('aria-pressed'))),[0,1,2].map(i=>String(i===stage)));
+        const svg=display.locator('svg');
+        const box=await svg.boundingBox();
+        assert.ok(box&&box.width>100&&box.x>=-1&&box.x+box.width<=width+1,'diagram fits viewport');
+        assert.equal(await svg.getAttribute('role'),'img');
+        labels.push(await svg.getAttribute('aria-label'));
+        assert.ok((await lab.locator('[data-mini-prompt]').innerText()).length>5);
+        if(stage===2&&width===320)await lab.screenshot({path:join(output,labelOf(mount)+'-'+topic+'-mini-large.png')});
+      }
+      assert.equal(new Set(labels.slice(0,3)).size,3,'each stage describes distinct geometry');
+      assert.equal(labels[0],labels[3],'return to original');
+      await lab.locator('[data-mini-stage="1"]').focus();
+      await page.keyboard.press('Enter');
+      assert.equal(await display.getAttribute('data-stage'),'1');
+      assert.ok(await lab.locator('[data-mini-stage="1"]').evaluate(el=>document.activeElement===el),'keyboard focus stays on stage control');
+      await page.locator('[data-r01-start="'+topic+'"]').click();
+      await assertLesson(page,entries.find(e=>e.topic===topic));
+      await page.locator('[data-topic-return]').click();
+      await page.locator('[data-r01-start="'+topic+'"]').waitFor();
+      assert.equal(await page.locator('[data-r01-mini]').evaluate(el=>el.open),false,'fresh guide resets optional example');
+      assert.deepEqual(await savedState(page),before,'worked examples never write records or drafts');
+      report(labelOf(mount)+' '+width+' '+topic+' mini lab stages, keyboard, practice and return');
+    }
+    await guide(page,mount,'blocks');
+    assert.equal(await page.locator('[data-r01-mini]').count(),0);
+  }finally{await context.close();}
+}
+
 async function focusedLayoutSuite(mount) {
   const label = labelOf(mount);
   const { context, page } = await makePage(mount, 320);
@@ -414,6 +462,8 @@ try {
     await navigationSuite(mount);
     await focusedLayoutSuite(mount);
     await stepChoiceSuite(mount);
+    await miniLabSuite(mount,320,'large');
+    await miniLabSuite(mount,1280,'standard');
     await routingSuite(mount);
     await historySuite(mount);
     await evidenceSuite(mount);

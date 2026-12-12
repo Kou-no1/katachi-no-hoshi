@@ -201,6 +201,15 @@ async function suite(mount,width,label){
     await page.locator('[data-r01-step-choice="fold-two"]').waitFor();
     assert.equal(new URL(page.url()).hash,'#check/fold');
     report(label+' offline specific step selection and same-topic return');
+    await visit(page,site,'#check/rotate','[data-r01-mini="rotate"] > summary');
+    const beforeExample=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
+    await page.locator('[data-r01-mini="rotate"] > summary').click();
+    for(const stage of ['1','2','0']){
+      await page.locator('[data-mini-stage="'+stage+'"]').click();
+      assert.equal(await page.locator('[data-mini-display]').getAttribute('data-stage'),stage);
+    }
+    assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeExample);
+    report(label+' offline mini lab prediction, reveal and reset without saved writes');
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     await page.locator('[data-number]').fill('４');
     await page.reload();await page.locator('[data-number]').waitFor();
