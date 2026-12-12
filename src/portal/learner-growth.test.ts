@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Episode } from '../progress/evidence';
-import { growthSummary, learnerGrowth, revisitHref } from './learner-growth';
+import { growthSummary, homeGrowth, learnerGrowth, revisitHref } from './learner-growth';
 import { HOME_CARDS, cardGrid } from './material-cards';
 import { portalProgress } from '../progress';
 
@@ -83,5 +83,54 @@ describe('learner progress', () => {
     } finally {
       history.mockRestore();
     }
+  });
+});
+
+describe('compact home progress', () => {
+  it('shows an encouraging empty state for opened or example-only work without inventing results', () => {
+    const history = [
+      result('opened', { correct: null, firstCorrect: null, checks: 0 }),
+      result('example', { mode: 'example' }),
+      result('wrong', { correct: false, firstCorrect: false }),
+    ];
+    const html = homeGrowth(history);
+    expect(html).toContain('home-growth-empty');
+    expect(html).not.toContain('home-growth-counts');
+    expect(html).not.toContain('data-stamp-level');
+    expect(html).toContain('問題・ラボの記録');
+    expect(html).toContain('href="#records"');
+    expect(html).toContain('href="./r01-course/index.html?view=records"');
+    expect(history).toHaveLength(3);
+    expect(homeGrowth([])).toContain('home-growth-empty');
+  });
+
+  it('retains help and legacy outcomes without inferring independent success', () => {
+    const supported = homeGrowth([result('helped', { supported: true, hintLevel: 1 })]);
+    expect(supported).toContain('ヒントでできた');
+    expect(supported).not.toContain('ヒントなしでできた');
+    const legacy = homeGrowth([result('star', { source: 'completion', correct: null, firstCorrect: null })]);
+    expect(legacy).toContain('クリア');
+    expect(legacy).not.toContain('ヒントなしでできた');
+    expect(legacy).toContain('data-stamp-level="1"');
+    const self = homeGrowth([result('self', {
+      correct: null, firstCorrect: null, practiceFinished: true,
+      geometry: { self: { attempts: 1, value: 'checked' } },
+    })]);
+    expect(self).toContain('じぶんでたしかめた');
+    expect(self).not.toContain('ヒントなしでできた');
+  });
+
+  it('revisits only the latest finished diagram and caps its stamp without counting repeat rounds as new tasks', () => {
+    const history = ['0', '1', '2', '3'].map((seed, i) => result('try-' + seed, {
+      seed, openedAt: 100 + i * 10, updatedAt: 105 + i * 10,
+    }));
+    history.push(result('newer-open', { seed: '4', openedAt: 200, updatedAt: 200, checks: 0, correct: null }));
+    const html = homeGrowth(history);
+    expect(html).toContain('href="#task/el-rectangle-area?seed=3&amp;view=check"');
+    expect(html.match(/home-growth-latest/g)).toHaveLength(1);
+    expect(html).toContain('data-stamp-level="3"');
+    expect(html).not.toContain('data-stamp-level="4"');
+    expect(html.match(/<dd>1<small>こ<\/small><\/dd>/g)).toHaveLength(2);
+    expect(html).not.toContain('seed=4');
   });
 });

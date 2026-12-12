@@ -106,6 +106,34 @@ function stampKey() {
     '<p>おなじ おだいが できるたびに そだつよ。</p><ol>' + stages + '</ol></div>';
 }
 
+/** A short home summary of the existing problem/lab records, not an ability assessment. */
+export function homeGrowth(history: readonly Episode[]) {
+  const { completed, stamps, repeated } = growthSummary(history);
+  const latest = completed[0];
+  const level = latest ? stamps.get(latest.taskId)! : 0;
+  const title = latest?.taskId === OBSERVATORY_ID
+    ? '星図の観測台'
+    : latest ? TASK_BY_ID.get(latest.taskId)!.title : '';
+  return '<section class="home-growth" aria-labelledby="home-growth-title">' +
+    '<div class="home-growth-heading"><h2 id="home-growth-title">わたしの あしあと</h2>' +
+    '<span class="home-growth-scope">問題・ラボの記録</span></div>' +
+    (latest
+      ? '<dl class="home-growth-counts"><div><dt>できた おだい</dt><dd>' + completed.length +
+        '<small>こ</small></dd></div><div><dt>2かい いじょう できた おだい</dt><dd>' + repeated +
+        '<small>こ</small></dd></div></dl>' +
+        '<a class="home-growth-latest" href="' + svgEscape(revisitHref(latest)) + '">' +
+        '<span class="home-growth-stamp" data-stamp-level="' + level + '">' + stampMark(level) +
+        '<span>' + stampNames[level] + 'の スタンプ</span></span>' +
+        '<span class="home-growth-activity"><small>さいきん できた おだい</small><strong>' + svgEscape(title) +
+        '</strong><span>' + recentLabel(latest) + '</span></span>' +
+        '<span class="home-growth-replay">もういちど<span aria-hidden="true"> →</span></span></a>'
+      : '<p class="home-growth-empty">おだいが ひとつ できると、ここに スタンプが つくよ。</p>') +
+    '<nav class="home-growth-links" aria-label="記録をみる">' +
+    '<a href="#records">わたしの あしあと<span aria-hidden="true"> →</span></a>' +
+    '<a href="./r01-course/index.html?view=records">基礎コースの記録<span aria-hidden="true"> →</span></a>' +
+    '</nav></section>';
+}
+
 export function learnerGrowth(history: readonly Episode[], view: 'home' | 'records') {
   const { completed, stamps, repeated } = growthSummary(history);
   const home = view === 'home';

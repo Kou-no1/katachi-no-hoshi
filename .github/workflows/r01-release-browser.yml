@@ -4,6 +4,7 @@ on:
     branches:
       - feature/r01-integrated-v022
       - feature/r01-pwa-v025
+      - feature/r01-home-v026
   workflow_dispatch:
 
 permissions:
@@ -38,6 +39,11 @@ jobs:
           PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/r01-browser/package.json
           CHECK_OUTPUT: work/r01-release-browser
         run: node scripts/verify-r01-release-browser.mjs
+      - name: Verify child home and saved preferences
+        env:
+          PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/r01-browser/package.json
+          CHECK_OUTPUT: work/r01-release-browser/home
+        run: node scripts/verify-r01-home.mjs
       - name: Store browser evidence
         if: always()
         uses: actions/upload-artifact@v4

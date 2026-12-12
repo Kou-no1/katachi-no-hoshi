@@ -27,3 +27,69 @@
 @media(forced-colors:active){.r01g a,.r01g-entry a{border:1px solid LinkText}.r01g a:focus-visible,.r01g-entry a:focus-visible{outline:3px solid Highlight}.r01g-art{forced-color-adjust:none}}
 
 .r01g-contrast{margin-block:14px}.r01g-contrast a{margin:4px 8px 4px 0;max-width:100%;white-space:normal}
+
+/* The home grid brings the existing foundational guide before the longer catalog. */
+.r01g-entry.r01g-home {
+  display: block;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin-block: 1.3rem 2rem;
+  background: transparent;
+}
+.r01g-home-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .3rem 1rem;
+  margin-bottom: .9rem;
+}
+.r01g-home-heading h2 { font-size: clamp(1.25rem, 2.6vw, 1.75rem); }
+.r01g-home-heading p { line-height: 1.65; }
+.r01g-home-heading .r01g-link {
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.r01g-home-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; }
+.r01g .r01g-home-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65rem;
+  min-width: 0;
+  min-height: 108px;
+  padding: .8rem;
+  border: 1px solid var(--r01-rule);
+  border-radius: 12px;
+  background: var(--r01-surface);
+  color: var(--r01-ink);
+  text-decoration: none;
+}
+.r01g-home-card .r01g-art { width: 72px; }
+.r01g-home-card > span:nth-child(2) { min-width: 0; display: grid; gap: .35rem; }
+.r01g-home-card strong { font-size: 1.1rem; line-height: 1.65; }
+.r01g-home-card span span { font-size: .9rem; font-weight: 450; line-height: 1.65; }
+.r01g-home-card:hover { border-color: var(--r01-accent); box-shadow: 0 0 0 1px var(--r01-accent); }
+.r01g-home-arrow { color: var(--r01-accent); font-weight: 750; }
+@media (max-width: 62rem) {
+  .r01g-home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 42.99rem) {
+  .r01g-home-grid { gap: .6rem; }
+  .r01g .r01g-home-card { grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: .35rem; padding: .65rem; }
+  .r01g-home-card .r01g-art { grid-column: 1 / -1; width: 70px; justify-self: center; }
+  .r01g-home-card strong { font-size: 1.05rem; }
+  .r01g-home-card span span { font-size: .9rem; }
+  .r01g-home-arrow { align-self: start; padding-top: .2rem; }
+}
+@media (max-width: 22.49rem) {
+  .r01g-home-card .r01g-art { width: 60px; }
+  .r01g .r01g-home-card { padding: .55rem; }
+}
+@media (forced-colors: active) {
+  .r01g-home-card:hover { outline: 2px solid Highlight; }
+}

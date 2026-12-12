@@ -1,0 +1,234 @@
+// Integrated home regression gate. Serves only the local build; never contacts production.
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { createReadStream } from 'node:fs';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
+import { resolve, join, extname, sep } from 'node:path';
+import { createRequire } from 'node:module';
+
+const { chromium } = createRequire(process.env.PLAYWRIGHT_PACKAGE || import.meta.url)('playwright');
+const dist = resolve('dist');
+const output = resolve(process.env.CHECK_OUTPUT || 'work/r01-release-browser/home');
+const nested = '/katachi-no-hoshi/';
+const portalKey = 'katachi-planet:portal:v2';
+const prefKey = 'katachi-planet:portal-preferences:v1';
+const topics = ['lines', 'left-right', 'compose', 'rotate', 'mirror', 'fold', 'blocks', 'net', 'school'];
+const materials = ['rotate', 'tiles', 'angle', 'net', 'mirror', 'blocks', 'perpendicular', 'congruent', 'similar', 'split', 'section', 'vector'];
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.vtt': 'text/vtt', '.woff2': 'font/woff2' };
+const errors = [], results = [];
+let browser;
+await mkdir(output, { recursive: true });
+const server = createServer(async (req, res) => {
+  try {
+    let pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    if (pathname.startsWith(nested)) pathname = '/' + pathname.slice(nested.length);
+    if (pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
+    const file = resolve(dist, '.' + pathname + (pathname.endsWith('/') ? 'index.html' : ''));
+    if (!file.startsWith(dist + sep)) { res.writeHead(403); return res.end(); }
+    const info = await stat(file);
+    if (!info.isFile()) { res.writeHead(404); return res.end(); }
+    const range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
+    const start = range ? Number(range[1]) : 0;
+    const end = range?.[2] ? Math.min(info.size - 1, Number(range[2])) : info.size - 1;
+    if (start > end || start >= info.size) { res.writeHead(416); return res.end(); }
+    const headers = { 'Content-Type': mime[extname(file)] || 'application/octet-stream', 'Content-Length': end - start + 1, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' };
+    if (range) headers['Content-Range'] = `bytes ${start}-${end}/${info.size}`;
+    res.writeHead(range ? 206 : 200, headers);
+    if (req.method === 'HEAD') return res.end();
+    const stream = createReadStream(file, { start, end });
+    res.on('close', () => stream.destroy());
+    stream.on('error', () => res.destroy());
+    stream.pipe(res);
+  } catch { if (!res.headersSent) res.writeHead(404); res.end(); }
+});
+await new Promise((ok, fail) => { server.once('error', fail); server.listen(0, '127.0.0.1', ok); });
+const origin = 'http://127.0.0.1:' + server.address().port;
+const report = (name, detail = {}) => { results.push({ name, ...detail }); console.log('PASS ' + name); };
+const settled = (p) => p.locator('[data-r01-home-topic="lines"]').waitFor({ state: 'visible' });
+const savedState = (p) => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])));
+const materialOrder = (p) => p.locator('[data-material]').evaluateAll(items => items.map(e => e.dataset.material).filter(id => !id.startsWith('film-')));
+const plainText = (locator) => locator.evaluate(el => { const copy = el.cloneNode(true); copy.querySelectorAll('rt,rp').forEach(e => e.remove()); return copy.textContent; });
+
+async function makePage(mount, width = 390, size = 'standard', episodes = [], preferences) {
+  const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width < 1024, reducedMotion: 'reduce', locale: 'ja-JP', timezoneId: 'Asia/Tokyo', serviceWorkers: 'block' });
+  const page = await context.newPage();
+  page.on('pageerror', e => errors.push(page.url() + ' ' + e.message));
+  page.on('response', r => { if (r.url().startsWith(origin + '/') && r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
+  await page.addInitScript(({ portalKey, prefKey, episodes, size, preferences }) => {
+    if (!localStorage.getItem(portalKey)) {
+      localStorage.setItem(portalKey, JSON.stringify({ version: 2, migratedV1: true, epoch: 'home-qa', episodes }));
+      localStorage.setItem('katachi-planet:text-size', size);
+      localStorage.setItem('katachi-planet:ruby', 'on');
+      if (preferences !== undefined) localStorage.setItem(prefKey, JSON.stringify(preferences));
+    }
+  }, { portalKey, prefKey, episodes, size, preferences });
+  const response = await page.goto(origin + mount + '#home');
+  assert.equal(response.status(), 200);
+  await settled(page);
+  return { context, page };
+}
+
+async function fits(page, selector, width) {
+  const boxes = await page.locator(selector).evaluateAll(items => items.map(e => {
+    const b = e.getBoundingClientRect();
+    return { x: b.x, right: b.right, width: b.width, height: b.height, fits: e.scrollWidth <= e.clientWidth + 1 };
+  }));
+  for (const box of boxes) {
+    assert.ok(box.width >= 48 && box.height >= 48, `${selector}: touch target ${JSON.stringify(box)}`);
+    assert.ok(box.fits && box.x >= -1 && box.right <= width + 1, `${selector}: no clipping ${JSON.stringify(box)}`);
+  }
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'page has no horizontal overflow');
+}
+
+async function layoutSuite(mount, width, size) {
+  const label = (mount === '/' ? 'root' : 'nested') + '-' + width + '-' + size;
+  const { context, page } = await makePage(mount, width, size);
+  try {
+    const cards = page.locator('[data-r01-home-topic]');
+    assert.deepEqual(await cards.evaluateAll(items => items.map(e => e.dataset.r01HomeTopic)), topics);
+    assert.deepEqual(await cards.evaluateAll(items => items.map(e => e.getAttribute('href'))), topics.map(id => '#check/' + id));
+    for (const card of await cards.all()) {
+      assert.ok(await card.isVisible(), 'topic card visible');
+      const image = await card.locator('svg').boundingBox();
+      assert.ok(image && image.width >= 40 && image.height >= 35, 'topic has a visible diagram');
+    }
+    assert.deepEqual((await materialOrder(page)).sort(), [...materials].sort(), 'all original activities appear exactly once');
+    assert.equal(await page.locator('html').getAttribute('data-text-size'), size);
+    await fits(page, '[data-r01-home-topic]', width);
+    assert.equal(await page.locator('.home-growth-empty').count(), 1);
+    assert.equal(await page.locator('.home-growth-latest').count(), 0, 'new learner has no invented achievement');
+    assert.equal(await page.locator('.home-growth a[href="./r01-course/index.html?view=records"]').count(), 1);
+    if (width === 390 || width === 1280)
+      await page.screenshot({ path: join(output, label + '-home-top.png') });
+    await page.locator('.r01g-home').screenshot({ path: join(output, label + '-topics.png') });
+    await page.locator('[data-home-preferences] > summary').click();
+    assert.equal(await page.locator('[data-home-preferences] select').count(), 0);
+    await fits(page, '.home-pref-option', width);
+    await page.locator('[data-home-preferences]').screenshot({ path: join(output, label + '-preferences.png') });
+    report(label + ' diagrams, touch targets, text size, preferences and no overflow');
+  } finally { await context.close(); }
+}
+
+async function navigationSuite(mount) {
+  const label = mount === '/' ? 'root' : 'nested';
+  const { context, page } = await makePage(mount);
+  try {
+    const before = await savedState(page);
+    for (const id of topics) {
+      await page.locator('[data-r01-home-topic="' + id + '"]').click();
+      await page.waitForURL(origin + mount + '#check/' + id);
+      await page.locator('[data-r01-guide="detail"]').waitFor();
+      await page.locator('.r01g-footer a[href="#home"]').click();
+      await page.waitForURL(origin + mount + '#home');
+      await settled(page);
+    }
+    assert.deepEqual(await savedState(page), before, 'browsing all nine entrances must not write learning credit');
+    assert.equal(await page.locator('.home-growth-latest').count(), 0);
+    report(label + ' all 9 home → guide → home routes, no record changes');
+  } finally { await context.close(); }
+}
+
+async function preferencesSuite(mount) {
+  const label = mount === '/' ? 'root' : 'nested';
+  const { context, page } = await makePage(mount, mount === '/' ? 390 : 768);
+  try {
+    const initial = await savedState(page), order = await materialOrder(page);
+    await page.locator('[data-home-preferences] > summary').click();
+    const auto = page.locator('[data-home-pref="grade"][value=""]');
+    await auto.focus();
+    await page.keyboard.press('ArrowRight');
+    assert.ok(await page.locator('[data-home-pref="grade"][value="基礎"]').isChecked(), 'native radio arrow navigation works');
+    assert.ok(await page.locator('[data-home-pref="grade"][value="基礎"]').evaluate(el => el.matches(':focus-visible')), 'radio keyboard focus visible');
+    await page.locator('[data-home-pref="grade"][value="数学C"]').check();
+    await page.locator('[data-home-pref="skill"][value="REASON"]').check();
+    assert.deepEqual(await materialOrder(page), order, 'selecting tiles does not reorder home');
+    assert.deepEqual(await savedState(page), initial, 'selection alone does not persist or write progress');
+    await page.locator('[data-home-pref-save]').click();
+    const applied = { grade: '数学C', skill: 'REASON' };
+    assert.deepEqual(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), prefKey), applied);
+    assert.equal((await materialOrder(page))[0], 'vector', 'saved preference changes the first recommendation');
+    assert.ok(await page.locator('[data-home-preferences] > summary').evaluate(el => document.activeElement === el), 'apply restores focus to settings');
+    assert.match(await plainText(page.locator('[data-home-pref-status]')), /おすすめを かえたよ/);
+    assert.deepEqual((await materialOrder(page)).sort(), [...materials].sort(), 'saved preference retains every activity');
+    const afterApply = await savedState(page);
+    delete afterApply[prefKey];
+    assert.deepEqual(afterApply, initial, 'only preferences change on apply');
+    await page.reload(); await settled(page);
+    assert.ok(await page.locator('[data-home-pref="grade"][value="数学C"]').isChecked());
+    assert.ok(await page.locator('[data-home-pref="skill"][value="REASON"]').isChecked());
+    assert.equal((await materialOrder(page))[0], 'vector');
+    await page.locator('[data-home-preferences] > summary').click();
+    await page.locator('[data-home-pref="grade"][value=""]').check();
+    await page.locator('[data-home-pref="skill"][value=""]').check();
+    await page.locator('[data-home-pref-save]').click();
+    assert.deepEqual(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), prefKey), { grade: '', skill: '' });
+    assert.deepEqual(await materialOrder(page), order, 'automatic choice restores the default recommendation order');
+    await page.evaluate(key => localStorage.setItem(key, JSON.stringify({ grade: 'constructor', skill: '__proto__' })), prefKey);
+    await page.reload(); await settled(page);
+    assert.ok(await page.locator('[data-home-pref="grade"][value=""]').isChecked());
+    assert.ok(await page.locator('[data-home-pref="skill"][value=""]').isChecked());
+    assert.deepEqual(await materialOrder(page), order, 'unknown stored preference falls back safely');
+    report(label + ' keyboard selection, explicit apply, persistence, reset, invalid keys and no learning writes');
+  } finally { await context.close(); }
+}
+
+const time = Date.UTC(2026, 11, 4, 0);
+function episode(index, changes = {}) {
+  return { key: 'home-qa-' + index, taskId: 'el-missing-tiles', version: 1, seed: '1', source: 'portal', eligible: true, level: 'basic', openedAt: time + index * 1000, updatedAt: time + index * 1000 + 500, checks: 1, firstAnswer: '4', lastAnswer: '4', firstCorrect: true, correct: true, supported: false, hintLevel: 0, ...changes };
+}
+const unopened = { checks: 0, firstAnswer: null, lastAnswer: null, firstCorrect: null, correct: null };
+async function growthSuite(mount) {
+  const label = mount === '/' ? 'root' : 'nested';
+  const episodes = [
+    episode(1), episode(2, { seed: '4', supported: true, hintLevel: 1 }),
+    episode(3, { seed: '5', firstCorrect: false, correct: false }),
+    episode(4, { seed: '6', ...unopened }),
+    episode(5, { taskId: 'lesson-E09-01', seed: '', mode: 'example', eligible: false, ...unopened }),
+    episode(6, { key: 'star:el-missing-tiles', seed: '', source: 'completion', eligible: false, ...unopened }),
+    episode(7, { taskId: 'unknown-future-task' }),
+  ];
+  const { context, page } = await makePage(mount, 390, 'standard', episodes);
+  try {
+    const before = await savedState(page);
+    assert.deepEqual(await page.locator('.home-growth-counts dd').allTextContents(), ['1こ', '1こ']);
+    assert.equal(await page.locator('.home-growth-stamp').getAttribute('data-stamp-level'), '2');
+    const latest = page.locator('.home-growth-latest');
+    assert.equal(await latest.getAttribute('href'), '#task/el-missing-tiles?seed=4&view=check');
+    assert.match(await plainText(latest), /ヒントでできた/);
+    assert.doesNotMatch(await plainText(page.locator('.home-growth')), /習得|習熟|初回に独力で正解/);
+    assert.deepEqual(await savedState(page), before, 'rendering growth does not rewrite evidence');
+    await page.locator('.home-growth').screenshot({ path: join(output, label + '-growth.png') });
+    await latest.click();
+    await page.waitForURL(origin + mount + '#task/el-missing-tiles?seed=4&view=check');
+    await page.locator('[data-number]').waitFor();
+    report(label + ' growth keeps actual supported success and saved seed without crediting views/examples/errors');
+  } finally { await context.close(); }
+  const opened = await makePage(mount, 320, 'large', [episode(1, unopened)]);
+  try {
+    assert.equal(await opened.page.locator('.home-growth-empty').count(), 1);
+    assert.equal(await opened.page.locator('.home-growth-latest').count(), 0);
+    assert.equal(await opened.page.locator('.home-growth-counts').count(), 0);
+    report(label + ' opened-only history does not invent completed tasks');
+  } finally { await opened.context.close(); }
+}
+
+try {
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
+  for (const mount of ['/', nested]) {
+    for (const width of [320, 390, 768, 1280]) await layoutSuite(mount, width, 'standard');
+    await layoutSuite(mount, 320, 'large');
+    await navigationSuite(mount);
+    await preferencesSuite(mount);
+    await growthSuite(mount);
+  }
+  assert.deepEqual(errors, [], 'no application exceptions or failed local resources');
+  await writeFile(join(output, 'report.json'), JSON.stringify({ ok: true, browser: browser.version(), results, errors }, null, 2));
+  console.log('Home regression passed: ' + results.length + ' scenarios.');
+} catch (error) {
+  await writeFile(join(output, 'report.json'), JSON.stringify({ ok: false, results, errors, failure: String(error.stack || error) }, null, 2));
+  throw error;
+} finally {
+  await browser?.close();
+  server.closeAllConnections();
+  await new Promise(ok => server.close(ok));
+}

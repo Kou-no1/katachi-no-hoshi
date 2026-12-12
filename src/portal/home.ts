@@ -1,4 +1,5 @@
 import { cardHome } from './home-cards';
+import { mountHomePreferences } from './home-preferences';
 import { guideEntry, guidePage, GUIDE_UNIT_TOPICS } from './r01-guide';
 import './r01-guide.css';
 import { researchLinks, researchUnit } from './research';
@@ -95,7 +96,7 @@ function paperStudioEntry(topic = '') {
   const query = Object.hasOwn(topics, topic) ? '?unit=' + topics[topic] : '';
   return '<section class="panel" aria-label="紙の教材"><h2>図形のプリント工房</h2><p>先生・おうちの方へ。基礎A・復習B、点と線から展開図まで6系統の図入りA4プリントを選べます。</p><a class="button button-primary" style="min-height:48px;display:inline-flex;align-items:center;max-width:100%;white-space:normal" href="./r01-paper/index.html' + query + '">プリント工房をひらく</a></section>';
 }
-function home() { return cardHome(prefs) + guideEntry() + paperStudioEntry(); }
+function home() { return cardHome(prefs) + paperStudioEntry(); }
 function animalIndex() {
   const levels = WORDS.levelNames.map((name, index) => {
     const cards = SILHOUETTES.filter((picture) => picture.level === index + 1).map(
@@ -337,6 +338,15 @@ export function mountIndex(host: HTMLElement, section: string, filter: string) {
     host.dispatchEvent(new Event('material-render'));
   }
   render();
+  const stopPreferences = mountHomePreferences(host, (selected) => {
+    prefs = selected;
+    try {
+      localStorage.setItem(PREF, JSON.stringify(prefs));
+    } catch {
+      /* retain the session preference */
+    }
+    render();
+  });
   host.addEventListener(
     'input',
     (event) => {
@@ -354,18 +364,6 @@ export function mountIndex(host: HTMLElement, section: string, filter: string) {
     'click',
     (event) => {
       const button = (event.target as Element).closest('button');
-      if (button?.hasAttribute('data-pref-save')) {
-        prefs = {
-          grade: host.querySelector<HTMLSelectElement>('[data-pref=grade]')!.value,
-          skill: host.querySelector<HTMLSelectElement>('[data-pref=skill]')!.value,
-        };
-        try {
-          localStorage.setItem(PREF, JSON.stringify(prefs));
-        } catch {
-          /* retain the session preference */
-        }
-        render();
-      }
       if (button?.hasAttribute('data-export')) {
         const url = URL.createObjectURL(
           new Blob([portalProgress.exportJSON()], { type: 'application/json' })
@@ -398,5 +396,5 @@ export function mountIndex(host: HTMLElement, section: string, filter: string) {
     },
     { signal: abort.signal }
   );
-  return () => abort.abort();
+  return () => { abort.abort(); stopPreferences(); };
 }
