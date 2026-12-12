@@ -61,7 +61,9 @@ const recordRows = page => page.evaluate(prefix => Object.keys(localStorage).fil
 const fixture = (entry, i = 0) => ({ version: 1, id: 'start-qa-' + entry.step + '-0001', step: entry.step, seed: entry.seed, started: 1700000000000 + i, updated: 1700000000010 + i, hint: false, support: false, wrong: false, reveal: false, complete: true });
 
 async function makePage(mount, width = 390, size = 'standard', rows = []) {
-  const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width < 1024, reducedMotion: 'reduce', locale: 'ja-JP', timezoneId: 'Asia/Tokyo', serviceWorkers: 'block' });
+  // Use the default SW policy: Playwright's blocking init script reads the forbidden
+  // navigator.serviceWorker getter in opaque lesson iframes. Every case has fresh caches.
+  const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width < 1024, reducedMotion: 'reduce', locale: 'ja-JP', timezoneId: 'Asia/Tokyo' });
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   page.on('pageerror', error => errors.push(page.url() + ' ' + error.message));
