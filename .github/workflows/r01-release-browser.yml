@@ -25,6 +25,7 @@ on:
       - feature/r01-learning-recommendations-v044
       - feature/r01-parent-dashboard-v045
       - feature/r01-family-paper-v046
+      - feature/r01-paper-cycle-v047
   workflow_dispatch:
 
 permissions:
