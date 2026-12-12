@@ -310,7 +310,7 @@ function legacyCheck() {
       .join('')
   );
 }
-export function mountIndex(host: HTMLElement, section: string, filter: string) {
+export function mountIndex(host: HTMLElement, section: string, filter: string, paper: string|null = null) {
   const abort = new AbortController();
   let stopHero = () => {};
   function render() {
@@ -321,7 +321,7 @@ export function mountIndex(host: HTMLElement, section: string, filter: string) {
     else if (section === 'lessons') html = lessons(filter);
     else if (section === 'labs') html = labs();
     else if (section === 'records') html = records();
-    else if (section === 'check') html = guidePage(filter) + (filter ? '' : '<details class="portal-list"><summary>８つの力をためす（従来の入口）</summary>' + legacyCheck() + '</details>');
+    else if (section === 'check') html = guidePage(filter,paper) + (filter ? '' : '<details class="portal-list"><summary>８つの力をためす（従来の入口）</summary>' + legacyCheck() + '</details>');
     else if (section === 'problems') {
       const tag = filter as Subskill;
       const tagged = SUBSKILL_TASKS.get(tag);
