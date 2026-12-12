@@ -322,6 +322,16 @@ async function suite(mount,width,label){
     assert.equal(await page.locator('[data-mix-count]').getAttribute('data-count'),'2');
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeMix);
     report(label+' offline mixed rotation and reflection, two correct answers without saved writes');
+    const beforeFamily=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
+    await visit(page,site,'r01-family-paper/index.html?sheet=mirror','[data-family-count]');
+    await page.locator('[data-family-choice="mirror"][aria-pressed="true"]').waitFor();
+    assert.equal(await page.locator('.page:not([hidden])').count(),1);
+    await page.locator('[data-family-output="answers"]').click();
+    assert.equal(await page.locator('.page:not([hidden])').getAttribute('data-family-side'),'answers');
+    await page.locator('[data-family-color="mono"]').click();
+    assert.ok(await page.locator('body').evaluate(e=>e.classList.contains('mono')));
+    assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeFamily);
+    report(label+' offline family C selection and answer page without writes');
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     await page.locator('[data-number]').fill('４');
     await page.reload();await page.locator('[data-number]').waitFor();
