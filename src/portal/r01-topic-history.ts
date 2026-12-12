@@ -121,7 +121,7 @@ function refreshRecommendations(host:HTMLElement,steps:ReadonlyMap<string,TopicH
    const slot=slots[i],row=recommendations[i];
    if(!row){
     if(document.activeElement===slot){
-     host.querySelector<HTMLElement>('[data-r01-home-topic], [data-r01-topic]')?.focus({preventScroll:true});
+     host.querySelector<HTMLElement>('[data-r01-home-topic], [data-r01-topic], [data-parent-step-link]')?.focus({preventScroll:true});
     }
     slot.hidden=true;slot.removeAttribute('href');delete slot.dataset.sourceStep;delete slot.dataset.targetStep;
     for(const label of slot.querySelectorAll<HTMLElement>('[data-r01-recommend-title],[data-r01-recommend-reason]')){
@@ -141,13 +141,68 @@ function refreshRecommendations(host:HTMLElement,steps:ReadonlyMap<string,TopicH
   panel.hidden=recommendations.length===0;
  }
 }
+/** Parent overview: one latest observation per existing course step.
+ * Counts describe steps, not attempts, grades or mastery. */
+export type ParentStatus=Result|'unrecorded';
+const PARENT_LABELS:Readonly<Record<ParentStatus,string>>={
+ direct:'追加ヒントなしで完了',supported:'手がかり・やり直しで完了',observed:'答えを見た',
+ retry:'見直し中','help-only':'手がかりを見た',unrecorded:'確認できる記録なし',
+};
+const PARENT_TOPICS:Readonly<Record<string,string>>={
+ lines:'点と線','left-right':'左右',compose:'形づくり',rotate:'回転・反転',mirror:'鏡映',fold:'折り紙',blocks:'積み木・見え方',net:'展開図',
+};
+export function parentCourseSummary(steps:ReadonlyMap<string,TopicHistory>){
+ const counts:Record<ParentStatus,number>={direct:0,supported:0,observed:0,retry:0,'help-only':0,unrecorded:0};
+ const groups=Object.entries(TOPIC_STEPS).map(([topic,ids])=>({
+  topic,title:PARENT_TOPICS[topic],steps:ids.map(step=>{
+   const row=steps.get(step);
+   const status:ParentStatus=row?.step===step&&Object.hasOwn(PARENT_LABELS,row.result)?row.result:'unrecorded';
+   counts[status]++;
+   return {step,title:STEP_NAMES[step],status,label:PARENT_LABELS[status]};
+  })
+ }));
+ return {counts,groups,total:Object.values(counts).reduce((a,b)=>a+b,0)};
+}
+export function parentCoursePanel():string{
+ const summary=parentCourseSummary(new Map());
+ return '<section class="r01g r01g-parent" data-r01-parent aria-labelledby="r01-parent-title">'+
+ '<h2 id="r01-parent-title">保護者の方へ：基礎コースの学習状況</h2>'+
+ '<p>基礎8テーマ・15ステップについて、このブラウザで確認できる各練習の最新の記録を表示します。</p>'+
+ '<p class="r01-parent-total" data-parent-total role="status" aria-live="polite">記録が確認できる練習 0 / '+summary.total+'</p>'+
+ '<dl class="r01-parent-counts">'+Object.entries(summary.counts).map(([status,count])=>'<div><dt>'+PARENT_LABELS[status as ParentStatus]+'</dt><dd data-parent-count="'+status+'">'+count+'</dd></div>').join('')+'</dl>'+
+ '<p class="r01-parent-note">上の数は練習の種類数で、問題数や試行回数ではありません。最新の記録だけを示しており、正答率・能力・習得度を判定するものではありません。記録なしには保存先を読み取れない場合も含まれます。</p>'+
+ '<div class="r01-parent-groups">'+summary.groups.map(g=>'<section class="r01-parent-group" data-parent-topic="'+g.topic+'"><h3>'+g.title+'</h3>'+
+ '<ul>'+g.steps.map(row=>'<li><a class="r01-parent-step" data-parent-step-link="'+row.step+'" href="./r01-course/index.html?topic='+g.topic+'&amp;step='+row.step+'"><span><strong>'+row.title+'</strong><span data-parent-step="'+row.step+'" data-result="unrecorded">'+row.label+'</span></span><span aria-hidden="true">→</span></a></li>').join('')+'</ul></section>').join('')+'</div>'+
+ '<p>「どこを見て考えた？」「紙や積み木で試してみる？」と一緒に確かめてみましょう。ヒントの利用も大切な学習です。</p>'+
+ '<p class="r01-parent-note">画面内だけのミニ練習・横断練習、他の問題集や工房の記録はこの集計には含めません。学習記録の保存・移行・外部送信は行いません。</p>'+
+ '</section>';
+}
+function refreshParentCourse(host:HTMLElement,steps:ReadonlyMap<string,TopicHistory>){
+ const panel=host.querySelector<HTMLElement>('[data-r01-parent]');
+ if(!panel)return;
+ const summary=parentCourseSummary(steps);
+ const count=summary.total-summary.counts.unrecorded;
+ const total=panel.querySelector<HTMLElement>('[data-parent-total]')!;
+ if(total.dataset.value!==String(count)){
+  total.dataset.value=String(count);total.textContent='記録が確認できる練習 '+count+' / '+summary.total;
+ }
+ for(const [status,n] of Object.entries(summary.counts)){
+  const node=panel.querySelector<HTMLElement>('[data-parent-count="'+status+'"]')!;
+  if(node.textContent!==String(n))node.textContent=String(n);
+ }
+ for(const group of summary.groups)for(const row of group.steps){
+  const node=panel.querySelector<HTMLElement>('[data-parent-step="'+row.step+'"]')!;
+  if(node.dataset.result!==row.status){node.dataset.result=row.status;node.textContent=row.label;}
+ }
+}
 /** Update small text slots only: never remount the hero or change scroll. */
 export function refreshTopicHistory(host: HTMLElement) {
   const slots = host.querySelectorAll<HTMLElement>('[data-r01-topic-history], [data-r01-step-history]');
-  if (!slots.length && !host.querySelector('[data-r01-recommend]')) return;
+  if (!slots.length && !host.querySelector('[data-r01-recommend], [data-r01-parent]')) return;
   let history: ReturnType<typeof readCourseHistory> = { topics: new Map(), steps: new Map() };
   try { history = readCourseHistory(window.localStorage); } catch { /* optional local storage */ }
   refreshRecommendations(host,history.steps);
+  refreshParentCourse(host,history.steps);
   for (const slot of slots) {
     const step = slot.dataset.r01StepHistory;
     const row = step ? history.steps.get(step) : history.topics.get(slot.dataset.r01TopicHistory ?? '');
