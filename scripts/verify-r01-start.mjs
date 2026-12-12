@@ -449,6 +449,53 @@ async function variantSuite(mount,width,size){
  }finally{await context.close();}
 }
 
+async function practiceTrailSuite(mount,width,size){
+ const {context,page}=await makePage(mount,width,size);
+ const answers=[['B','A','C'],['C','C','A'],['A','B','C']]; // rotate: rows are skill levels, columns are drawing variants
+ try{
+  const before=await savedState(page);
+  await guide(page,mount,'rotate');
+  const quiz=page.locator('[data-r01-quiz="rotate"]');
+  await quiz.locator(':scope > summary').click();
+  const count=quiz.locator('[data-quiz-trail-count]'),next=quiz.locator('[data-quiz-trail-next]'),check=quiz.locator('[data-quiz-check]');
+  const choose=async answer=>{await quiz.locator('[data-quiz-choice="'+answer+'"]').click();await check.click();};
+  assert.equal(await count.getAttribute('data-completed'),'0');
+  assert.equal(await next.isVisible(),false);
+  await choose('A');
+  assert.equal(await count.getAttribute('data-completed'),'0');
+  for(let level=0;level<3;level++)for(let variant=0;variant<3;variant++){
+   assert.equal(await quiz.locator('[data-quiz-level="'+level+'"]').getAttribute('aria-pressed'),'true');
+   assert.equal(await quiz.locator('[data-quiz-variant-label]').getAttribute('data-variant'),String(variant));
+   await choose(answers[level][variant]);
+   const done=level*3+variant+1;
+   assert.equal(await count.getAttribute('data-completed'),String(done));
+   assert.equal(await next.isVisible(),done<9);
+   if(done===1){
+    await quiz.locator('[data-quiz-reset]').click();
+    await choose(answers[level][variant]);
+    assert.equal(await count.getAttribute('data-completed'),'1','repeating the same drawing does not increment');
+    await quiz.locator(':scope > summary').click();
+    await quiz.locator(':scope > summary').click();
+    assert.equal(await count.getAttribute('data-completed'),'1','closing disclosure preserves this page session');
+    await fits(page,'[data-quiz-trail-next]',width);
+   }
+   if(done<9){
+    await next.focus();await page.keyboard.press('Enter');
+    assert.equal(await check.isDisabled(),true);
+    assert.equal(await quiz.locator('[data-quiz-choice][aria-pressed="true"]').count(),0);
+    assert.ok(await quiz.locator('[data-quiz-choice="A"]').evaluate(el=>document.activeElement===el));
+   }
+  }
+  assert.ok((await count.textContent()).includes('9 / 9'));
+  assert.deepEqual(await savedState(page),before,'trail never writes to learning records');
+  await page.reload();await guide(page,mount,'rotate');
+  await page.locator('[data-r01-quiz="rotate"] > summary').click();
+  assert.equal(await page.locator('[data-quiz-trail-count]').getAttribute('data-completed'),'0');
+  assert.deepEqual(await savedState(page),before,'new page has no persisted trail');
+  report(labelOf(mount)+' '+width+' nine-drawing trail: wrong answer, dedup, disclosure, keyboard, complete, reload, no writes');
+ }finally{await context.close();}
+}
+
 async function guidedQuizSuite(mount,width,size){
  const {context,page}=await makePage(mount,width,size);
  // Manually checked first-condition, first-question micro answers and main answer.
@@ -760,6 +807,8 @@ try {
     await miniQuizSuite(mount,1280,'standard');
     await variantSuite(mount,320,'large');
     await variantSuite(mount,1280,'standard');
+    await practiceTrailSuite(mount,320,'large');
+    await practiceTrailSuite(mount,1280,'standard');
     await guidedQuizSuite(mount,320,'large');
     await guidedQuizSuite(mount,1280,'standard');
     await visualHintSuite(mount,320,'large');
