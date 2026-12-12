@@ -24,4 +24,5 @@
  .r01-mix button[aria-pressed="true"],.r01-mix button[data-mix-check]:not(:disabled){background:Highlight;color:HighlightText;border-color:Highlight}
  .r01-mix button[aria-pressed="true"]:focus-visible{outline:3px double CanvasText;outline-offset:3px}
  .r01-mix button:disabled{opacity:1;color:GrayText}
+ .r01-mix button:disabled[aria-pressed="true"]{color:HighlightText}
 }
