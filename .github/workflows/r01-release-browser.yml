@@ -16,6 +16,7 @@ on:
       - feature/r01-guided-quiz-v035
       - feature/r01-visual-hints-v036
       - feature/r01-spatial-hints-v037
+      - feature/r01-vite-patch-v038
   workflow_dispatch:
 
 permissions:
