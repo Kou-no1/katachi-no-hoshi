@@ -12,12 +12,16 @@
     "catalog:check": "node scripts/catalog.mjs",
     "catalog:write": "node scripts/catalog.mjs --write"
   },
-  "dependencies": { "three": "0.186.1" },
+  "dependencies": {
+    "three": "0.186.1"
+  },
   "devDependencies": {
     "@types/three": "0.186.0",
     "typescript": "7.0.2",
-    "vite": "8.3.2",
+    "vite": "8.4.2",
     "vitest": "5.0.3"
   },
-  "engines": { "node": ">=24.0.0" }
+  "engines": {
+    "node": ">=24.0.0"
+  }
 }
