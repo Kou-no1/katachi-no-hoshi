@@ -53,6 +53,7 @@ const topicStarts: Readonly<Record<string, { label: string; detail: string }>> =
   net: { label: 'むかいの めんを えらぶ', detail: 'おった はこの むかいがわに くる めんを えらぼう。' },
   school: { label: 'がくねん・かもくを えらぶ', detail: 'いま ためしたい がくねんや ないようを えらぼう。' },
 };
+const historySlot = (topic: string) => topic === 'school' ? '' : '<span class="r01g-topic-history" data-r01-topic-history="' + esc(topic) + '" hidden></span>';
 /** A direct, read-only home entrance to the existing nine-topic guide. */
 export function homeTopics(): string {
   return '<section class="r01g r01g-entry r01g-home" aria-labelledby="home-foundations">' +
@@ -62,7 +63,7 @@ export function homeTopics(): string {
     R01_TOPICS.map(topic => '<a class="r01g-home-card" data-r01-home-topic="' + topic.id +
       '" href="#check/' + topic.id + '">' + art(topic) +
       '<span><strong>' + esc(topic.title) + '</strong><span>' + esc(homeActions[topic.id]) +
-      '</span></span><span class="r01g-home-arrow" aria-hidden="true">→</span></a>').join('') +
+      '</span>' + historySlot(topic.id) + '</span><span class="r01g-home-arrow" aria-hidden="true">→</span></a>').join('') +
     '</div></section>';
 }
 export function guideEntry(unit = ''): string {
@@ -114,7 +115,7 @@ export function guidePage(filter = ''): string {
       '</span></span><span aria-hidden="true">→</span></a>').join('');
     return '<section class="r01g" data-r01-guide="detail">' + link('#check', 'ほかの きほんへ') +
       '<div class="r01g-hero">' + art(selected) + '<div><h1>' + esc(selected.title) + '</h1><p>' +
-      esc(start.detail) + '</p></div></div>' +
+      esc(start.detail) + '</p>' + historySlot(selected.id) + '</div></div>' +
       '<section class="r01g-start" aria-labelledby="r01g-start-title"><h2 id="r01g-start-title">' +
       (school ? 'がくねんから えらぼう' : 'まずは この れんしゅう') + '</h2>' +
       '<a class="r01g-start-link" data-r01-start="' + selected.id + '" href="' + esc(href) + '"><span>' +

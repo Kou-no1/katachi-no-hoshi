@@ -110,3 +110,24 @@
 @media (forced-colors: active) {
   .r01g-home-card:hover { outline: 2px solid Highlight; }
 }
+
+/* A saved observation, not an ability badge or a whole-theme completion mark. */
+.r01g .r01g-topic-history[hidden] { display: none; }
+.r01g .r01g-topic-history:not([hidden]) {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  margin-block-start: .25rem;
+  padding: .35rem .5rem;
+  border-inline-start: 3px solid #a98b50;
+  border-radius: 4px;
+  background: #f4f0e6;
+  color: #20314e;
+  font-size: .85rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+@media (forced-colors: active) {
+  .r01g .r01g-topic-history:not([hidden]) { border-inline-start-color: CanvasText; background: Canvas; color: CanvasText; }
+}
