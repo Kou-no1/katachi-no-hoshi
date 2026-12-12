@@ -497,6 +497,80 @@ async function guidedQuizSuite(mount,width,size){
  }finally{await context.close();}
 }
 
+async function visualHintSuite(mount,width,size){
+ const {context,page}=await makePage(mount,width,size);
+ const expected={
+  rotate:[['B','C','A'],['A','C','B'],['C','A','C']],
+  mirror:[['A','C','B'],['B','A','C'],['A','C','B']],
+  fold:[['A','B','C'],['B','B','B'],['C','C','C']]
+ };
+ try{
+  const before=await savedState(page);
+  for(const [topic,answers] of Object.entries(expected)){
+   await guide(page,mount,topic);
+   const quiz=page.locator('[data-r01-quiz="'+topic+'"]');
+   await quiz.locator(':scope > summary').click();
+   const panel=quiz.locator('[data-visual-hint]'),frame=panel.locator('[data-visual-hint-frame]');
+   const prev=panel.locator('[data-visual-prev]'),next=panel.locator('[data-visual-next]');
+   const reset=panel.locator('[data-visual-reset]'),close=panel.locator('[data-visual-close]');
+   const mainFigure=quiz.locator('[data-quiz-figure] svg'),check=quiz.locator('[data-quiz-check]');
+   for(let level=0;level<3;level++){
+    await quiz.locator('[data-quiz-level="'+level+'"]').click();
+    for(let v=0;v<3;v++){
+     if(v>0)await quiz.locator('[data-quiz-variant]').click();
+     const original=await mainFigure.getAttribute('aria-label');
+     assert.equal(await panel.evaluate(el=>el.open),false);
+     await panel.locator(':scope > summary').click();
+     assert.equal(await frame.getAttribute('data-hint-step'),'0');
+     assert.equal(await prev.isDisabled(),true);
+     assert.equal(await next.isDisabled(),false);
+     await fits(page,'[data-visual-prev], [data-visual-next], [data-visual-reset], [data-visual-close]',width);
+     const labels=[await frame.locator('svg').getAttribute('aria-label')];
+     const last=topic==='fold'&&level<2?1:2;
+     for(let step=1;step<=last;step++){
+      await next.focus();await page.keyboard.press('Enter');
+      assert.equal(await frame.getAttribute('data-hint-step'),String(step));
+      assert.equal(await frame.getAttribute('data-hint-last'),String(step===last));
+      assert.equal(await prev.isDisabled(),false);
+      assert.equal(await next.isDisabled(),step===last);
+      if(topic==='fold')assert.equal(await frame.getAttribute('data-hint-holes'),String(2**step));
+      if(topic==='rotate'){
+       const target=[90,-90,180][level];
+       assert.equal(await frame.getAttribute('data-hint-angle'),String(target*step/2));
+      }
+      if(topic==='mirror')assert.equal(await frame.getAttribute('data-hint-phase'),String(step));
+      labels.push(await frame.locator('svg').getAttribute('aria-label'));
+      assert.equal(await mainFigure.getAttribute('aria-label'),original);
+      assert.equal(await quiz.locator('[data-quiz-choice][aria-pressed="true"]').count(),0);
+      assert.equal(await check.isDisabled(),true);
+      assert.equal(await quiz.locator('[data-quiz-feedback]').textContent(),'');
+     }
+     assert.equal(new Set(labels).size,last+1);
+     if(width===320&&level===2&&v===2)await panel.screenshot({path:join(output,labelOf(mount)+'-'+topic+'-visual-hint-large.png')});
+     assert.ok(await prev.evaluate(el=>document.activeElement===el),'focus moves away from disabled next');
+     await prev.click();
+     assert.equal(await frame.getAttribute('data-hint-step'),String(last-1));
+     await reset.click();
+     assert.equal(await frame.locator('svg').getAttribute('aria-label'),labels[0]);
+     await close.click();
+     assert.equal(await panel.evaluate(el=>el.open),false);
+     assert.ok(await quiz.locator('[data-quiz-choice="A"]').evaluate(el=>document.activeElement===el));
+     await quiz.locator('[data-quiz-choice="'+answers[v][level]+'"]').click();await check.click();
+     assert.equal(await quiz.locator('[data-quiz-feedback]').getAttribute('data-status'),'correct');
+     await quiz.locator('[data-quiz-reset]').click();
+     assert.equal(await panel.evaluate(el=>el.open),false);
+     assert.equal(await frame.getAttribute('data-hint-step'),'0');
+     assert.equal(await check.isDisabled(),true);
+    }
+   }
+   assert.deepEqual(await savedState(page),before);
+   report(labelOf(mount)+' '+width+' '+topic+' all nine visual hints: exact steps, keyboard, reverse, reset, answer independence and no writes');
+  }
+  await guide(page,mount,'blocks');
+  assert.equal(await page.locator('[data-visual-hint]').count(),0);
+ }finally{await context.close();}
+}
+
 async function focusedLayoutSuite(mount) {
   const label = labelOf(mount);
   const { context, page } = await makePage(mount, 320);
@@ -650,6 +724,8 @@ try {
     await variantSuite(mount,1280,'standard');
     await guidedQuizSuite(mount,320,'large');
     await guidedQuizSuite(mount,1280,'standard');
+    await visualHintSuite(mount,320,'large');
+    await visualHintSuite(mount,1280,'standard');
     await routingSuite(mount);
     await historySuite(mount);
     await evidenceSuite(mount);
