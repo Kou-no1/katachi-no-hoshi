@@ -345,7 +345,7 @@ export function curriculumIndex(
   const selected = Object.hasOwn(map, filter) ? filter : '';
   const itemsFor = (key: string) => TASKS.filter((t) => (grade ? t.grades : t.skills).includes(key));
   const filtered = itemsFor(selected);
-  const controls = '<h1>' + title + '</h1>' + viewSwitch();
+  const controls = '<h1>' + title + '</h1>' + viewSwitch() + (grade && !selected ? '<p><a class="button" data-curriculum-map-link href="#routes">図形の学習星図を見る →</a></p>' : '');
   const chips =
     '<nav class="portal-chips" aria-label="' +
     title +
