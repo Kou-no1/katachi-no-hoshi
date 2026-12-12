@@ -75,12 +75,79 @@ export function readCourseHistory(storage: Reader): { topics: Map<string, TopicH
 export function readTopicHistory(storage: Reader): Map<string, TopicHistory> {
   return readCourseHistory(storage).topics;
 }
-/** Update small text slots only: never remount the hero or change focus/scroll. */
+/** An earlier skill is a voluntary review suggestion, not a diagnosis. */
+const REVIEW_FIRST:Readonly<Record<string,string>>=Object.freeze({
+ points:'points',lines:'points',compose:'compose','left-right':'left-right',rotate:'rotate',
+ transform:'rotate',mirror:'mirror','fold-one':'mirror','fold-two':'fold-one',
+ total:'total',hidden:'total',front:'front',right:'front',top:'front',net:'net',
+});
+const REVIEW_RANK:Readonly<Partial<Record<Result,number>>>={retry:0,observed:1,supported:2};
+const STEP_TOPIC=new Map(Object.entries(TOPIC_STEPS).flatMap(([topic,steps])=>steps.map(step=>[step,topic] as const)));
+export type CourseRecommendation={sourceStep:string;targetStep:string;topic:string;title:string;reason:string;href:string;result:Result};
+/** Suggest at most two distinct topics. Missing history, direct success and
+ * hint-only observations never trigger a recommendation. */
+export function courseRecommendations(steps:ReadonlyMap<string,TopicHistory>):CourseRecommendation[]{
+ const candidates=Object.keys(REVIEW_FIRST).flatMap((step,index)=>{
+  const row=steps.get(step);
+  if(!row||row.step!==step||!Object.hasOwn(REVIEW_RANK,row.result))return [];
+  return [{step,row,index,rank:REVIEW_RANK[row.result]!}];
+ }).sort((a,b)=>a.rank-b.rank||a.index-b.index);
+ const sources=new Set<string>(),targets=new Set<string>(),out:CourseRecommendation[]=[];
+ for(const {step,row} of candidates){
+  const sourceTopic=STEP_TOPIC.get(step)!;
+  if(sources.has(sourceTopic))continue;
+  const first=REVIEW_FIRST[step];
+  const target=first!==step&&steps.get(first)?.result==='direct'?step:first;
+  const topic=STEP_TOPIC.get(target)!;
+  if(targets.has(topic))continue;
+  const reason=STEP_NAMES[step]+'：'+LABELS[row.result]+'。'+(target===step?'もういちど ためそう。':'きほんの ずから ためそう。');
+  out.push({sourceStep:step,targetStep:target,topic,title:STEP_NAMES[target],reason,result:row.result,href:'./r01-course/index.html?topic='+topic+'&step='+target});
+  sources.add(sourceTopic);targets.add(topic);
+  if(out.length===2)break;
+ }
+ return out;
+}
+export function courseRecommendationPanel():string{
+ return '<section class="r01g r01g-recommend" data-r01-recommend hidden aria-label="おすすめの学び直し">'+
+ '<h2 data-r01-recommend-heading tabindex="-1">もういちど ためすなら</h2><p>まえの れんしゅうから えらんだ おすすめだよ。どれも じゆうに えらべるよ。</p>'+
+ '<div class="r01g-recommend-grid">'+[0,1].map(i=>'<a class="r01g-recommend-link" data-r01-recommend-slot="'+i+'" hidden><span><strong data-r01-recommend-title></strong><span data-r01-recommend-reason></span></span><span aria-hidden="true">→</span></a>').join('')+'</div>'+
+ '<p class="r01g-recommend-note">できる・できないを きめる ものでは ないよ。</p></section>';
+}
+function refreshRecommendations(host:HTMLElement,steps:ReadonlyMap<string,TopicHistory>){
+ const recommendations=courseRecommendations(steps);
+ for(const panel of host.querySelectorAll<HTMLElement>('[data-r01-recommend]')){
+  const slots=panel.querySelectorAll<HTMLAnchorElement>('[data-r01-recommend-slot]');
+  for(let i=0;i<slots.length;i++){
+   const slot=slots[i],row=recommendations[i];
+   if(!row){
+    if(document.activeElement===slot){
+     host.querySelector<HTMLElement>('[data-r01-home-topic], [data-r01-topic]')?.focus({preventScroll:true});
+    }
+    slot.hidden=true;slot.removeAttribute('href');delete slot.dataset.sourceStep;delete slot.dataset.targetStep;
+    for(const label of slot.querySelectorAll<HTMLElement>('[data-r01-recommend-title],[data-r01-recommend-reason]')){
+     delete label.dataset.value;label.textContent='';
+    }
+    continue;
+   }
+   if(document.activeElement===slot&&slot.getAttribute('href')!==row.href)
+    panel.querySelector<HTMLElement>('[data-r01-recommend-heading]')?.focus({preventScroll:true});
+   slot.setAttribute('href',row.href);
+   slot.dataset.sourceStep=row.sourceStep;slot.dataset.targetStep=row.targetStep;
+   const title=slot.querySelector<HTMLElement>('[data-r01-recommend-title]')!,reason=slot.querySelector<HTMLElement>('[data-r01-recommend-reason]')!;
+   if(title.dataset.value!==row.title){title.dataset.value=row.title;title.textContent=row.title;}
+   if(reason.dataset.value!==row.reason){reason.dataset.value=row.reason;reason.textContent=row.reason;}
+   slot.hidden=false;
+  }
+  panel.hidden=recommendations.length===0;
+ }
+}
+/** Update small text slots only: never remount the hero or change scroll. */
 export function refreshTopicHistory(host: HTMLElement) {
   const slots = host.querySelectorAll<HTMLElement>('[data-r01-topic-history], [data-r01-step-history]');
-  if (!slots.length) return;
+  if (!slots.length && !host.querySelector('[data-r01-recommend]')) return;
   let history: ReturnType<typeof readCourseHistory> = { topics: new Map(), steps: new Map() };
   try { history = readCourseHistory(window.localStorage); } catch { /* optional local storage */ }
+  refreshRecommendations(host,history.steps);
   for (const slot of slots) {
     const step = slot.dataset.r01StepHistory;
     const row = step ? history.steps.get(step) : history.topics.get(slot.dataset.r01TopicHistory ?? '');
