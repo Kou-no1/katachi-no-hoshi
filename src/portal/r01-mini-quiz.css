@@ -72,3 +72,11 @@
 .r01-quiz button[data-quiz-study-next]:not(:disabled){width:100%;background:#31588a;color:white;border-color:#31588a;margin-block:.35rem}
 @media(max-width:42.99rem){.r01-study-options{grid-template-columns:minmax(0,1fr)}}
 @media(forced-colors:active){.r01-quiz .r01-study-steps{background:Canvas;color:CanvasText;border-color:CanvasText}.r01-quiz button[data-quiz-study-next]:not(:disabled){background:Highlight;color:HighlightText;border-color:Highlight}}
+
+/* A selected answer stays distinguishable from keyboard focus in forced colors. */
+@media(forced-colors:active){
+ .r01-quiz button[aria-pressed="true"]{background:Highlight;color:HighlightText;border-color:Highlight;outline:2px solid Highlight;outline-offset:1px}
+ .r01-quiz button[aria-pressed="true"]:focus-visible{outline:3px double CanvasText;outline-offset:3px}
+ .r01-quiz button[data-quiz-check]:not(:disabled),.r01-quiz button[data-quiz-next]:not(:disabled),.r01-quiz button[data-guide-next]:not(:disabled){background:Highlight;color:HighlightText;border-color:Highlight}
+ .r01-quiz button:disabled{opacity:1;color:GrayText}
+}
