@@ -31,6 +31,29 @@ const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;
 const art=(topic:Topic)=>'<svg class="r01g-art" aria-hidden="true" focusable="false" viewBox="0 0 100 88">'+topic.art+'</svg>';
 const link=(href:string,label:string,cls='r01g-link')=>'<a class="'+cls+'" href="'+esc(href)+'">'+esc(label)+'<span aria-hidden="true"> →</span></a>';
 export const GUIDE_UNIT_TOPICS: Readonly<Record<string,string>> = Object.freeze({P10:'left-right',P08:'rotate',P09:'mirror',P13:'blocks',E11:'net',E09:'rotate',E10:'lines',E08:'compose',E12:'school'});
+const homeActions: Readonly<Record<string, string>> = {
+  lines: 'てんを うつす・せんを つなぐ',
+  'left-right': 'だれから みた みぎかな？',
+  compose: 'ピースを あわせて つくろう',
+  rotate: 'まわした あとの むきを みよう',
+  mirror: 'かがみの むこうに うつそう',
+  fold: 'ひらくと どこに あなが ある？',
+  blocks: 'かくれた つみきを みつけよう',
+  net: 'おると どんな はこに なる？',
+  school: 'かくど・ひろさを しらべよう',
+};
+/** A direct, read-only home entrance to the existing nine-topic guide. */
+export function homeTopics(): string {
+  return '<section class="r01g r01g-entry r01g-home" aria-labelledby="home-foundations">' +
+    '<div class="r01g-home-heading"><div><h2 id="home-foundations">きほんから えらぼう</h2>' +
+    '<p>きになる えを おしてね。どこからでも はじめられるよ。</p></div>' +
+    link('#check', 'えらびかたを みる') + '</div><div class="r01g-home-grid">' +
+    R01_TOPICS.map(topic => '<a class="r01g-home-card" data-r01-home-topic="' + topic.id +
+      '" href="#check/' + topic.id + '">' + art(topic) +
+      '<span><strong>' + esc(topic.title) + '</strong><span>' + esc(homeActions[topic.id]) +
+      '</span></span><span class="r01g-home-arrow" aria-hidden="true">→</span></a>').join('') +
+    '</div></section>';
+}
 export function guideEntry(unit = ''): string {
   const topic=Object.hasOwn(GUIDE_UNIT_TOPICS,unit)?GUIDE_UNIT_TOPICS[unit]:'';
   return '<section class="r01g-entry" aria-label="学び直し"><div><small>図形の きほんから</small><h2>どこから はじめる？</h2><p>点と線、左右、回転、立体。気になるところから、いつでも学び直せるよ。</p></div>'+link(topic?'#check/'+topic:'#check',topic?'この学習の きほんへ':'学び直しナビを ひらく','r01g-primary')+'</section>';

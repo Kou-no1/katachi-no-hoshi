@@ -140,9 +140,9 @@ async function checkDailyReturn() {
     await page.waitForURL(url => url.hash === '#movie/tile-gap?daily=1');
     await page.locator('[data-film="play"]').waitFor();
     await page.goto(new URL('#home', base).href);
-    const recent = page.locator('.learner-growth .growth-card');
+    const recent = page.locator('.home-growth-latest');
     await recent.first().waitFor();
-    assert.deepEqual(await recent.evaluateAll(cards => cards.map(card => card.getAttribute('href'))), expectedHrefs);
+    assert.deepEqual(await recent.evaluateAll(cards => cards.map(card => card.getAttribute('href'))), expectedHrefs.slice(0, 1));
   } finally {
     await page.close();
   }

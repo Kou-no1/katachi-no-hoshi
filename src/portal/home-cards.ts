@@ -1,9 +1,9 @@
 import { cardGrid, HOME_CARDS, type MaterialCard } from './material-cards';
-import { learnerGrowth } from './learner-growth';
+import { homeGrowth } from './learner-growth';
+import { homeTopics } from './r01-guide';
+import { homePreferences } from './home-preferences';
 import { MOVIE_BY_ID } from '../movies/catalog';
 import {
-  COURSES,
-  SKILLS,
   TASKS,
   TASK_BY_ID,
   LESSON_THEMES,
@@ -18,7 +18,6 @@ import { dueFigures, type Episode } from '../progress/evidence';
 import { loadDaily, localDay, movieViews, type DailyPlan, type DailyStep } from '../daily/session';
 import { currentDailyStep, deferredAction, deferredDailyStep, makePlan, reconcile, stepHref, stepTitle } from '../daily/planner';
 import { svgEscape as esc } from '../geometry/diagram';
-import { readingSegments } from '../shared/furigana';
 import { suggestedPractice } from './mistakes';
 
 const groups = {
@@ -122,33 +121,6 @@ function resumeLink(plan: DailyPlan, lastId: string, last?: PortalTask) {
   if (lastId === OBSERVATORY_ID) return entry('#observatory', '星図の観測台');
   return '<p>はじめた教材がここに出るよ。</p>';
 }
-function schoolSettings(prefs: Preferences) {
-  const options = (map: Record<string, string>, selected: string, keys: boolean) =>
-    '<option value="">おまかせ</option>' +
-    Object.entries(map)
-      .map(
-        ([key, value]) =>
-          '<option value="' +
-          esc(key) +
-          '" ' +
-          (key === selected ? 'selected' : '') +
-          '>' +
-          esc(
-            readingSegments(keys ? key : value)
-              .map((s) => s.reading ?? s.text)
-              .join('')
-          ) +
-          '</option>'
-      )
-      .join('');
-  return (
-    '<details class="portal-list atlas-prefs"><summary>おすすめの設定</summary><div class="portal-filters"><label>学年・科目 <select data-pref="grade">' +
-    options(COURSES, prefs.grade, true) +
-    '</select></label><label>好きなテーマ <select data-pref="skill">' +
-    options(SKILLS, prefs.skill, false) +
-    '</select></label><button class="button" data-pref-save>設定を使う</button></div></details>'
-  );
-}
 function recommendations(prefs: Preferences) {
   const rank = (c: MaterialCard) => {
     const t = TASK_BY_ID.get(c.taskId);
@@ -251,11 +223,13 @@ export function cardHome(prefs: Preferences) {
   return (
     '<div class="atlas-home">' +
     mission(plan) +
-    '<section class="atlas-resume"><h2>前回のつづき</h2>' +
+    (last || (lastId.startsWith('movie:') && MOVIE_BY_ID.has(lastId.slice(6))) || lastId === OBSERVATORY_ID ? '<section class="atlas-resume"><h2>前回のつづき</h2>' +
     resumeLink(plan, lastId, last) +
-    (rows.length ? entry('#records','わたしの あしあとを見る') : '') +
-    '</section>' +
-    '<section class="atlas-section" aria-labelledby="home-choices"><div class="atlas-section-head"><h2 id="home-choices">えを おして えらぼう</h2><button type="button" class="motion-button" data-card-motion>カードの動き</button></div>' +
+    '</section>' : '') +
+    homeGrowth(rows) +
+    homeTopics() +
+    '<section class="atlas-section" aria-labelledby="home-choices"><div class="atlas-section-head"><h2 id="home-choices">つぎに ためす おだい</h2><button type="button" class="motion-button" data-card-motion>カードの動き</button></div>' +
+    homePreferences(prefs) +
     cardGrid(picked, { id: 'home-materials' }) +
     '</section>' +
     section(
@@ -285,7 +259,6 @@ export function cardHome(prefs: Preferences) {
         entry('#mixed', '総合問題・実力チェック')
     ) +
     '<section class="atlas-section"><h2>学習星図・学習記録</h2>' +
-    learnerGrowth(rows, 'home') +
     '<nav class="atlas-more">' +
     entry('#routes', '図形の学習星図') +
     entry('#records', '学習記録') +
@@ -303,7 +276,6 @@ export function cardHome(prefs: Preferences) {
         followUp +
         '</nav>'
       : '') +
-    schoolSettings(prefs) +
     '</section></div>'
   );
 }
