@@ -1,3 +1,4 @@
+import { guideJumpBack, focusGuideControl } from './r01-guide-jump';
 /** Mixed rotation/reflection practice. Finite coordinate models; no storage or assessment writes. */
 import { cw, mirrorX } from './r01-mini-lab';
 import './r01-transform-mix.css';
@@ -60,7 +61,7 @@ export function transformMix(topic:string,start?:number):string{
  '<div class="r01-mix-actions"><button type="button" data-mix-check disabled>たしかめる</button><button type="button" data-mix-hint>ヒント</button><button type="button" data-mix-reset>もういちど</button></div>'+
  '<p data-mix-feedback role="status" aria-live="polite"></p>'+
  '<div class="r01-mix-nav"><button type="button" data-mix-prev'+(index===0?' disabled':'')+'>← まえの ず</button><button type="button" data-mix-next'+(index===MIX_QUESTIONS.length-1?' disabled':'')+'>つぎの ず →</button></div>'+
- '<p>ヒントを つかっても いいよ。じかんの せいげんは ないよ。できた ずの 数は この がめんだけ。きろくや スタンプは ふえないよ。</p></div></details>';
+ '<p>ヒントを つかっても いいよ。じかんの せいげんは ないよ。できた ずの 数は この がめんだけ。きろくや スタンプは ふえないよ。</p>'+guideJumpBack()+'</div></details>';
 }
 type State={index:number;selected:MixAction|null;solved:boolean;done:number;feedback:string};
 const initial=(index=0,done=0):State=>({index,selected:null,solved:false,done,feedback:''});
@@ -108,7 +109,7 @@ export function mountTransformMix(host:HTMLElement):()=>void{
   get<HTMLButtonElement>('[data-mix-prev]').disabled=s.index===0;
   get<HTMLButtonElement>('[data-mix-next]').disabled=s.index===MIX_QUESTIONS.length-1;
   const feedback=get('[data-mix-feedback]');feedback.textContent=s.feedback;feedback.dataset.result=s.solved?'correct':'practice';
-  if(focus)get(focus).focus({preventScroll:!changed});
+  if(focus)focusGuideControl(get(focus));
  },{signal:abort.signal});
  return ()=>abort.abort();
 }
