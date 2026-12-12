@@ -47,17 +47,19 @@ export function mixFigure(cells:readonly Point[],label:string):string{
 function figures(q:MixQuestion):string{
  return '<div class="r01-mix-figure"><p>もとの かたち</p>'+mixFigure(q.source,'元の形')+'</div><div class="r01-mix-figure"><p>かわった かたち</p>'+mixFigure(q.target,'変わった形')+'</div>';
 }
-export function transformMix(topic:string):string{
+export function transformMix(topic:string,start?:number):string{
  if(!MIX_TOPICS.some(t=>t===topic))return '';
- return '<details class="r01-mix" data-r01-mix><summary>回す？ うつす？（12の チャレンジ）</summary><div class="r01-mix-body">'+
+ const entry=start!==undefined&&Number.isInteger(start)&&start>=0&&start<MIX_QUESTIONS.length;
+ const index=entry?start!:0;
+ return '<details class="r01-mix" data-r01-mix'+(entry?' open data-mix-start="'+index+'"':'')+'><summary'+(entry?' data-r01-paper-return-focus':'')+'>回す？ うつす？（12の チャレンジ）</summary><div class="r01-mix-body">'+
  '<h2 data-mix-heading tabindex="-1">どうやって かたちを かえたかな？</h2>'+
  '<p>Oを 中心に まわすか、たての 点せんで うらがえすよ。2つの ずを くらべて えらぼう。</p>'+
- '<div class="r01-mix-counts"><p data-mix-position role="status" data-index="0">1 / 12 もん</p><p data-mix-count role="status" data-count="0">できた ず 0 / 12</p></div>'+
- '<div class="r01-mix-figures" data-mix-figures>'+figures(MIX_QUESTIONS[0])+'</div>'+
+ '<div class="r01-mix-counts"><p data-mix-position role="status" data-index="'+index+'">'+(index+1)+' / '+MIX_QUESTIONS.length+' もん</p><p data-mix-count role="status" data-count="0">できた ず 0 / 12</p></div>'+
+ '<div class="r01-mix-figures" data-mix-figures>'+figures(MIX_QUESTIONS[index])+'</div>'+
  '<div class="r01-mix-choices" role="group" aria-label="図形の変え方を選ぶ">'+MIX_ACTIONS.map(a=>'<button type="button" data-mix-choice="'+a.id+'" aria-pressed="false">'+a.label+'</button>').join('')+'</div>'+
  '<div class="r01-mix-actions"><button type="button" data-mix-check disabled>たしかめる</button><button type="button" data-mix-hint>ヒント</button><button type="button" data-mix-reset>もういちど</button></div>'+
  '<p data-mix-feedback role="status" aria-live="polite"></p>'+
- '<div class="r01-mix-nav"><button type="button" data-mix-prev disabled>← まえの ず</button><button type="button" data-mix-next>つぎの ず →</button></div>'+
+ '<div class="r01-mix-nav"><button type="button" data-mix-prev'+(index===0?' disabled':'')+'>← まえの ず</button><button type="button" data-mix-next'+(index===MIX_QUESTIONS.length-1?' disabled':'')+'>つぎの ず →</button></div>'+
  '<p>ヒントを つかっても いいよ。じかんの せいげんは ないよ。できた ずの 数は この がめんだけ。きろくや スタンプは ふえないよ。</p></div></details>';
 }
 type State={index:number;selected:MixAction|null;solved:boolean;done:number;feedback:string};
@@ -69,7 +71,8 @@ export function mountTransformMix(host:HTMLElement):()=>void{
   if(!(event.target instanceof Element))return;
   const button=event.target.closest<HTMLButtonElement>('button'),panel=button?.closest<HTMLElement>('[data-r01-mix]');
   if(!button||!panel||button.disabled||!host.contains(panel))return;
-  let s=states.get(panel)??initial(),changed=false,focus='';
+  const start=Number(panel.dataset.mixStart);
+  let s=states.get(panel)??initial(Number.isInteger(start)&&start>=0&&start<MIX_QUESTIONS.length?start:0),changed=false,focus='';
   const q=MIX_QUESTIONS[s.index];
   if(button.hasAttribute('data-mix-choice')){
    const action=button.dataset.mixChoice;
