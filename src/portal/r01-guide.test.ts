@@ -50,6 +50,12 @@ describe('R01 guide links in the actual portal', () => {
       expect(html).toContain('data-r01-start="'+topic.id+'" href="'+(topic.id==='school'?'#courses':'./r01-course/index.html?topic='+topic.id)+'"');
     }
   });
+  it('exposes one mixed geometry challenge on each of the three intended guides only',()=>{
+    for(const topic of R01_TOPICS){
+      const html=guidePage(topic.id),count=(html.match(/data-r01-mix[> ]/g)??[]).length;
+      expect(count).toBe(['left-right','rotate','mirror'].includes(topic.id)?1:0);
+    }
+  });
   it('preserves nine optional topics and three voluntary activities per topic', () => {
     expect(new Set(R01_TOPICS.map(t=>t.id)).size).toBe(9);
     for (const topic of R01_TOPICS) {
