@@ -1,6 +1,6 @@
 import { describe,it,expect } from 'vitest';
 import { NET_FACES, NET_OPPOSITE } from './r01-mini-lab';
-import { QUIZ_TOPICS, miniQuestions, miniQuiz, quizFigure, turnPoint, reflectedPoint, handPoint, STRIP_FACES, STRIP_OPPOSITE, completePractice, completedPracticeCount, nextUnfinishedPractice, updateReviewQueue, nextReviewPractice } from './r01-mini-quiz';
+import { QUIZ_TOPICS, miniQuestions, miniQuiz, quizFigure, turnPoint, reflectedPoint, handPoint, STRIP_FACES, STRIP_OPPOSITE, completePractice, completedPracticeCount, nextUnfinishedPractice, updateReviewQueue, nextReviewPractice, STUDY_STEPS, isStudyStep, nextChallengeVariant } from './r01-mini-quiz';
 describe('R01 mini quiz geometry',()=>{
   it('calculates clockwise, counterclockwise and half turns around the specified origin',()=>{
     expect(turnPoint([0,-2],[0,0],1)).toEqual([2,0]);
@@ -135,5 +135,32 @@ describe('R01 optional focused review',()=>{
       expect(html).toContain('data-quiz-review-mode hidden');
       expect(html).toContain('data-pending="0"');
     }
+  });
+});
+
+describe('R01 small-step learning choices',()=>{
+  it('validates three optional support choices and exposes each without selecting one by default',()=>{
+    expect(STUDY_STEPS.map(s=>s.id)).toEqual(['observe','move','try']);
+    for(const step of STUDY_STEPS)expect(isStudyStep(step.id)).toBe(true);
+    for(const invalid of ['','__proto__','constructor','expert',0,null])expect(isStudyStep(invalid)).toBe(false);
+    for(const topic of QUIZ_TOPICS){
+      const html=miniQuiz(topic);
+      for(const step of STUDY_STEPS)expect(html).toContain('data-quiz-study-step="'+step.id+'" aria-pressed="false"');
+      expect(html).toContain('data-quiz-study-next hidden');
+      expect(html).toContain('data-quiz-prompt tabindex="-1"');
+    }
+  });
+  it('chooses another drawing of the same skill, preferring unfinished conditions',()=>{
+    for(let level=0;level<3;level++)for(let variant=0;variant<3;variant++){
+      const next=(variant+1)%3,other=(variant+2)%3;
+      let mask=completePractice(0,level,variant);
+      expect(nextChallengeVariant(mask,level,variant)).toBe(next);
+      mask=completePractice(mask,level,next);
+      expect(nextChallengeVariant(mask,level,variant)).toBe(other);
+      mask=completePractice(mask,level,other);
+      expect(nextChallengeVariant(mask,level,variant)).toBe(next);
+    }
+    expect(()=>nextChallengeVariant(0,3,0)).toThrow(RangeError);
+    expect(()=>nextChallengeVariant(0,0,3)).toThrow(RangeError);
   });
 });
