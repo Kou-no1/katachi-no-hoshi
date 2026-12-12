@@ -381,6 +381,65 @@ async function miniQuizSuite(mount,width,size) {
   }finally{await context.close();}
 }
 
+async function variantSuite(mount,width,size){
+ const {context,page}=await makePage(mount,width,size);
+ const expected=[{'left-right':['C','A','A'],rotate:['A','C','B'],mirror:['B','A','C'],net:['A','B','C'],lines:['C','A','B'],compose:['C','B','A'],fold:['B','B','B'],blocks:['B','B','B']},{'left-right':['B','C','C'],rotate:['C','A','C'],mirror:['A','C','B'],net:['B','A','B'],lines:['A','B','C'],compose:['A','C','B'],fold:['C','C','C'],blocks:['A','A','C']}];
+ try{
+  const before=await savedState(page);
+  for(const topic of Object.keys(expected[0])){
+   await guide(page,mount,topic);
+   const quiz=page.locator('[data-r01-quiz="'+topic+'"]');
+   await quiz.locator(':scope > summary').click();
+   await fits(page,'[data-quiz-variant]',width);
+   const status=quiz.locator('[data-quiz-variant-label]'),change=quiz.locator('[data-quiz-variant]'),figure=quiz.locator('[data-quiz-figure] svg');
+   const check=quiz.locator('[data-quiz-check]'),feedback=quiz.locator('[data-quiz-feedback]');
+   for(let level=0;level<3;level++){
+    const current=quiz.locator('[data-quiz-level="'+level+'"]');
+    await current.click();
+    assert.equal(await status.getAttribute('data-variant'),'0');
+    const original=await figure.getAttribute('aria-label');
+    const labels=[original];
+    for(let v=1;v<=2;v++){
+     await change.focus();await page.keyboard.press('Enter');
+     assert.ok(await change.evaluate(el=>document.activeElement===el));
+     assert.equal(await status.getAttribute('data-variant'),String(v));
+     assert.equal(await current.getAttribute('aria-pressed'),'true');
+     assert.equal(await check.isDisabled(),true);
+     assert.equal(await feedback.textContent(),'');
+     assert.equal(await quiz.locator('[data-quiz-choice][aria-pressed="true"]').count(),0);
+     labels.push(await figure.getAttribute('aria-label'));
+     assert.ok(!labels.at(-1).includes('正解は'));
+     const answer=expected[v-1][topic][level],wrong=['A','B','C'].find(c=>c!==answer);
+     await quiz.locator('[data-quiz-choice="'+wrong+'"]').click();await check.click();
+     assert.equal(await feedback.getAttribute('data-status'),'retry');
+     await quiz.locator('[data-quiz-choice="'+answer+'"]').click();await check.click();
+     assert.equal(await feedback.getAttribute('data-status'),'correct');
+     assert.match(await figure.getAttribute('aria-label'),new RegExp('正解は'+answer));
+     await quiz.locator('[data-quiz-reset]').click();
+     assert.equal(await status.getAttribute('data-variant'),String(v),'retry keeps the same figure');
+     assert.equal(await figure.getAttribute('aria-label'),labels.at(-1));
+     assert.equal(await check.isDisabled(),true);
+     if(width===320&&level===2&&v===2)await quiz.screenshot({path:join(output,labelOf(mount)+'-'+topic+'-variant-large.png')});
+    }
+    assert.equal(new Set(labels).size,3);
+    await change.click();
+    assert.equal(await status.getAttribute('data-variant'),'0');
+    assert.equal(await figure.getAttribute('aria-label'),original);
+   }
+   // Jumping to a different skill always starts that skill's first condition.
+   await change.click();await quiz.locator('[data-quiz-level="0"]').click();
+   assert.equal(await status.getAttribute('data-variant'),'0');
+   await change.click();
+   await quiz.locator('[data-quiz-choice="'+expected[0][topic][0]+'"]').click();await check.click();
+   await quiz.locator('[data-quiz-next]').click();
+   assert.equal(await status.getAttribute('data-variant'),'0');
+   assert.equal(await quiz.locator('[data-quiz-level="1"]').getAttribute('aria-pressed'),'true');
+   assert.deepEqual(await savedState(page),before);
+   report(labelOf(mount)+' '+width+' '+topic+' all six variant conditions: answer, retry, cycle, next and no writes');
+  }
+ }finally{await context.close();}
+}
+
 async function focusedLayoutSuite(mount) {
   const label = labelOf(mount);
   const { context, page } = await makePage(mount, 320);
@@ -530,6 +589,8 @@ try {
     await miniLabSuite(mount,1280,'standard');
     await miniQuizSuite(mount,320,'large');
     await miniQuizSuite(mount,1280,'standard');
+    await variantSuite(mount,320,'large');
+    await variantSuite(mount,1280,'standard');
     await routingSuite(mount);
     await historySuite(mount);
     await evidenceSuite(mount);
