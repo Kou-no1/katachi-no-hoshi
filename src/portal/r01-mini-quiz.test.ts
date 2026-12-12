@@ -1,6 +1,6 @@
 import { describe,it,expect } from 'vitest';
 import { NET_FACES, NET_OPPOSITE } from './r01-mini-lab';
-import { QUIZ_TOPICS, miniQuestions, miniQuiz, quizFigure, turnPoint, reflectedPoint, handPoint, STRIP_FACES, STRIP_OPPOSITE, completePractice, completedPracticeCount, nextUnfinishedPractice } from './r01-mini-quiz';
+import { QUIZ_TOPICS, miniQuestions, miniQuiz, quizFigure, turnPoint, reflectedPoint, handPoint, STRIP_FACES, STRIP_OPPOSITE, completePractice, completedPracticeCount, nextUnfinishedPractice, updateReviewQueue, nextReviewPractice } from './r01-mini-quiz';
 describe('R01 mini quiz geometry',()=>{
   it('calculates clockwise, counterclockwise and half turns around the specified origin',()=>{
     expect(turnPoint([0,-2],[0,0],1)).toEqual([2,0]);
@@ -98,6 +98,42 @@ describe('R01 session-only practice trail',()=>{
       expect(html).toContain('data-quiz-trail-next hidden');
       expect(html).toContain('ヒントを つかった ずも ふくむよ');
       expect(html).not.toContain('正解は');
+    }
+  });
+});
+
+describe('R01 optional focused review',()=>{
+  it('queues wrong drawings once and keeps them through ordinary correct retries',()=>{
+    let mask=updateReviewQueue(0,0,1,false,false,false);
+    expect(completedPracticeCount(mask)).toBe(1);
+    expect(updateReviewQueue(mask,0,1,false,false,false)).toBe(mask);
+    expect(updateReviewQueue(mask,0,1,true,false,false)).toBe(mask);
+    expect(updateReviewQueue(mask,2,2,true,true,false)).toBe(mask);
+  });
+  it('requires a fresh correct review check, and can queue a drawing again',()=>{
+    let mask=updateReviewQueue(0,1,2,false,false,false);
+    mask=updateReviewQueue(mask,1,2,false,true,false);
+    expect(updateReviewQueue(mask,1,2,true,true,true)).toBe(mask);
+    expect(updateReviewQueue(mask,1,2,true,true,false)).toBe(0);
+    expect(updateReviewQueue(0,1,2,false,false,false)).toBe(mask);
+  });
+  it('only navigates to pending drawings and wraps without blocking a single remaining drawing',()=>{
+    let mask=updateReviewQueue(0,0,1,false,false,false);
+    mask=updateReviewQueue(mask,2,0,false,false,false);
+    expect(nextReviewPractice(mask)).toEqual({level:0,variant:1});
+    expect(nextReviewPractice(mask,{level:0,variant:1})).toEqual({level:2,variant:0});
+    expect(nextReviewPractice(mask,{level:2,variant:0})).toEqual({level:0,variant:1});
+    mask=updateReviewQueue(mask,2,0,true,true,false);
+    expect(nextReviewPractice(mask,{level:0,variant:1})).toEqual({level:0,variant:1});
+    expect(nextReviewPractice(0)).toBeUndefined();
+    expect(()=>updateReviewQueue(0,-1,0,false,false,false)).toThrow(RangeError);
+  });
+  it('does not display review mode or a queue until needed',()=>{
+    for(const topic of QUIZ_TOPICS){
+      const html=miniQuiz(topic);
+      expect(html).toContain('data-quiz-review-panel hidden');
+      expect(html).toContain('data-quiz-review-mode hidden');
+      expect(html).toContain('data-pending="0"');
     }
   });
 });
