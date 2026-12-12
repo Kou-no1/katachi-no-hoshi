@@ -879,6 +879,26 @@ async function historySuite(mount) {
   } finally { await context.close(); }
 }
 
+async function recommendationRouteSuite(mount) {
+ const entry=entries.find(e=>e.topic==='rotate');
+ const later=additional.find(e=>e.step==='transform');
+ const row={...fixture(later),complete:false,wrong:true};
+ const {context,page}=await makePage(mount,390,'standard',[row]);
+ try {
+  const before=await savedState(page);
+  const rec=page.locator('[data-r01-recommend-slot="0"]');
+  await rec.waitFor({state:'visible'});
+  assert.equal(await rec.getAttribute('data-source-step'),'transform');
+  assert.equal(await rec.getAttribute('data-target-step'),'rotate');
+  await rec.click();await assertLesson(page,entry);
+  assert.deepEqual(await savedState(page),before,'recommendation navigation does not award progress');
+  await page.locator('[data-topic-return]').click();
+  await page.locator('[data-r01-start="rotate"]').waitFor();
+  assert.deepEqual(await savedState(page),before);
+  report(labelOf(mount)+' recommendation opens actual earlier exercise, preserves history and returns');
+ }finally{await context.close();}
+}
+
 async function evidenceSuite(mount) {
   const entry = entries.find(e => e.topic === 'rotate');
   const old = fixture(entry);
@@ -969,6 +989,7 @@ try {
     await visualHintSuite(mount,1280,'standard');
     await routingSuite(mount);
     await historySuite(mount);
+    await recommendationRouteSuite(mount);
     await evidenceSuite(mount);
   }
   assert.deepEqual(errors, [], 'browser exceptions / HTTP errors');
