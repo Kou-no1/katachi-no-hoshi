@@ -1,7 +1,7 @@
 /** R01 learning guide. Pure presentation; does not read or modify learning records.
  * The linked activities are existing routes, not new ability assessments.
  */
-import { TOPIC_STEPS, STEP_NAMES } from './r01-topic-history';
+import { TOPIC_STEPS, STEP_NAMES, courseRecommendationPanel } from './r01-topic-history';
 import { miniLab } from './r01-mini-lab';
 import { miniQuiz } from './r01-mini-quiz';
 import { transformMix } from './r01-transform-mix';
@@ -81,7 +81,7 @@ export function homeTopics(): string {
       '" href="#check/' + topic.id + '">' + art(topic) +
       '<span><strong>' + esc(topic.title) + '</strong><span>' + esc(homeActions[topic.id]) +
       '</span>' + historySlot(topic.id) + '</span><span class="r01g-home-arrow" aria-hidden="true">→</span></a>').join('') +
-    '</div></section>';
+    '</div></section>'+courseRecommendationPanel();
 }
 export function guideEntry(unit = ''): string {
   const topic=Object.hasOwn(GUIDE_UNIT_TOPICS,unit)?GUIDE_UNIT_TOPICS[unit]:'';
@@ -151,5 +151,5 @@ export function guidePage(filter = ''): string {
       '</details></section><nav class="r01g-footer" aria-label="ほかの教材">' + link('#check', 'ほかの きほんへ') +
       link('#home', 'ホームへ') + '</nav></section>';
   }
-  return '<section class="r01g" data-r01-guide="index"><h1>どこから はじめる？</h1><p>気になる図をえらんでね。見る、動かす、紙にかく。どこからでも始められるよ。</p>'+ (filter?'<p class="r01g-note" role="status">その学習の入口は見つからなかったよ。ここからえらんでね。</p>':'')+'<div class="r01g-grid">'+R01_TOPICS.map(t=>'<a class="r01g-card" data-r01-topic="'+t.id+'" href="#check/'+t.id+'">'+art(t)+'<span><strong>'+esc(t.title)+'</strong><span>'+esc(t.brief)+'</span></span><span class="r01g-arrow" aria-hidden="true">→</span></a>').join('')+'</div>'+courseEntry()+motionEntry()+deepEntry()+'<nav class="r01g-footer" aria-label="ほかの学び方">'+link('#courses','学年・科目から')+link('#home','ホームで つづきから')+link('./r01-paper/index.html','プリント工房')+'</nav><details class="r01g-real"><summary>おうちの方・先生へ</summary><p>基礎から学び直すための入口です。課題の順は目安で、年齢・学年で利用を制限しません。新しい能力評価や診断、記録の移行は行いません。既存のデジタル教材と紙の練習をつなぎます。</p></details></section>';
+  return '<section class="r01g" data-r01-guide="index"><h1>どこから はじめる？</h1><p>気になる図をえらんでね。見る、動かす、紙にかく。どこからでも始められるよ。</p>'+ (filter?'<p class="r01g-note" role="status">その学習の入口は見つからなかったよ。ここからえらんでね。</p>':'')+'<div class="r01g-grid">'+R01_TOPICS.map(t=>'<a class="r01g-card" data-r01-topic="'+t.id+'" href="#check/'+t.id+'">'+art(t)+'<span><strong>'+esc(t.title)+'</strong><span>'+esc(t.brief)+'</span></span><span class="r01g-arrow" aria-hidden="true">→</span></a>').join('')+'</div>'+courseRecommendationPanel()+courseEntry()+motionEntry()+deepEntry()+'<nav class="r01g-footer" aria-label="ほかの学び方">'+link('#courses','学年・科目から')+link('#home','ホームで つづきから')+link('./r01-paper/index.html','プリント工房')+'</nav><details class="r01g-real"><summary>おうちの方・先生へ</summary><p>基礎から学び直すための入口です。課題の順は目安で、年齢・学年で利用を制限しません。新しい能力評価や診断、記録の移行は行いません。既存のデジタル教材と紙の練習をつなぎます。</p></details></section>';
 }
