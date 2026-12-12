@@ -57,7 +57,7 @@ function blocksCount(title:string,h:readonly (readonly number[])[],hidden:boolea
  return make(title,hidden?'うえから みえない つみきは いくつ？':'つみきは ぜんぶで いくつ？',hidden?'つみきが ある ばしょでは、いちばん うえの 1こだけが みえるよ。':'それぞれの ばしょの たかさを たしてみよう。',reason,'積み木の高さ地図。'+h.map((r,i)=>(i+1)+'行目 '+r.join('、')).join('。'),{heights:h},values.map(v=>({label:v+'こ',value:String(v)})),String(hidden?blockTotal(h)-blockVisibleAbove(h):blockTotal(h)));
 }
 function blocksView(h:readonly (readonly number[])[],options:readonly (readonly Cell[])[]){
- return make('しょうめんから みる','したの「まえ」から みえる かたちは どれ？','おなじ たての れつでは、いちばん たかい つみきまでが みえるよ。','ひだりは 2だん、みぎは 3だん。まえと おくを かさねて みよう。','高さ地図。奥の列 '+h[0].join('、')+'。手前の列 '+h[1].join('、')+'。手前から見る。',{heights:h},options.map(cells=>({label:'したからの だん：'+[0,1].map(x=>cells.filter(p=>p[0]===x).length).join('、'),picture:{cells},value:cellKey(cells)})),cellKey(blockFront(h)));
+ return make('しょうめんから みる','したの「まえ」から みえる かたちは どれ？','おなじ たての れつでは、いちばん たかい つみきまでが みえるよ。','ひだりは '+Math.max(...h.map(r=>r[0]))+'だん、みぎは '+Math.max(...h.map(r=>r[1]))+'だん。まえと おくを かさねて みよう。','高さ地図。奥の列 '+h[0].join('、')+'。手前の列 '+h[1].join('、')+'。手前から見る。',{heights:h},options.map(cells=>({label:'ひだり・みぎの だん：'+[0,1].map(x=>cells.filter(p=>p[0]===x).length).join('、'),picture:{cells},value:cellKey(cells)})),cellKey(blockFront(h)));
 }
 const p0:Cell=[0,0],p1:Cell=[3,0],p2:Cell=[0,3],p3:Cell=[3,3];
 const tri:Picture={dots:[p0,p1,p2],edges:[[p0,p1],[p1,p2],[p2,p0]]};
@@ -87,6 +87,68 @@ export const extraBank:Record<ExtraTopic,readonly ExtraQuestion[]>={
   blocksView([[2,3],[1,1]],[[[0,3],[0,2],[1,3],[1,2],[1,1]],[[0,3],[1,3]],[[0,3],[0,2],[0,1],[1,3],[1,2]]]),
  ],
 };
+/** Rotate complete lattice examples, then rederive the correct option from geometry. */
+function rotatePicture(p:Picture,turns:number):Picture{
+ const spin=(c:Cell):Cell=>{
+  let r:Cell=c;
+  for(let i=0;i<turns;i++)r=[3-r[1],r[0]];
+  return r;
+ };
+ return {dots:p.dots?.map(spin),edges:p.edges?.map(([a,b]):Edge=>[spin(a),spin(b)]),
+  cells:p.cells?.map(spin),outline:p.outline?.map(spin)};
+}
+const orderFor=(n:number)=>n===1?[2,0,1]:[1,2,0];
+function alternateCopy(q:ExtraQuestion,n:number){
+ const sample=rotatePicture(q.geometry.sample,n);
+ const options=orderFor(n).map(i=>rotatePicture(q.geometry.options[i].picture!,n));
+ const reason='みほんと おなじ てんは '+(sample.dots??[]).map(pos).join('、')+'。'+(sample.edges?.length?'むすんだ '+sample.edges.length+'本の せんの つなぎかたも おなじだね。':'ばしょが ぴったり おなじだね。');
+ return copy(q.title,sample,options,reason);
+}
+function alternateCompose(q:ExtraQuestion,n:number){
+ const sample=rotatePicture(q.geometry.sample,n);
+ const options=orderFor(n).map(i=>rotatePicture(q.geometry.options[i].picture!,n).cells!);
+ const missing=missingCells(sample.outline!,sample.cells!);
+ return compose(q.title,sample.outline!,sample.cells!,options,'あいている '+missing.length+'マスは '+missing.map(pos).join('、')+'。そこを うめると ぴったりだね。');
+}
+function alternateFold(title:string,p:Cell,folds:readonly ('x'|'y')[],wrongA:readonly Cell[],wrongB:readonly Cell[],n:number){
+ const correct=unfoldedHoles(p,folds);
+ const options=n===1?[wrongA,correct,wrongB]:[wrongB,wrongA,correct];
+ return fold(title,p,folds,options,folds.length===2?'よこ、たての じゅんに ひらくと、4つの あなが できるよ。':'おりめから おなじ きょりの はんたいがわにも あなが できるよ。');
+}
+function alternateCount(h:readonly (readonly number[])[],hidden:boolean,n:number){
+ const total=blockTotal(h),visible=blockVisibleAbove(h),answer=hidden?total-visible:total;
+ const values=n===1?[answer+1,answer,answer-1]:[answer,answer+2,answer+1];
+ const reason=hidden?'ぜんぶで '+total+'こ。うえから みえる '+visible+'こを ひくと、'+answer+'こ。':h.flat().join('＋')+'＝'+total+'こ。';
+ return blocksCount(hidden?'かくれた つみき':'ぜんぶの かず',h,hidden,values,reason);
+}
+function projectionCells(heights:readonly number[]):Cell[]{
+ return heights.flatMap((n,x)=>Array.from({length:n},(_,z):Cell=>[x,3-z]));
+}
+function alternateView(h:readonly (readonly number[])[],wrongA:readonly number[],wrongB:readonly number[],n:number){
+ const correct=blockFront(h);
+ const options=n===1?[projectionCells(wrongA),correct,projectionCells(wrongB)]:[projectionCells(wrongB),projectionCells(wrongA),correct];
+ return blocksView(h,options);
+}
+export const extraAlternatives:readonly [Record<ExtraTopic,readonly ExtraQuestion[]>,Record<ExtraTopic,readonly ExtraQuestion[]>]=[
+ {
+  lines:extraBank.lines.map(q=>alternateCopy(q,1)),compose:extraBank.compose.map(q=>alternateCompose(q,1)),
+  fold:[
+   alternateFold('たてに 1かい',[3,0],['x'],[[3,0],[3,3]],[[3,0],[1,0]],1),
+   alternateFold('よこに 1かい',[3,2],['y'],[[3,2],[0,2]],[[3,2],[3,0]],1),
+   alternateFold('たて・よこ 2かい',[2,2],['x','y'],[[2,2],[0,2],[2,0],[0,0]],[[2,2],[3,2],[2,3],[3,3]],1),
+  ],
+  blocks:[alternateCount([[3,1],[2,2]],false,1),alternateCount([[1,3],[2,1]],true,1),alternateView([[1,2],[3,1]],[2,3],[1,1],1)],
+ },
+ {
+  lines:extraBank.lines.map(q=>alternateCopy(q,2)),compose:extraBank.compose.map(q=>alternateCompose(q,2)),
+  fold:[
+   alternateFold('たてに 1かい',[2,3],['x'],[[2,3],[2,0]],[[2,3],[0,3]],2),
+   alternateFold('よこに 1かい',[1,3],['y'],[[1,3],[2,3]],[[1,3],[1,1]],2),
+   alternateFold('たて・よこ 2かい',[3,3],['x','y'],[[3,3],[1,3],[3,1],[1,1]],[[3,3],[2,3],[3,2],[2,2]],2),
+  ],
+  blocks:[alternateCount([[0,3],[1,1]],false,2),alternateCount([[3,0],[3,2]],true,2),alternateView([[1,1],[2,0]],[1,1],[3,2],2)],
+ },
+];
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const ink='#29496c',blue='#b8d4ec',gold='#efd5a7',paper='#fffdf8';
 const txt=(x:number,y:number,t:string,size=13)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" font-weight="700" text-anchor="middle" fill="'+ink+'">'+esc(t)+'</text>';

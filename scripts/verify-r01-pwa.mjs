@@ -230,6 +230,20 @@ async function suite(mount,width,label){
       assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeExample);
     }
     report(label+' offline all four new mini quiz topics without record writes');
+    await visit(page,site,'#check/rotate','[data-r01-quiz="rotate"] > summary');
+    await page.locator('[data-r01-quiz="rotate"] > summary').click();
+    const original=await page.locator('[data-quiz-figure] svg').getAttribute('aria-label');
+    for(const [v,answer] of [[1,'A'],[2,'C']]){
+      await page.locator('[data-quiz-variant]').click();
+      assert.equal(await page.locator('[data-quiz-variant-label]').getAttribute('data-variant'),String(v));
+      await page.locator('[data-quiz-choice="'+answer+'"]').click();
+      await page.locator('[data-quiz-check]').click();
+      assert.equal(await page.locator('[data-quiz-feedback]').getAttribute('data-status'),'correct');
+    }
+    await page.locator('[data-quiz-variant]').click();
+    assert.equal(await page.locator('[data-quiz-figure] svg').getAttribute('aria-label'),original);
+    assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeExample);
+    report(label+' offline different figure cycle and answers without writes');
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     await page.locator('[data-number]').fill('４');
     await page.reload();await page.locator('[data-number]').waitFor();
