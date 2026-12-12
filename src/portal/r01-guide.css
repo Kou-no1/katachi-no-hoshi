@@ -159,3 +159,28 @@
 .r01g-recommend[hidden],.r01g-recommend-link[hidden]{display:none}
 @media(max-width:42.99rem){.r01g-recommend-grid{grid-template-columns:minmax(0,1fr)}}
 @media(forced-colors:active){.r01g-recommend,.r01g-recommend-link{background:Canvas;color:CanvasText;border-color:CanvasText}.r01g-recommend-link strong{color:LinkText}.r01g-recommend-link:focus-visible{outline-color:Highlight}}
+
+/* Adult-facing read-only overview, separate from the child's game progress. */
+.r01g-parent-entry{margin-block:.75rem}
+.r01g-parent-entry a{display:inline-flex;align-items:center;min-height:48px;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere}
+.r01g-parent{margin-block:1rem;padding:clamp(.75rem,2.5vw,1.25rem);border:1px solid #c7d5e3;border-radius:16px;background:#fffdf8;color:#20314e;min-width:0;overflow-wrap:anywhere}
+.r01g-parent h2{font-size:1.25rem;line-height:1.55;margin:0 0 .75rem}
+.r01-parent-total{font-weight:750;font-size:1.08rem}
+.r01-parent-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem;margin:.75rem 0}
+.r01-parent-counts>div{min-width:0;padding:.65rem;border:1px solid #c7d5e3;border-radius:10px;background:#f3f7fb;display:flex;flex-direction:column;justify-content:space-between;gap:.4rem}
+.r01-parent-counts dt{font-size:.9rem;line-height:1.55}
+.r01-parent-counts dd{margin:0;font-size:1.35rem;font-weight:750;color:#31588a;font-variant-numeric:tabular-nums}
+.r01-parent-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin-block:1rem}
+.r01-parent-group{border:1px solid #c7d5e3;border-radius:12px;padding:.65rem;min-width:0}
+.r01-parent-group h3{font-size:1rem;line-height:1.5;margin:0 0 .55rem}
+.r01-parent-group ul{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
+.r01-parent-step{display:flex;justify-content:space-between;align-items:center;gap:.5rem;min-height:48px;min-width:0;padding:.6rem;border:1px solid #d2dce5;border-radius:8px;box-sizing:border-box;background:#f3f7fb;color:#20314e;text-decoration:none;overflow-wrap:anywhere}
+.r01-parent-step>span:first-child{display:grid;gap:.25rem;min-width:0}
+.r01-parent-step [data-parent-step]{font-size:.88rem;line-height:1.55}
+.r01-parent-step [data-result="unrecorded"]{color:#52657d}
+.r01-parent-step [data-result="direct"]{font-weight:700}
+.r01-parent-step:focus-visible{outline:3px solid #99651d;outline-offset:2px}
+.r01-parent-note{font-size:.9rem;line-height:1.7}
+@media(max-width:42.99rem){.r01-parent-groups{grid-template-columns:minmax(0,1fr)}.r01-parent-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:26rem){html[data-text-size='large'] .r01-parent-counts{grid-template-columns:minmax(0,1fr)}}
+@media(forced-colors:active){.r01g-parent,.r01-parent-counts>div,.r01-parent-group,.r01-parent-step{background:Canvas;color:CanvasText;border-color:CanvasText}.r01-parent-counts dd,.r01-parent-step [data-result="unrecorded"]{color:CanvasText}.r01-parent-step:focus-visible{outline-color:Highlight}}
