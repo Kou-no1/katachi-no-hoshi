@@ -24,6 +24,7 @@ on:
       - feature/r01-transform-mix-v043
       - feature/r01-learning-recommendations-v044
       - feature/r01-parent-dashboard-v045
+      - feature/r01-family-paper-v046
   workflow_dispatch:
 
 permissions:
