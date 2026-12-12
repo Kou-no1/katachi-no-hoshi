@@ -13,7 +13,7 @@ export function curriculumInventory(){
   return {grade,description,count:new Set(tasks.map(t=>t.id)).size,movies:MOVIES.filter(m=>m.grade===grade).length};
  });
  const skills=Object.entries(SKILLS).map(([skill,label])=>({skill,label,count:new Set(TASKS.filter(t=>t.skills.includes(skill)).map(t=>t.id)).size}));
- const byLab=Object.fromEntries([...new Set(TASKS.map(t=>t.lab))].sort().map(lab=>[lab,TASKS.filter(t=>t.lab===lab).length]));
+ const byLab:Record<string,number>=Object.fromEntries([...new Set(TASKS.map(t=>t.lab))].sort().map(lab=>[lab,TASKS.filter(t=>t.lab===lab).length] as const));
  return {total:TASK_BY_ID.size,grades,skills,byLab,movies:MOVIES.length,mp4:MOVIES.filter(m=>m.mp4).length};
 }
 
