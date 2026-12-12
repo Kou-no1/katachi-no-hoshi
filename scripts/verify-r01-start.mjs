@@ -548,6 +548,56 @@ async function focusedReviewSuite(mount,width,size){
  }finally{await context.close();}
 }
 
+async function studyStepsSuite(mount,width,size){
+ const {context,page}=await makePage(mount,width,size);
+ try{
+  const before=await savedState(page);
+  for(const [topic,answer,nextAnswer] of [['rotate','B','A'],['fold','A','B']]){
+   await guide(page,mount,topic);
+   const quiz=page.locator('[data-r01-quiz="'+topic+'"]');
+   await quiz.locator(':scope > summary').click();
+   const steps=quiz.locator('[data-quiz-study-step]'),note=quiz.locator('[data-quiz-study-note]');
+   const micro=quiz.locator('[data-quiz-guide]'),visual=quiz.locator('[data-visual-hint]');
+   const next=quiz.locator('[data-quiz-study-next]'),check=quiz.locator('[data-quiz-check]');
+   const figure=quiz.locator('[data-quiz-figure] svg'),count=quiz.locator('[data-quiz-trail-count]');
+   const choose=async value=>{await quiz.locator('[data-quiz-choice="'+value+'"]').click();await check.click();};
+   const pressed=async id=>{assert.equal(await quiz.locator('[data-quiz-study-step="'+id+'"]').getAttribute('aria-pressed'),'true');assert.equal(await quiz.locator('[data-quiz-study-step][aria-pressed="true"]').count(),1);};
+   assert.equal(await steps.count(),3);assert.equal(await quiz.locator('[data-quiz-study-step][aria-pressed="true"]').count(),0);
+   assert.equal(await micro.getAttribute('open'),null);assert.equal(await visual.getAttribute('open'),null);
+   assert.equal(await next.isVisible(),false);
+   await fits(page,'[data-quiz-study-step]',width);
+   await quiz.locator('[data-quiz-study-step="observe"]').focus();await page.keyboard.press('Enter');
+   await pressed('observe');assert.equal(await micro.evaluate(el=>el.open),true);assert.equal(await visual.evaluate(el=>el.open),false);
+   assert.ok(await micro.locator(':scope > summary').evaluate(el=>document.activeElement===el));
+   assert.ok((await note.textContent()).includes('ちいさな とい'));
+   await quiz.locator('[data-quiz-study-step="move"]').click();
+   await pressed('move');assert.equal(await micro.evaluate(el=>el.open),false);assert.equal(await visual.evaluate(el=>el.open),true);
+   await visual.locator('[data-visual-next]').click();
+   assert.equal(await visual.locator('[data-visual-hint-frame]').getAttribute('data-hint-step'),'1');
+   assert.equal(await check.isDisabled(),true);assert.equal(await count.getAttribute('data-completed'),'0');
+   await quiz.locator('[data-quiz-study-step="try"]').click();
+   await pressed('try');assert.equal(await micro.evaluate(el=>el.open),false);assert.equal(await visual.evaluate(el=>el.open),false);
+   assert.ok(await quiz.locator('[data-quiz-prompt]').evaluate(el=>document.activeElement===el));
+   await micro.locator(':scope > summary').click();assert.ok(await micro.evaluate(el=>el.open),'hints stay available in try mode');
+   await quiz.locator('[data-quiz-study-step="move"]').click();
+   const first=await figure.getAttribute('aria-label');
+   await choose(answer);assert.equal(await count.getAttribute('data-completed'),'1');assert.ok(await next.isVisible());
+   await fits(page,'[data-quiz-study-next]',width);
+   await next.focus();await page.keyboard.press('Enter');
+   await pressed('try');assert.equal(await quiz.locator('[data-quiz-variant-label]').getAttribute('data-variant'),'1');
+   assert.notEqual(await figure.getAttribute('aria-label'),first);
+   assert.equal(await check.isDisabled(),true);assert.equal(await count.getAttribute('data-completed'),'1');
+   assert.equal(await micro.evaluate(el=>el.open),false);assert.equal(await visual.evaluate(el=>el.open),false);
+   await choose(nextAnswer);assert.equal(await count.getAttribute('data-completed'),'2');assert.equal(await next.isVisible(),false);
+   await quiz.locator('[data-quiz-reset]').click();
+   assert.equal(await quiz.locator('[data-quiz-study-step][aria-pressed="true"]').count(),0);
+   assert.equal(await count.getAttribute('data-completed'),'2');
+   assert.deepEqual(await savedState(page),before,'study steps never write existing learning state');
+   report(labelOf(mount)+' '+width+' '+topic+' study choices, optional hints, keyboard, new drawing, reset, no writes');
+  }
+ }finally{await context.close();}
+}
+
 async function guidedQuizSuite(mount,width,size){
  const {context,page}=await makePage(mount,width,size);
  // Manually checked first-condition, first-question micro answers and main answer.
@@ -863,6 +913,8 @@ try {
     await practiceTrailSuite(mount,1280,'standard');
     await focusedReviewSuite(mount,320,'large');
     await focusedReviewSuite(mount,1280,'standard');
+    await studyStepsSuite(mount,320,'large');
+    await studyStepsSuite(mount,1280,'standard');
     await guidedQuizSuite(mount,320,'large');
     await guidedQuizSuite(mount,1280,'standard');
     await visualHintSuite(mount,320,'large');
