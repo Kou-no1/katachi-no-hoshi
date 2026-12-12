@@ -1,3 +1,4 @@
+import { focusGuideControl } from './r01-guide-jump';
 /** Optional, question-specific two-step scaffolding. No writes or grading credit. */
 import type { Quiz,QuizTopic } from './r01-mini-quiz';
 import { missingCells, unfoldedHoles, blockTotal, blockVisibleAbove } from './r01-mini-quiz-extra';
@@ -143,6 +144,6 @@ export function handleQuizGuide(lab:HTMLElement,button:HTMLButtonElement,topic:Q
  stage.querySelector<HTMLElement>('[data-guide-feedback]')!.textContent=ok?'そうだね。 '+item.reason:'もういちど みてみよう。 '+item.hint;
  const next=stage.querySelector<HTMLButtonElement>('[data-guide-next]')!;
  next.hidden=!ok;
- if(ok)next.focus({preventScroll:true});
+ if(ok)focusGuideControl(next);
  return true;
 }
