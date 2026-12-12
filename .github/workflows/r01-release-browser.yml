@@ -27,6 +27,7 @@ on:
       - feature/r01-family-paper-v046
       - feature/r01-paper-cycle-v047
       - feature/r01-curriculum-review-v048
+      - feature/r01-accessibility-v049
   workflow_dispatch:
 
 permissions:
