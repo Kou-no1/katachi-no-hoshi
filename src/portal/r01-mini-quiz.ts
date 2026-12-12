@@ -2,6 +2,7 @@
 import { type MiniTopic, cw, mirrorX, NET_FACES, NET_OPPOSITE } from './r01-mini-lab';
 import './r01-mini-quiz.css';
 import { quizGuide, handleQuizGuide } from './r01-mini-quiz-guide';
+import { visualHint, handleVisualHint } from './r01-mini-quiz-visual';
 import { EXTRA_TOPICS, extraBank, extraAlternatives, extraFigure, type ExtraTopic, type ExtraGeometry } from './r01-mini-quiz-extra';
 export const QUIZ_TOPICS=['left-right','rotate','mirror','net',...EXTRA_TOPICS] as const;
 export type QuizTopic=MiniTopic|ExtraTopic;
@@ -197,6 +198,7 @@ export function miniQuiz(topic:string):string {
     '<h2 data-quiz-title>'+esc(q.title)+'</h2><p data-quiz-prompt>'+esc(q.prompt)+'</p>'+
     '<div data-quiz-figure>'+quizFigure(q)+'</div>'+
     '<div data-quiz-guide-host>'+quizGuide(topic,q,0)+'</div>'+
+    '<div data-quiz-visual-host>'+visualHint(topic,q)+'</div>'+
     '<div class="r01-quiz-choices" data-quiz-choices role="group" aria-label="答えを選ぶ">'+choices(q)+'</div>'+
     '<div class="r01-quiz-actions"><button type="button" data-quiz-check disabled>たしかめる</button><button type="button" data-quiz-reset>もういちど</button><button type="button" data-quiz-next hidden>つぎの もんだい →</button></div>'+
     '<p data-quiz-feedback role="status" aria-live="polite"></p><p class="r01-mini-note">この れんしゅうは きろくや スタンプを ふやさないよ。</p>'+
@@ -214,6 +216,7 @@ export function mountMiniQuiz(host:HTMLElement):()=>void {
       get('[data-quiz-prompt]').textContent=q.prompt;
       get('[data-quiz-choices]').innerHTML=choices(q);
       get('[data-quiz-guide-host]').innerHTML=quizGuide(topic,q,s.level);
+      get('[data-quiz-visual-host]').innerHTML=visualHint(topic,q);
     }
     get('[data-quiz-figure]').innerHTML=quizFigure(q,s.selected,s.solved);
     const variantLabel=get('[data-quiz-variant-label]');
@@ -239,7 +242,9 @@ export function mountMiniQuiz(host:HTMLElement):()=>void {
     if(!b||!lab||b.disabled||!host.contains(lab))return;
     const topic=lab.dataset.r01Quiz;if(!isQuizTopic(topic))return;
     let s=states.get(lab)??initial();
-    if(handleQuizGuide(lab,b,topic,miniQuestions(topic,s.variant)[s.level],s.level))return;
+    const activeQuestion=miniQuestions(topic,s.variant)[s.level];
+    if(handleVisualHint(lab,b,topic,activeQuestion))return;
+    if(handleQuizGuide(lab,b,topic,activeQuestion,s.level))return;
     let rebuild=false,focus='';
     if(b.hasAttribute('data-quiz-level')){
       const v=b.dataset.quizLevel;

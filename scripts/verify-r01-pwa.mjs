@@ -260,6 +260,24 @@ async function suite(mount,width,label){
     assert.equal(await page.locator('[data-quiz-feedback]').getAttribute('data-status'),'correct');
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeExample);
     report(label+' offline optional two-step scaffold and independent main answer');
+    await visit(page,site,'#check/fold','[data-r01-quiz="fold"] > summary');
+    await page.locator('[data-r01-quiz="fold"] > summary').click();
+    await page.locator('[data-quiz-level="2"]').click();
+    await page.locator('[data-visual-hint] > summary').click();
+    assert.equal(await page.locator('[data-visual-hint-frame]').getAttribute('data-hint-holes'),'1');
+    for(const holes of [2,4]){
+     await page.locator('[data-visual-next]').click();
+     assert.equal(await page.locator('[data-visual-hint-frame]').getAttribute('data-hint-holes'),String(holes));
+    }
+    assert.equal(await page.locator('[data-visual-next]').isDisabled(),true);
+    await page.locator('[data-visual-prev]').click();
+    assert.equal(await page.locator('[data-visual-hint-frame]').getAttribute('data-hint-holes'),'2');
+    await page.locator('[data-visual-close]').click();
+    assert.equal(await page.locator('[data-quiz-check]').isDisabled(),true);
+    await page.locator('[data-quiz-choice="C"]').click();await page.locator('[data-quiz-check]').click();
+    assert.equal(await page.locator('[data-quiz-feedback]').getAttribute('data-status'),'correct');
+    assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeExample);
+    report(label+' offline manually unfolded visual hint and independent answer');
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     await page.locator('[data-number]').fill('４');
     await page.reload();await page.locator('[data-number]').waitFor();
