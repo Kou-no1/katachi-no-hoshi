@@ -18,7 +18,7 @@ const topics = ['lines', 'left-right', 'compose', 'rotate', 'mirror', 'fold', 'b
 const materials = ['rotate', 'tiles', 'angle', 'net', 'mirror', 'blocks', 'perpendicular', 'congruent', 'similar', 'split', 'section', 'vector'];
 const movies = ['katachi-hero-desktop.webm', 'katachi-hero-desktop.mp4', 'katachi-hero-mobile.webm', 'katachi-hero-mobile.mp4'];
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.vtt': 'text/vtt', '.woff2': 'font/woff2' };
-const results = [], errors = [], expectedVideoFailures = [];
+const results = [], errors = [], expectedVideoFailures = [], caseFailures = [];
 let browser;
 await mkdir(output, { recursive: true });
 const server = createServer(async (req, res) => {
@@ -391,7 +391,9 @@ async function remountSuite(mount) {
     for (const [grade, skill] of [['数学C', 'REASON'], ['', '']]) {
       const oldVideo = await page.locator('[data-hero-video]').elementHandle();
       detached.push(oldVideo);
-      await page.locator('[data-home-preferences] > summary').click();
+      const preferences = page.locator('[data-home-preferences]');
+      if (!await preferences.evaluate(el => el.open)) await page.locator('[data-home-preferences] > summary').click();
+      assert.equal(await preferences.evaluate(el => el.open), true, 'preferences are open before selecting the next setting');
       await page.locator('[data-home-pref="grade"][value="' + grade + '"]').check();
       await page.locator('[data-home-pref="skill"][value="' + skill + '"]').check();
       await page.locator('[data-home-pref-save]').click();
@@ -468,20 +470,34 @@ async function fallbackSuite(mount) {
   } finally { await offline.context.close(); }
 }
 
+async function capture(name, run) {
+  try { await run(); }
+  catch (error) {
+    const failure = { name, failure: String(error.stack || error) };
+    caseFailures.push(failure);
+    console.error('FAIL ' + name + '\n' + failure.failure);
+    // A setup failure can occur before a suite reaches its own finally block.
+    // These isolated cases are sequential, so release any such context now.
+    await Promise.allSettled(browser.contexts().map(context => context.close()));
+  }
+}
+
 try {
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
   for (const mount of ['/', nested]) {
-    for (const width of [320, 390, 768, 1280]) await layoutSuite(mount, width, 'standard');
-    await layoutSuite(mount, 320, 'large');
-    await motionSuite(mount);
-    await remountSuite(mount);
-    await fallbackSuite(mount);
+    const label = labelOf(mount);
+    for (const width of [320, 390, 768, 1280]) await capture(label + '-' + width + '-standard', () => layoutSuite(mount, width, 'standard'));
+    await capture(label + '-320-large', () => layoutSuite(mount, 320, 'large'));
+    await capture(label + '-motion', () => motionSuite(mount));
+    await capture(label + '-remount', () => remountSuite(mount));
+    await capture(label + '-fallback', () => fallbackSuite(mount));
   }
   assert.deepEqual(errors, [], 'no application exceptions or unexpected failed local resources');
-  await writeFile(join(output, 'report.json'), JSON.stringify({ ok: true, browser: browser.version(), results, errors, expectedVideoFailures }, null, 2));
+  assert.deepEqual(caseFailures, [], 'all hero scenarios pass; every failure is included in the report');
+  await writeFile(join(output, 'report.json'), JSON.stringify({ ok: true, browser: browser.version(), results, errors, expectedVideoFailures, caseFailures }, null, 2));
   console.log('Hero integration passed: ' + results.length + ' scenarios.');
 } catch (error) {
-  await writeFile(join(output, 'report.json'), JSON.stringify({ ok: false, results, errors, expectedVideoFailures, failure: String(error.stack || error) }, null, 2));
+  await writeFile(join(output, 'report.json'), JSON.stringify({ ok: false, results, errors, expectedVideoFailures, caseFailures, failure: String(error.stack || error) }, null, 2));
   throw error;
 } finally {
   await browser?.close();
