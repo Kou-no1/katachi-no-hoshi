@@ -47,6 +47,11 @@ svg{width:48mm;height:48mm;display:block;margin:auto}
 .page aside{border-inline-start:3pt solid var(--ink);padding:2mm 3mm;background:var(--pale);font-size:10pt;line-height:1.4}
 .page aside p{margin:1mm 0 0}
 footer{border-top:.7pt solid var(--line);align-items:center}
+.family-cycle{margin:1rem 0;padding:.75rem;border:1px solid #c7d5e3;border-radius:12px;background:#f3f7fb;min-width:0}
+.family-cycle h2{font-size:1.15rem;margin:0 0 .5rem}
+.family-cycle-row{border-top:1px solid #c7d5e3;padding:.65rem 0}
+.family-cycle-row h3{font-size:1rem;margin:0 0 .5rem;overflow-wrap:anywhere}
+.family-cycle-row a{background:white}
 @media(max-width:600px){.toolbar{margin:8px;padding:12px}.preview .page{margin-left:0}}
 @media print{html,body{background:white}.toolbar{display:none!important}.preview{overflow:visible;padding:0;max-width:none}.page{margin:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style></head><body>
@@ -57,10 +62,11 @@ footer{border-top:.7pt solid var(--line);align-items:center}
 <p role="status" aria-live="polite" data-family-count></p><button type="button" data-print>選んだページを印刷</button>
 <p>A4・倍率100%・余白なし・ヘッダーとフッターなし。画面上では横にスクロールしてプレビューできます。</p>
 <p>プリントの印刷・閲覧は学習記録に追加されません。未見問題や習得を保証するものではありません。</p>
+<section class="family-cycle" aria-labelledby="family-cycle-heading"><h2 id="family-cycle-heading">アプリと 紙で ためそう</h2><p>アプリで動かす → 紙にかく → 別の図に挑戦。順番は一例です。紙で解いた結果は記録しません。</p><div data-family-cycle></div></section>
 <div class="links"><a href="../r01-paper/index.html">基礎A・復習Bのプリント</a><a href="../#check/rotate">回転の練習</a><a href="../#check/mirror">鏡映の練習</a><a href="../#home">ホームへ</a></div></header>
 <div class="preview" data-family-preview></div>
 <script type="module">
-import {SHEETS,worksheetPage} from './worksheets.mjs';
+import {SHEETS,worksheetPage,familyCycleLinks} from './worksheets.mjs';
 const state={sheet:'all',output:'student',color:'color'};
 const requested=new URLSearchParams(location.search).get('sheet');
 if(SHEETS.some(s=>s.id===requested))state.sheet=requested;
@@ -80,6 +86,20 @@ function update(){
  document.body.classList.toggle('mono',state.color==='mono');
  for(const [attr,key] of [['familyChoice','sheet'],['familyOutput','output'],['familyColor','color']]){
   for(const b of document.querySelectorAll('[data-'+attr.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+']'))b.setAttribute('aria-pressed',String(b.dataset[attr]===state[key]));
+ }
+ const cycle=document.querySelector('[data-family-cycle]');
+ if(cycle.dataset.sheet!==state.sheet){
+  cycle.dataset.sheet=state.sheet;
+  cycle.replaceChildren();
+  for(const row of familyCycleLinks(state.sheet)){
+   const group=document.createElement('section');group.className='family-cycle-row';group.dataset.familyCycleSheet=row.sheet;
+   const title=document.createElement('h3');title.textContent=row.title;
+   const links=document.createElement('div');links.className='links';
+   for(const [kind,href,label] of [['learn',row.learnHref,'1　アプリで動かす'],['try',row.tryHref,'3　別の図にチャレンジ']]){
+    const a=document.createElement('a');a.dataset.familyCycle=kind;a.href=href;a.textContent=label;links.append(a);
+   }
+   group.append(title,links);cycle.append(group);
+  }
  }
  document.querySelector('[data-family-count]').textContent=visible.length+' ページ（'+(state.sheet==='all'?SHEETS.length:1)+' シート）';
 }
