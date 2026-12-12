@@ -16,7 +16,7 @@ const LABELS: Record<Result, string> = {
   direct: 'ついかの ヒントなしで できた',
   supported: 'てがかり・やりなおしで できた',
   observed: 'こたえを みた',
-  retry: 'みなおし中',
+  retry: 'みなおしちゅう',
   'help-only': 'てがかりを みた',
 };
 const timeOK = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= 8640000000000000;
@@ -50,7 +50,8 @@ export function readTopicHistory(storage: Reader): Map<string, TopicHistory> {
       const key = storage.key(i);
       if (!key?.startsWith(COURSE_PREFIX)) continue;
       let row: Observation | undefined;
-      try { row = decode(JSON.parse(storage.getItem(key) ?? 'null'),key,epoch); } catch { continue; }
+      const encoded = storage.getItem(key);
+      try { row = decode(JSON.parse(encoded ?? 'null'),key,epoch); } catch { continue; }
       if (!row) continue;
       const topic = topicFor.get(row.step);
       if (!topic) continue;

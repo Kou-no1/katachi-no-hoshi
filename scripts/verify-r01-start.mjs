@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
-import { mkdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, stat, writeFile, readFile } from 'node:fs/promises';
 import { resolve, join, extname, sep } from 'node:path';
 import { createRequire } from 'node:module';
 
@@ -24,6 +24,15 @@ const entries = [
   { topic: 'net', course: 'space', step: 'net', index: 5, title: 'はこの 向かいの面', engine: 'space', mode: 'net', variant: '', seed: 17, next: 18 },
 ];
 const topics = [...entries.map(e => e.topic), 'school'];
+// Guard the read-only adapter against drift from the original standalone course.
+const courseSource = await readFile(join(dist,'r01-course/index.html'),'utf8');
+const historySource = await readFile('src/portal/r01-topic-history.ts','utf8');
+const courseBank = JSON.parse(courseSource.match(/const SEED_BANK=(\{[^;]+\});const TEMPLATES=/)[1]);
+const historyBank = JSON.parse(historySource.match(/export const COURSE_SEEDS:[^\n]+? = (\{[^;]+\});/)[1]);
+const historySteps = JSON.parse(historySource.match(/export const TOPIC_STEPS:[^\n]+? = (\{[^;]+\});/)[1]);
+assert.deepEqual(historyBank,courseBank,'home reader and actual course must use the same seed bank');
+assert.deepEqual(Object.values(historySteps).flat().sort(),Object.keys(courseBank).sort(),'each existing step belongs to exactly one theme');
+for(const entry of entries)assert.ok(historySteps[entry.topic].includes(entry.step),entry.topic+' starts in the mapped topic');
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.vtt': 'text/vtt', '.woff2': 'font/woff2' };
 const results = [], errors = [];
 let browser;
@@ -346,7 +355,14 @@ async function evidenceSuite(mount) {
     await page.locator('[data-topic-return]').click();
     await page.waitForURL(origin + mount + '#check/rotate');
     await page.locator('[data-r01-start="rotate"]').waitFor({ state: 'visible' });
-    report(labelOf(mount) + ' real hint/answers merge once; repeat, advance, step selection and topic return work');
+    const history = page.locator('[data-r01-topic-history="rotate"]');
+    assert.equal(await history.getAttribute('data-result'),'supported','real supported success appears on the same topic guide');
+    assert.match(await history.textContent(),/やりなおしで できた/);
+    await page.locator('.r01g-footer a[href="#home"]').click();
+    await page.locator('[data-r01-home-topic="rotate"]').waitFor({state:'visible'});
+    assert.equal(await page.locator('[data-r01-topic-history="rotate"]').getAttribute('data-result'),'supported');
+    assert.deepEqual(await savedState(page),after,'viewing guide and home does not change the real saved observation');
+    report(labelOf(mount) + ' real hint/answers merge once; repeat, advance, return and home topic history work');
   } finally { await context.close(); }
 }
 

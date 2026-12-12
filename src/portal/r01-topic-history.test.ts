@@ -46,5 +46,7 @@ describe('read-only existing course journal on topic entrances',()=>{
     const s=storage(saved(row('points-001')));let reads=0;
     expect(readTopicHistory({...s,getItem:key=>key===COURSE_RESET?(++reads===1?null:'reset-new'):s.getItem(key)}).size).toBe(0);
     expect(readTopicHistory({length:1,key:()=>{throw Error('denied')},getItem:()=>null}).size).toBe(0);
+    const partial=storage(saved(row('points-001'),row('mirror001','mirror',8)));
+    expect(readTopicHistory({...partial,getItem:key=>key===COURSE_PREFIX+'mirror001'?(()=>{throw Error('denied')})():partial.getItem(key)}).size).toBe(0);
   });
 });
