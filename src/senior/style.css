@@ -179,3 +179,14 @@
     border-left: 1px solid var(--atlas-gold);
   }
 }
+
+/* Scope and foundation bridges use real catalog labels, not proficiency scores. */
+.hs-curriculum-scope{min-width:0;margin:1rem 0;padding:.75rem;border:1px solid var(--atlas-rule);border-radius:12px;background:var(--atlas-paper)}
+.hs-curriculum-scope summary{font-weight:700;cursor:pointer;overflow-wrap:anywhere;min-height:48px}
+.hs-curriculum-grades{list-style:none;margin:.75rem 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.55rem}
+.hs-curriculum-grades a,.hs-foundation-link{display:flex;flex-direction:column;justify-content:center;gap:.3rem;min-height:48px;min-width:0;box-sizing:border-box;padding:.65rem;border:1px solid var(--atlas-rule);border-radius:9px;background:var(--atlas-paper);color:var(--atlas-navy);text-decoration:none;overflow-wrap:anywhere;line-height:1.6}
+.hs-curriculum-grades a:focus-visible,.hs-foundation-link:focus-visible{outline:3px solid var(--atlas-gold-ink);outline-offset:2px}
+.hs-curriculum-grades small,.hs-route-grade{display:block;font-size:.85em;color:var(--atlas-muted)}
+.hs-star>span{min-width:0;overflow-wrap:anywhere}
+.hs-foundation-link{max-width:30rem;font-weight:700}
+@media(forced-colors:active){.hs-curriculum-scope,.hs-curriculum-grades a,.hs-foundation-link{background:Canvas;color:LinkText;border-color:CanvasText}.hs-curriculum-grades small,.hs-route-grade{color:CanvasText}}
