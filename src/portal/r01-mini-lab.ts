@@ -1,5 +1,6 @@
 /** Small, exact, read-only worked examples for the R01 topic guide. */
 import './r01-mini-lab.css';
+import { guideJumpBack } from './r01-guide-jump';
 export const MINI_TOPICS = ['left-right','rotate','mirror','net'] as const;
 export type MiniTopic = typeof MINI_TOPICS[number];
 export type MiniStage = 0 | 1 | 2;
@@ -109,7 +110,7 @@ export function miniLab(topic:string):string {
     '<div class="r01-mini-body"><h2>'+esc(content[topic].title)+'</h2><p>3つの ボタンを おして くらべよう。なんどでも もどれるよ。</p>'+
     '<div class="r01-mini-controls" role="group" aria-label="図の段階">'+stages.map((label,i)=>'<button type="button" data-mini-stage="'+i+'" aria-pressed="'+(i===0)+'" aria-controls="r01-mini-display">'+(i+1)+'　'+label+'</button>').join('')+'</div>'+
     '<div id="r01-mini-display" data-mini-display data-stage="0">'+initial.svg+'</div>'+
-    '<p data-mini-prompt role="status" aria-live="polite">'+esc(initial.prompt)+'</p><p class="r01-mini-note">みる・よそうする れんしゅうだよ。きろくや スタンプは ふえないよ。</p></div></details>';
+    '<p data-mini-prompt role="status" aria-live="polite">'+esc(initial.prompt)+'</p><p class="r01-mini-note">みる・よそうする れんしゅうだよ。きろくや スタンプは ふえないよ。</p>'+guideJumpBack()+'</div></details>';
 }
 /** Delegation preserves the focused stage button; no timers, persistence, or autoplay. */
 export function mountMiniLab(host:HTMLElement):()=>void {
