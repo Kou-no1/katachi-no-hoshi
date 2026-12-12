@@ -317,6 +317,70 @@ async function miniLabSuite(mount,width,size) {
   }finally{await context.close();}
 }
 
+async function miniQuizSuite(mount,width,size) {
+  const {context,page}=await makePage(mount,width,size);
+  const keys={'left-right':['B','C','A'],rotate:['B','C','A'],mirror:['A','C','B'],net:['B','C','A']};
+  try {
+    const before=await savedState(page);
+    for(const [topic,answers] of Object.entries(keys)){
+      await guide(page,mount,topic);
+      const quiz=page.locator('[data-r01-quiz="'+topic+'"]');
+      assert.equal(await quiz.evaluate(el=>el.open),false);
+      await quiz.locator(':scope > summary').click();
+      await fits(page,'[data-quiz-level], [data-quiz-choice], [data-quiz-check], [data-quiz-reset]',width);
+      const labels=[];
+      for(let level=0;level<3;level++){
+        const current=quiz.locator('[data-quiz-level="'+level+'"]');
+        const check=quiz.locator('[data-quiz-check]'),feedback=quiz.locator('[data-quiz-feedback]');
+        await current.click();
+        assert.equal(await current.getAttribute('aria-pressed'),'true');
+        assert.equal(await check.isDisabled(),true);
+        const figure=quiz.locator('[data-quiz-figure] svg');
+        labels.push(await figure.getAttribute('aria-label'));
+        assert.ok(!(await figure.getAttribute('aria-label')).includes('正解は'));
+        const correct=answers[level],wrong=['A','B','C'].find(c=>c!==correct);
+        await quiz.locator('[data-quiz-choice="'+wrong+'"]').click();
+        await check.click();
+        assert.equal(await feedback.getAttribute('data-status'),'retry');
+        assert.match(await plainText(feedback),/もういちど/);
+        assert.equal(await quiz.locator('[data-quiz-next]').isVisible(),false);
+        assert.ok(!(await figure.getAttribute('aria-label')).includes('正解は'));
+        const right=quiz.locator('[data-quiz-choice="'+correct+'"]');
+        await right.focus();
+        await page.keyboard.press('Enter');
+        assert.equal(await right.getAttribute('aria-pressed'),'true');
+        await check.click();
+        assert.equal(await feedback.getAttribute('data-status'),'correct');
+        assert.match(await plainText(feedback),/できた/);
+        assert.match(await figure.getAttribute('aria-label'),new RegExp('正解は'+correct));
+        assert.equal(await check.isDisabled(),true);
+        assert.equal(await right.isDisabled(),true);
+        if(level===2&&width===320)await quiz.screenshot({path:join(output,labelOf(mount)+'-'+topic+'-quiz-large.png')});
+        if(level<2){
+          await quiz.locator('[data-quiz-next]').click();
+          assert.equal(await quiz.locator('[data-quiz-level="'+(level+1)+'"]').getAttribute('aria-pressed'),'true');
+          assert.equal(await check.isDisabled(),true);
+          assert.equal(await feedback.textContent(),'');
+        }else assert.equal(await quiz.locator('[data-quiz-next]').isVisible(),false);
+      }
+      assert.equal(new Set(labels).size,3);
+      await quiz.locator('[data-quiz-reset]').click();
+      assert.equal(await quiz.locator('[data-quiz-check]').isDisabled(),true);
+      assert.equal(await quiz.locator('[data-quiz-feedback]').textContent(),'');
+      assert.equal(await quiz.locator('[data-quiz-choice]:disabled').count(),0);
+      await quiz.locator('a[href="./r01-course/index.html?topic='+topic+'"]').click();
+      await assertLesson(page,entries.find(e=>e.topic===topic));
+      await page.locator('[data-topic-return]').click();
+      await page.locator('[data-r01-start="'+topic+'"]').waitFor();
+      assert.equal(await page.locator('[data-r01-quiz]').evaluate(el=>el.open),false);
+      assert.deepEqual(await savedState(page),before,'mini quiz never changes saved learning records');
+      report(labelOf(mount)+' '+width+' '+topic+' 3 quizzes: wrong/hint, correct, next, reset, keyboard and no writes');
+    }
+    await guide(page,mount,'blocks');
+    assert.equal(await page.locator('[data-r01-quiz]').count(),0);
+  }finally{await context.close();}
+}
+
 async function focusedLayoutSuite(mount) {
   const label = labelOf(mount);
   const { context, page } = await makePage(mount, 320);
@@ -464,6 +528,8 @@ try {
     await stepChoiceSuite(mount);
     await miniLabSuite(mount,320,'large');
     await miniLabSuite(mount,1280,'standard');
+    await miniQuizSuite(mount,320,'large');
+    await miniQuizSuite(mount,1280,'standard');
     await routingSuite(mount);
     await historySuite(mount);
     await evidenceSuite(mount);

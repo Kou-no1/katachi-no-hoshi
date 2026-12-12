@@ -1,0 +1,21 @@
+.r01g .r01-quiz{min-width:0;margin-block:1rem;border:1px solid var(--r01-rule);border-radius:14px;background:var(--r01-surface)}
+.r01-quiz>summary{min-height:52px;padding:.75rem .9rem;font-weight:750;cursor:pointer;box-sizing:border-box;overflow-wrap:anywhere}
+.r01-quiz[open]>summary{border-bottom:1px solid var(--r01-rule)}
+.r01-quiz-body{padding:clamp(.65rem,2.5vw,1.25rem);min-width:0}
+.r01-quiz-body h2{margin:.7rem 0 .3rem;font-size:1.15rem}
+.r01-quiz-body p{margin:.6rem 0;overflow-wrap:anywhere}
+.r01-quiz-levels,.r01-quiz-choices,.r01-quiz-actions{display:grid;gap:.5rem;grid-template-columns:repeat(3,minmax(0,1fr));margin-block:.75rem}
+.r01-quiz button{min-height:48px;min-width:0;padding:.6rem;border:1.5px solid #8a9eb5;border-radius:10px;background:#f3f7fb;color:#20314e;font:inherit;font-weight:650;line-height:1.5;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.r01-quiz button[aria-pressed="true"]{outline:2px solid #31588a;outline-offset:1px;border-color:#31588a;background:#e2edf7}
+.r01-quiz button:focus-visible{outline:3px solid #99651d;outline-offset:3px}
+.r01-quiz button:disabled{cursor:default;opacity:.75}
+.r01-quiz button[data-quiz-check]:not(:disabled),.r01-quiz button[data-quiz-next]:not(:disabled){background:#31588a;color:white;border-color:#31588a}
+.r01-quiz button[hidden]{display:none}
+.r01-quiz-choices button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem}
+.r01-quiz-choices strong{font-size:1.15rem}
+.r01-quiz-choices span{font-size:.85rem}
+.r01-quiz [data-quiz-feedback]:not(:empty){border-inline-start:4px solid #31588a;padding:.65rem;background:#edf3f8;color:#20314e}
+.r01-quiz [data-quiz-feedback][data-status="retry"]{border-inline-start-color:#99651d;background:#f7f0e3}
+@media(max-width:42.99rem){.r01-quiz-choices,.r01-quiz-actions{grid-template-columns:minmax(0,1fr)}.r01-quiz-choices button{flex-direction:row;justify-content:flex-start;gap:.7rem;text-align:left}}
+@media(max-width:26rem){html[data-text-size='large'] .r01-quiz-levels{grid-template-columns:minmax(0,1fr)}}
+@media(forced-colors:active){.r01-quiz button{background:ButtonFace;color:ButtonText;border-color:ButtonText}.r01-quiz button[aria-pressed="true"]{outline-color:Highlight;border-color:Highlight}.r01-quiz button:focus-visible{outline-color:Highlight}.r01-quiz [data-quiz-feedback]:not(:empty){background:Canvas;color:CanvasText;border-inline-start-color:CanvasText}}
