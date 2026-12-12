@@ -184,3 +184,14 @@
 @media(max-width:42.99rem){.r01-parent-groups{grid-template-columns:minmax(0,1fr)}.r01-parent-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:26rem){html[data-text-size='large'] .r01-parent-counts{grid-template-columns:minmax(0,1fr)}}
 @media(forced-colors:active){.r01g-parent,.r01-parent-counts>div,.r01-parent-group,.r01-parent-step{background:Canvas;color:CanvasText;border-color:CanvasText}.r01-parent-counts dd,.r01-parent-step [data-result="unrecorded"]{color:CanvasText}.r01-parent-step:focus-visible{outline-color:Highlight}}
+
+/* Three independent choices: no inferred completion or locked stages. */
+.r01-paper-cycle{min-width:0}
+.r01-paper-cycle-row{margin:.75rem 0;padding:.65rem;border:1px solid #c7d5e3;border-radius:12px;min-width:0;background:#fffdf8}
+.r01-paper-cycle-row h3{font-size:1rem;margin:0 0 .55rem;line-height:1.6;overflow-wrap:anywhere}
+.r01-paper-cycle-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.r01-paper-cycle-links a{display:flex;align-items:center;min-height:48px;min-width:0;padding:.65rem;box-sizing:border-box;border:1.5px solid #8a9eb5;border-radius:10px;background:#f3f7fb;color:#20314e;font-weight:700;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
+.r01-paper-cycle-links a:focus-visible{outline:3px solid #99651d;outline-offset:3px}
+.r01-paper-return-note{padding:.65rem;border-inline-start:4px solid #31588a;background:#edf3f8;color:#20314e;overflow-wrap:anywhere}
+@media(max-width:42.99rem){.r01-paper-cycle-links{grid-template-columns:minmax(0,1fr)}}
+@media(forced-colors:active){.r01-paper-cycle-row,.r01-paper-cycle-links a,.r01-paper-return-note{background:Canvas;color:CanvasText;border-color:CanvasText}.r01-paper-cycle-links a:focus-visible{outline-color:Highlight}}
