@@ -214,7 +214,7 @@ async function route() {
     cleanup = mountIndex(host, key, value, key==='check'&&params.getAll('paper').length===1?params.get('paper'):null);
     window.scrollTo(0, 0);
     const paperFocus=host.querySelector<HTMLElement>('[data-r01-paper-return-focus]');
-    if(paperFocus){paperFocus.focus({preventScroll:true});paperFocus.scrollIntoView({block:'start'});}
+    if(paperFocus){paperFocus.focus({preventScroll:true});paperFocus.scrollIntoView({block:'start',behavior:'instant'});}
     return;
   }
   const lab = task?.lab ?? (Object.hasOwn(modules, key) ? (key as LabId) : undefined);
