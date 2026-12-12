@@ -3,7 +3,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve, join, extname } from 'node:path';
 const maxBytes = 12 * 1024 * 1024;
 const safeExtensions = new Set(['.html','.js','.mjs','.css','.json','.webmanifest','.svg','.png','.jpg','.jpeg','.webp','.avif','.ico','.woff','.woff2','.ttf','.vtt','.srt','.txt','.wasm']);
-const required = ['index.html','manifest.webmanifest','pwa/icon-192.png','pwa/icon-512.png','pwa/icon-180.png', ...['contrast','course','deep','motion','paper','space','workshop'].map(s=>'r01-'+s+'/index.html')];
+const required = ['index.html','manifest.webmanifest','pwa/icon-192.png','pwa/icon-512.png','pwa/icon-180.png','r01-family-paper/index.html','r01-family-paper/worksheets.mjs', ...['contrast','course','deep','motion','paper','space','workshop'].map(s=>'r01-'+s+'/index.html')];
 const digest = data => createHash('sha256').update(data).digest('hex');
 
 async function walk(root, prefix='') {
