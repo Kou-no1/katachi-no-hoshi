@@ -32,7 +32,9 @@ export const STRIP_FACES = [
 export const STRIP_OPPOSITE=Object.freeze({A:'C',B:'F',C:'A',D:'E',E:'D',F:'B'});
 function pointQuestion(title:string,prompt:string,hint:string,reason:string,geometry:Person|Turn|Mirror,points:readonly Point[],answer:Point):Quiz {
   const screenSide=([x,y]:Point)=>'がめんの '+(x<0?'ひだり':x>0?'みぎ':y<0?'うえ':'した');
-  const choices=points.map((p,i)=>({id:keys[i],label:geometry.kind==='person'?screenSide(p):position(p),point:p}));
+  const labelFor=(p:Point)=>geometry.kind==='person'?screenSide(p):geometry.kind==='turn'?
+    'O から '+position([p[0]-geometry.origin[0],p[1]-geometry.origin[1]]):'ずの まんなかから '+position(p);
+  const choices=points.map((p,i)=>({id:keys[i],label:labelFor(p),point:p}));
   const correct=choices.filter(c=>eq(c.point,answer));
   if(points.length!==3||new Set(points.map(p=>p.join(','))).size!==3||correct.length!==1)throw Error('invalid mini quiz choices');
   return {title,prompt,hint,reason,geometry,choices,correct:correct[0].id};
@@ -67,8 +69,8 @@ const bank:Record<MiniTopic,readonly Quiz[]>={
     turnQuiz('中心が ちがう 180°',[1,0],[-1,-1],2,[[3,1],[-3,1],[1,2]],'O を はさんで まはんたい。O から みぎ2、した1に なるよ。'),
   ],
   mirror:[
-    mirrorQuiz('たての おりめ',[-2,-1],'x',0,[[2,-1],[2,1],[1,-1]],'たての おりめの はんたいがわへ、みぎに 2マス。たかさは おなじ。'),
-    mirrorQuiz('よこの おりめ',[1,-2],'y',0,[[-1,2],[1,-1],[1,2]],'よこの おりめの はんたいがわへ、したに 2マス。よこの ばしょは おなじ。'),
+    mirrorQuiz('たての おりめ',[-2,-1],'x',0,[[2,-1],[2,1],[1,-1]],'おりめから みぎに 2マス。もとの てんと たかさは おなじ。'),
+    mirrorQuiz('よこの おりめ',[1,-2],'y',0,[[-1,2],[1,-1],[1,2]],'おりめから したに 2マス。もとの てんと よこの ばしょは おなじ。'),
     mirrorQuiz('おりめが うごく',[-1,1],'x',1,[[2,1],[3,1],[3,-1]],'おりめは 中心より みぎ1マス。もとの てんは おりめの ひだり2マスだから、みぎ2マスの てんと かさなる。'),
   ],
   net:[
@@ -101,7 +103,7 @@ export function quizFigure(q:Quiz,selected:string|null=null,solved=false):string
     desc='上から見た人物。'+direction+'を向く。';
     drawing='<g transform="rotate('+(g.turns*90)+' 160 116)" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"><path d="M160 29L151 41H169Z" fill="#d7a450"/><rect x="143" y="104" width="34" height="40" rx="10" fill="'+blue+'"/><circle cx="160" cy="86" r="18" fill="#efd5a7"/><path d="M143 116H104M177 116H216M151 144V164M169 144V164" fill="none"/></g>'+tx(160,218,direction+'を むく');
   }else if(g.kind==='turn'){
-    desc='方眼の回転中心は '+position(g.origin)+'。元の点は '+position(g.point)+'。';
+    desc='方眼の回転中心Oは図の中央から '+position(g.origin)+'。元の点はOから '+position([g.point[0]-g.origin[0],g.point[1]-g.origin[1]])+'。';
     drawing=grid()+originMark(g.origin)+sourceMark(g.point)+tx(160,18,g.turns===1?'みぎへ 90°':g.turns===3?'ひだりへ 90°':'180°');
   }else if(g.kind==='mirror'){
     const offsetText=g.offset===0?'中心を通る': '中心から'+(g.axis==='x'?(g.offset>0?'右':'左'):(g.offset>0?'下':'上'))+Math.abs(g.offset)+'マス';

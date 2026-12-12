@@ -6,6 +6,7 @@ describe('R01 mini quiz geometry',()=>{
     expect(turnPoint([0,-2],[0,0],1)).toEqual([2,0]);
     expect(turnPoint([2,-1],[0,0],3)).toEqual([-1,-2]);
     expect(turnPoint([-1,-1],[1,0],2)).toEqual([3,1]);
+    expect(miniQuestions('rotate')[2].choices[0].label).toBe('O から みぎ 2マス、した 1マス');
     for(const origin of [[0,0],[1,-1]] as const)for(const p of [[-2,1],[1,2],[0,0]] as const){
       for(const turns of [1,2,3]){const q=turnPoint(p,origin,turns);expect((q[0]-origin[0])**2+(q[1]-origin[1])**2).toBe((p[0]-origin[0])**2+(p[1]-origin[1])**2);}
       expect(turnPoint(p,origin,4)).toEqual(p);
