@@ -2,8 +2,8 @@
 export const GUIDE_JUMPS=[
  {id:'worked',selector:'[data-r01-mini]',label:'ずを うごかす'},
  {id:'quiz',selector:'[data-r01-quiz]',label:'もんだいを とく'},
- {id:'mixed',selector:'[data-r01-mix]',label:'回す？ うつす？'},
- {id:'paper',selector:'[data-r01-paper-cycle]',label:'紙で ためす'},
+ {id:'mixed',selector:'[data-r01-mix]',label:'まわす？ うつす？'},
+ {id:'paper',selector:'[data-r01-paper-cycle]',label:'かみで ためす'},
  {id:'options',selector:'[data-r01-options]',label:'ほかの やりかた'},
 ] as const;
 type JumpId=typeof GUIDE_JUMPS[number]['id'];
