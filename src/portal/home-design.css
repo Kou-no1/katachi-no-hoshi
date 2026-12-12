@@ -124,12 +124,20 @@ body .atlas-header .portal-nav a[aria-current='page'] {
 .portal-page .atlas-home .r01g-home { margin-block: 0 2rem; }
 .atlas-home .r01g-home-heading { margin-bottom: 1rem; }
 .atlas-home .r01g-home-heading h2,
-.atlas-home .atlas-section-head h2 { display: flex; align-items: center; gap: .6rem; }
+.atlas-home .atlas-section-head h2 {
+  display: block;
+  position: relative;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-inline-start: calc(5px + .6rem);
+}
 .atlas-home .r01g-home-heading h2::before,
 .atlas-home .atlas-section-head h2::before {
   content: '';
   display: block;
-  flex: none;
+  position: absolute;
+  inset-inline-start: 0;
+  top: .25em;
   width: 5px;
   height: 1.15em;
   border-radius: 3px;
@@ -182,7 +190,8 @@ body .atlas-header .portal-nav a[aria-current='page'] {
   .portal-page .home-hero-name { margin-bottom: .25rem; font-size: .85rem; }
   .portal-page .home-hero h1 { font-size: clamp(1.5rem, 6vw, 1.9rem); line-height: 1.4; }
   .portal-page .home-hero-sub { margin-top: .3rem; font-size: .85rem; line-height: 1.65; }
-  .home-hero-art { grid-area: 2 / 1; height: auto; aspect-ratio: 8 / 3; }
+  /* Keep y >= 160 of the 1600x900 source: animated blocks reach y = 195. */
+  .home-hero-art { grid-area: 2 / 1; height: auto; aspect-ratio: 80 / 37; }
   .home-hero-art img, .home-hero-art video { width: 100%; height: 100%; object-fit: cover; object-position: center bottom; }
   .home-hero-actions { gap: .3rem .8rem; margin-block: .7rem 1.3rem; }
   .home-hero-start { flex-basis: 100%; width: 100%; }

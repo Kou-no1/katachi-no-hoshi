@@ -305,6 +305,16 @@ async function motionSuite(mount) {
       await top(page);
       await imageReady(page, mount, width);
       await playing(page, mount, width);
+      if (width === 390) {
+        // The supplied movie reaches its highest geometry near 8.125 seconds.
+        // Capture that actual playing frame to review the mobile crop.
+        await page.locator('[data-hero-video]').evaluate(video => { video.currentTime = 8.125; });
+        await page.waitForFunction(() => {
+          const hero = document.querySelector('[data-home-hero]'), video = hero?.querySelector('[data-hero-video]');
+          return !!video && !video.seeking && video.currentTime >= 8.125 && video.readyState >= 2 && !video.paused && !video.error && hero.hasAttribute('data-hero-playing');
+        });
+        await page.screenshot({ path: join(output, labelOf(mount) + '-390-motion-late.png') });
+      }
     }
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await still(page);
