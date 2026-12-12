@@ -4,6 +4,7 @@ import { guideEntry, guidePage, GUIDE_UNIT_TOPICS } from './r01-guide';
 import './r01-guide.css';
 import './home-design.css';
 import { mountHomeHero } from './home-hero';
+import { COURSE_PREFIX, COURSE_RESET, refreshTopicHistory } from './r01-topic-history';
 import { researchLinks, researchUnit } from './research';
 import { growthSummary, learnerGrowth, revisitHref, stampMark } from './learner-growth';
 import { LEARNING_LABS, labCompletedCount } from '../curriculum';
@@ -339,10 +340,21 @@ export function mountIndex(host: HTMLElement, section: string, filter: string) {
       html = curriculumIndex(section, filter, directoryGroup(), taskList);
     }
     host.innerHTML = '<div class="portal-page">' + html + '</div>';
+    refreshTopicHistory(host);
     stopHero = mountHomeHero(host);
     host.dispatchEvent(new Event('material-render'));
   }
   render();
+  if (section === 'home' || section === 'check') {
+    const refresh = () => refreshTopicHistory(host);
+    window.addEventListener('storage', event => {
+      if (event.key === null || event.key === COURSE_RESET || event.key.startsWith(COURSE_PREFIX)) refresh();
+    }, { signal: abort.signal });
+    window.addEventListener('pageshow', refresh, { signal: abort.signal });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refresh();
+    }, { signal: abort.signal });
+  }
   const stopPreferences = mountHomePreferences(host, (selected) => {
     prefs = selected;
     try {

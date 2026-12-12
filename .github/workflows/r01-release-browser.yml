@@ -7,6 +7,7 @@ on:
       - feature/r01-home-v026
       - feature/r01-start-v027
       - feature/r01-hero-v028
+      - feature/r01-topic-history-v029
   workflow_dispatch:
 
 permissions:

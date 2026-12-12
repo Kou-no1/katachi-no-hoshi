@@ -119,6 +119,53 @@ async function layoutSuite(mount, width, size) {
   } finally { await context.close(); }
 }
 
+async function topicHistorySuite(mount) {
+  const label = mount === '/' ? 'root' : 'nested';
+  const {context,page}=await makePage(mount,320,'large');
+  const prefix='manabitane:katachi:r01-course:v1:attempt:',reset='manabitane:katachi:r01-course:v1:reset';
+  const slot=topic=>page.locator('[data-r01-topic-history="'+topic+'"]');
+  const row=(id,step,seed,flags={})=>({version:1,id,step,seed,started:1,updated:2,hint:false,support:false,wrong:false,reveal:false,complete:true,...flags});
+  let writer;
+  try {
+    assert.equal(await page.locator('[data-r01-topic-history]:visible').count(),0,'no invented history');
+    writer=await context.newPage();
+    await writer.goto(origin+mount+'#home');
+    const rows=[row('qa-points-001','points',7),row('qa-lines-0001','lines',44,{started:3,updated:4,hint:true,complete:false}),
+      row('qa-rotate-001','rotate',11,{wrong:true}),row('qa-mirror-001','mirror',8,{reveal:true}),row('qa-fold-00001','fold-one',11,{complete:false,wrong:true}),
+      row('qa-net-000001','net',17,{complete:false}),row('qa-bad-seed01','compose',999)];
+    await writer.evaluate(({prefix,rows})=>{for(const r of rows)localStorage.setItem(prefix+r.id,JSON.stringify(r));},{prefix,rows});
+    await page.waitForFunction(()=>document.querySelector('[data-r01-topic-history="lines"]')?.getAttribute('data-result')==='help-only');
+    assert.match(await slot('lines').textContent(),/せんを つなぐ.*てがかりを みた/);
+    assert.equal(await slot('rotate').getAttribute('data-result'),'supported');
+    assert.equal(await slot('mirror').getAttribute('data-result'),'observed');
+    assert.equal(await slot('fold').getAttribute('data-result'),'retry');
+    assert.equal(await slot('net').isVisible(),false);
+    assert.equal(await slot('compose').isVisible(),false);
+    assert.equal(await slot('school').count(),0);
+    await fits(page,'[data-r01-home-topic]',320);
+    await page.locator('.r01g-home').screenshot({path:join(output,label+'-topic-history-320-large.png')});
+    const before=await savedState(page);
+    await page.locator('[data-r01-home-topic="rotate"]').click();
+    await page.locator('[data-r01-guide="detail"]').waitFor();
+    assert.match(await slot('rotate').textContent(),/やりなおしで できた/);
+    await page.locator('.r01g-footer a[href="#home"]').click();
+    await settled(page);
+    assert.deepEqual(await savedState(page),before,'history viewing never writes learning credit');
+    // The existing reset generation is authoritative, even if old keys remain.
+    await writer.evaluate(reset=>localStorage.setItem(reset,'qa-reset-generation'),reset);
+    await page.waitForFunction(()=>document.querySelectorAll('[data-r01-topic-history]:not([hidden])').length===0);
+    const valid=row('qa-new-net001','net',17,{epoch:'qa-reset-generation'});
+    await writer.evaluate(({prefix,valid})=>localStorage.setItem(prefix+valid.id,JSON.stringify(valid)),{prefix,valid});
+    await page.waitForFunction(()=>document.querySelector('[data-r01-topic-history="net"]')?.getAttribute('data-result')==='direct');
+    assert.equal(await slot('lines').isVisible(),false);
+    const saved=await savedState(page);
+    await page.reload();await settled(page);
+    assert.equal(await slot('net').getAttribute('data-result'),'direct');
+    assert.deepEqual(await savedState(page),saved,'reload does not alter existing journal');
+    report(label+' topic journal: actual step, support/reveal/retry, reset epoch, cross-tab refresh, 320px large and no writes');
+  }finally{await writer?.close();await context.close();}
+}
+
 async function navigationSuite(mount) {
   const label = mount === '/' ? 'root' : 'nested';
   const { context, page } = await makePage(mount);
@@ -238,6 +285,7 @@ try {
     await navigationSuite(mount);
     await preferencesSuite(mount);
     await growthSuite(mount);
+    await topicHistorySuite(mount);
   }
   assert.deepEqual(errors, [], 'no application exceptions or failed local resources');
   await writeFile(join(output, 'report.json'), JSON.stringify({ ok: true, browser: browser.version(), results, errors }, null, 2));
