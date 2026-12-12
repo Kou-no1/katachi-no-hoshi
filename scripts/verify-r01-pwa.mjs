@@ -221,6 +221,15 @@ async function suite(mount,width,label){
     assert.equal(await page.locator('[data-quiz-level="1"]').getAttribute('aria-pressed'),'true');
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeExample);
     report(label+' offline mini quiz wrong, hint, correct and next without saved writes');
+    for(const [topic,correct] of [['lines','B'],['compose','B'],['fold','A'],['blocks','B']]){
+      await visit(page,site,'#check/'+topic,'[data-r01-quiz="'+topic+'"] > summary');
+      await page.locator('[data-r01-quiz="'+topic+'"] > summary').click();
+      await page.locator('[data-quiz-choice="'+correct+'"]').click();
+      await page.locator('[data-quiz-check]').click();
+      assert.equal(await page.locator('[data-quiz-feedback]').getAttribute('data-status'),'correct');
+      assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeExample);
+    }
+    report(label+' offline all four new mini quiz topics without record writes');
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     await page.locator('[data-number]').fill('４');
     await page.reload();await page.locator('[data-number]').waitFor();

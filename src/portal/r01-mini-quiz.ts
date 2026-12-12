@@ -1,6 +1,10 @@
 /** Three freely selectable practice questions per topic. No journal or mastery writes. */
-import { isMiniTopic, type MiniTopic, cw, mirrorX, NET_FACES, NET_OPPOSITE } from './r01-mini-lab';
+import { type MiniTopic, cw, mirrorX, NET_FACES, NET_OPPOSITE } from './r01-mini-lab';
 import './r01-mini-quiz.css';
+import { EXTRA_TOPICS, extraBank, extraFigure, type ExtraTopic, type ExtraGeometry } from './r01-mini-quiz-extra';
+export const QUIZ_TOPICS=['left-right','rotate','mirror','net',...EXTRA_TOPICS] as const;
+export type QuizTopic=MiniTopic|ExtraTopic;
+export function isQuizTopic(value:unknown):value is QuizTopic{return typeof value==='string' && QUIZ_TOPICS.includes(value as QuizTopic);}
 type Point = readonly [number,number];
 type Face = keyof typeof NET_OPPOSITE;
 type Choice = { id: string; label: string; point?: Point; face?: Face };
@@ -8,7 +12,7 @@ type Person = { kind:'person'; turns:0|2|1; hand:'right'|'left' };
 type Turn = { kind:'turn'; origin:Point; point:Point; turns:1|2|3 };
 type Mirror = { kind:'mirror'; point:Point; axis:'x'|'y'; offset:number };
 type Net = { kind:'net'; base:Face; layout:'cross'|'strip' };
-type Geometry = Person|Turn|Mirror|Net;
+type Geometry = Person|Turn|Mirror|Net|ExtraGeometry;
 export type Quiz = { title:string; prompt:string; hint:string; reason:string; geometry:Geometry; choices:readonly Choice[]; correct:string };
 const keys=['A','B','C'] as const;
 const position=([x,y]:Point)=> (x===0?'よこは 中心':x<0?'ひだり '+(-x)+'マス':'みぎ '+x+'マス')+'、'+(y===0?'たては 中心':y<0?'うえ '+(-y)+'マス':'した '+y+'マス');
@@ -57,7 +61,8 @@ function netQuiz(title:string,base:Face,layout:Net['layout'],faces:readonly Face
   if(faces.length!==3||new Set(faces).size!==3||faces.includes(base)||!faces.includes(opposite))throw Error('invalid net quiz');
   return {title,prompt:base+' と むかいあう めんは どれかな？',hint:'えらんだ めんを そこに して、まわりの めんを たちあげよう。',reason,geometry:{kind:'net',base,layout},choices,correct:choices.find(c=>c.face===opposite)!.id};
 }
-const bank:Record<MiniTopic,readonly Quiz[]>={
+const bank:Record<QuizTopic,readonly Quiz[]>={
+  ...extraBank,
   'left-right':[
     personQuiz(0,'right',[[-2,0],[2,0],[0,2]],'おなじ むき','ひとは うえを むいているから、みぎ手は がめんの みぎがわ。'),
     personQuiz(2,'right',[[0,-2],[2,0],[-2,0]],'はんぶん まわる','ひとは したを むいているから、ひと じしんの みぎ手は がめんの ひだりがわ。'),
@@ -79,7 +84,7 @@ const bank:Record<MiniTopic,readonly Quiz[]>={
     netQuiz('ちがう てんかいず','D','strip',['E','C','F'],'4つ よこに つながった めんを まくと、D と E が りょうはしを ふさぐ。'),
   ],
 };
-export function miniQuestions(topic:MiniTopic):readonly Quiz[] {return bank[topic];}
+export function miniQuestions(topic:QuizTopic):readonly Quiz[] {return bank[topic];}
 const esc=(v:string)=>v.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const ink='#29496c',gold='#99651d',paper='#fffdf8',blue='#b8d4ec';
 const unit=28,ox=160,oy=116;
@@ -97,6 +102,7 @@ const sourceMark=(p:Point)=>'<circle cx="'+px(p)+'" cy="'+py(p)+'" r="6" fill="'
 /** Selection is independent of correctness. Only reveal the true answer after a correct check. */
 export function quizFigure(q:Quiz,selected:string|null=null,solved=false):string {
   const g=q.geometry;
+  if(g.kind==='extra')return extraFigure({...q,geometry:g},selected,solved);
   let desc='',drawing='';
   if(g.kind==='person'){
     const direction=['うえ','みぎ','した'][g.turns];
@@ -129,10 +135,10 @@ export function quizFigure(q:Quiz,selected:string|null=null,solved=false):string
   return '<svg class="r01-mini-figure" viewBox="0 0 320 224" role="img" aria-label="'+esc(desc)+'" focusable="false"><rect x="1" y="1" width="318" height="222" rx="12" fill="'+paper+'" stroke="#cfdae4"/>'+drawing+'</svg>';
 }
 function choices(q:Quiz){
-  return q.choices.map(c=>'<button type="button" data-quiz-choice="'+c.id+'" aria-pressed="false"><strong>'+c.id+'</strong><span>'+esc(c.label)+'</span></button>').join('');
+  return q.choices.map(c=>'<button type="button" data-quiz-choice="'+c.id+'" aria-pressed="false" aria-label="'+esc(c.id+' '+c.label)+'"><strong>'+c.id+'</strong><span>'+esc(q.geometry.kind==='extra'&&q.geometry.options.find(o=>o.label===c.label)?.picture ? 'ずを えらぶ' : c.label)+'</span></button>').join('');
 }
 export function miniQuiz(topic:string):string {
-  if(!isMiniTopic(topic))return '';
+  if(!isQuizTopic(topic))return '';
   const qs=miniQuestions(topic),q=qs[0];
   return '<details class="r01-quiz" data-r01-quiz="'+topic+'"><summary>じぶんで よそうして こたえよう（3もん）</summary>'+
     '<div class="r01-quiz-body"><p>3つの もんだいから えらぼう。じかんの せいげんは ないよ。</p>'+
@@ -148,7 +154,7 @@ type State={level:number; selected:string|null; solved:boolean; feedback:string;
 const initial=(level=0):State=>({level,selected:null,solved:false,feedback:'',status:'ready'});
 export function mountMiniQuiz(host:HTMLElement):()=>void {
   const abort=new AbortController(),states=new WeakMap<HTMLElement,State>();
-  function render(lab:HTMLElement,topic:MiniTopic,s:State,rebuild:boolean){
+  function render(lab:HTMLElement,topic:QuizTopic,s:State,rebuild:boolean){
     const q=miniQuestions(topic)[s.level];
     const get=<T extends HTMLElement>(selector:string)=>lab.querySelector<T>(selector)!;
     if(rebuild){
@@ -173,7 +179,7 @@ export function mountMiniQuiz(host:HTMLElement):()=>void {
     const b=event.target.closest<HTMLButtonElement>('button');
     const lab=b?.closest<HTMLElement>('[data-r01-quiz]');
     if(!b||!lab||b.disabled||!host.contains(lab))return;
-    const topic=lab.dataset.r01Quiz;if(!isMiniTopic(topic))return;
+    const topic=lab.dataset.r01Quiz;if(!isQuizTopic(topic))return;
     let s=states.get(lab)??initial();
     let rebuild=false,focus='';
     if(b.hasAttribute('data-quiz-level')){

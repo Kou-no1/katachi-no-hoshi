@@ -1,6 +1,6 @@
 import { describe,it,expect } from 'vitest';
-import { MINI_TOPICS, NET_FACES, NET_OPPOSITE } from './r01-mini-lab';
-import { miniQuestions, miniQuiz, quizFigure, turnPoint, reflectedPoint, handPoint, STRIP_FACES, STRIP_OPPOSITE } from './r01-mini-quiz';
+import { NET_FACES, NET_OPPOSITE } from './r01-mini-lab';
+import { QUIZ_TOPICS, miniQuestions, miniQuiz, quizFigure, turnPoint, reflectedPoint, handPoint, STRIP_FACES, STRIP_OPPOSITE } from './r01-mini-quiz';
 describe('R01 mini quiz geometry',()=>{
   it('calculates clockwise, counterclockwise and half turns around the specified origin',()=>{
     expect(turnPoint([0,-2],[0,0],1)).toEqual([2,0]);
@@ -51,9 +51,9 @@ describe('R01 mini quiz geometry',()=>{
     }
     fold(NET_FACES,NET_OPPOSITE);fold(STRIP_FACES,STRIP_OPPOSITE);
   });
-  it('provides twelve distinct three-choice questions with independently reviewed answer keys',()=>{
-    const expected={'left-right':['B','C','A'],rotate:['B','C','A'],mirror:['A','C','B'],net:['B','C','A']};
-    for(const topic of MINI_TOPICS){
+  it('provides twenty-four distinct three-choice questions with independently reviewed answer keys',()=>{
+    const expected={'left-right':['B','C','A'],rotate:['B','C','A'],mirror:['A','C','B'],net:['B','C','A'],lines:['B','C','A'],compose:['B','A','C'],fold:['A','B','C'],blocks:['B','C','A']};
+    for(const topic of QUIZ_TOPICS){
       const qs=miniQuestions(topic);expect(qs).toHaveLength(3);expect(qs.map(q=>q.correct)).toEqual(expected[topic]);
       for(const q of qs){
         expect(q.choices.map(c=>c.id)).toEqual(['A','B','C']);expect(new Set(q.choices.map(c=>c.label)).size).toBe(3);
@@ -63,6 +63,6 @@ describe('R01 mini quiz geometry',()=>{
       }
       expect(miniQuiz(topic).match(/data-quiz-level=/g)).toHaveLength(3);
     }
-    for(const topic of ['school','blocks','constructor','__proto__',''])expect(miniQuiz(topic)).toBe('');
+    for(const topic of ['school','constructor','__proto__',''])expect(miniQuiz(topic)).toBe('');
   });
 });
