@@ -1,3 +1,4 @@
+import { focusGuideControl } from './r01-guide-jump';
 /** Explicit step-by-step diagrams based on the active mini-quiz geometry.
  * These are worked-answer hints, not attempts, animations, or saved progress.
  */
@@ -174,6 +175,6 @@ export function handleVisualHint(lab:HTMLElement,button:HTMLButtonElement,topic:
  const prev=panel.querySelector<HTMLButtonElement>('[data-visual-prev]')!,next=panel.querySelector<HTMLButtonElement>('[data-visual-next]')!;
  prev.disabled=index===0;next.disabled=index===frames.length-1;
  // Do not leave keyboard focus on a control that has just become disabled.
- if(button.disabled)(button===next?prev:next).focus({preventScroll:true});
+ if(button.disabled)focusGuideControl(button===next?prev:next);
  return true;
 }
