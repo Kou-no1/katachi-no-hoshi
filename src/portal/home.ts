@@ -7,7 +7,7 @@ import { mountHomeHero } from './home-hero';
 import { mountMiniLab } from './r01-mini-lab';
 import { mountMiniQuiz } from './r01-mini-quiz';
 import { mountTransformMix } from './r01-transform-mix';
-import { COURSE_PREFIX, COURSE_RESET, refreshTopicHistory } from './r01-topic-history';
+import { COURSE_PREFIX, COURSE_RESET, refreshTopicHistory, parentCoursePanel, courseRecommendationPanel } from './r01-topic-history';
 import { researchLinks, researchUnit } from './research';
 import { growthSummary, learnerGrowth, revisitHref, stampMark } from './learner-growth';
 import { LEARNING_LABS, labCompletedCount } from '../curriculum';
@@ -185,7 +185,7 @@ function records() {
   const history = portalProgress.history();
   const { completed, stamps } = growthSummary(history);
   return (
-    '<h1>学習記録</h1>' + learnerGrowth(history, 'records') +
+    '<h1>学習記録</h1>' + learnerGrowth(history, 'records') + parentCoursePanel() + courseRecommendationPanel() +
     '<h2>ときかたの記録</h2><p>このブラウザでたしかめた問題</p><div class="portal-metrics">' +
     [
       ['見た問題', s.seen],
@@ -351,7 +351,7 @@ export function mountIndex(host: HTMLElement, section: string, filter: string) {
   const stopMiniLab = mountMiniLab(host);
   const stopMiniQuiz = mountMiniQuiz(host);
   const stopTransformMix = mountTransformMix(host);
-  if (section === 'home' || section === 'check') {
+  if (section === 'home' || section === 'check' || section === 'records') {
     const refresh = () => refreshTopicHistory(host);
     window.addEventListener('storage', event => {
       if (event.key === null || event.key === COURSE_RESET || event.key.startsWith(COURSE_PREFIX)) refresh();
