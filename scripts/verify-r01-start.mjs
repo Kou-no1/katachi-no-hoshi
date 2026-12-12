@@ -1,0 +1,361 @@
+// Topic-start integration gate. Serves the real local build at root and project mounts.
+// Existing PWA/reset gates remain responsible for service-worker and reset-epoch behavior.
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { createReadStream } from 'node:fs';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
+import { resolve, join, extname, sep } from 'node:path';
+import { createRequire } from 'node:module';
+
+const { chromium } = createRequire(process.env.PLAYWRIGHT_PACKAGE || import.meta.url)('playwright');
+const dist = resolve('dist');
+const output = resolve(process.env.CHECK_OUTPUT || 'work/r01-release-browser/start');
+const nested = '/katachi-no-hoshi/';
+const portalKey = 'katachi-planet:portal:v2';
+const recordPrefix = 'manabitane:katachi:r01-course:v1:attempt:';
+const entries = [
+  { topic: 'lines', course: 'draw', step: 'points', index: 0, title: 'てんを うつす', engine: 'workshop', mode: 'points', variant: '', seed: 7, next: 8 },
+  { topic: 'left-right', course: 'turn', step: 'left-right', index: 0, title: 'みぎ・ひだり', engine: 'contrast', mode: 'left-right', variant: '', seed: 7, next: 8 },
+  { topic: 'compose', course: 'draw', step: 'compose', index: 2, title: 'かたちを つくる', engine: 'workshop', mode: 'compose', variant: '', seed: 18, next: 19 },
+  { topic: 'rotate', course: 'turn', step: 'rotate', index: 1, title: 'くるっと まわす', engine: 'contrast', mode: 'rotate', variant: '', seed: 11, next: 12 },
+  { topic: 'mirror', course: 'fold', step: 'mirror', index: 0, title: 'かがみの かたち', engine: 'contrast', mode: 'mirror', variant: '', seed: 8, next: 9 },
+  { topic: 'fold', course: 'fold', step: 'fold-one', index: 1, title: '1回 おって ひらく', innerTitle: 'おって ひらく', engine: 'workshop', mode: 'fold', variant: 'one', seed: 11, next: 12 },
+  { topic: 'blocks', course: 'space', step: 'total', index: 0, title: 'つみきの 全部の数', innerTitle: 'つみきの 数', engine: 'space', mode: 'count', variant: 'total', seed: 9, next: 10 },
+  { topic: 'net', course: 'space', step: 'net', index: 5, title: 'はこの 向かいの面', engine: 'space', mode: 'net', variant: '', seed: 17, next: 18 },
+];
+const topics = [...entries.map(e => e.topic), 'school'];
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.vtt': 'text/vtt', '.woff2': 'font/woff2' };
+const results = [], errors = [];
+let browser;
+await mkdir(output, { recursive: true });
+const server = createServer(async (req, res) => {
+  try {
+    let pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+    if (pathname.startsWith(nested)) pathname = '/' + pathname.slice(nested.length);
+    if (pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
+    const file = resolve(dist, '.' + pathname + (pathname.endsWith('/') ? 'index.html' : ''));
+    if (!file.startsWith(dist + sep)) { res.writeHead(403); return res.end(); }
+    const info = await stat(file);
+    if (!info.isFile()) { res.writeHead(404); return res.end(); }
+    const range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
+    const start = range ? Number(range[1]) : 0;
+    const end = range?.[2] ? Math.min(info.size - 1, Number(range[2])) : info.size - 1;
+    if (start > end || start >= info.size) { res.writeHead(416); return res.end(); }
+    const headers = { 'Content-Type': mime[extname(file)] || 'application/octet-stream', 'Content-Length': end - start + 1, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store' };
+    if (range) headers['Content-Range'] = `bytes ${start}-${end}/${info.size}`;
+    res.writeHead(range ? 206 : 200, headers);
+    if (req.method === 'HEAD') return res.end();
+    const stream = createReadStream(file, { start, end });
+    res.on('close', () => stream.destroy());
+    stream.on('error', () => res.destroy());
+    stream.pipe(res);
+  } catch { if (!res.headersSent) res.writeHead(404); res.end(); }
+});
+await new Promise((ok, fail) => { server.once('error', fail); server.listen(0, '127.0.0.1', ok); });
+const origin = 'http://127.0.0.1:' + server.address().port;
+const labelOf = mount => mount === '/' ? 'root' : 'nested';
+const report = (name, detail = {}) => { results.push({ name, ...detail }); console.log('PASS ' + name); };
+const plainText = locator => locator.evaluate(el => { const copy = el.cloneNode(true); copy.querySelectorAll('rt,rp').forEach(e => e.remove()); return copy.textContent.trim(); });
+const savedState = page => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])));
+const recordRows = page => page.evaluate(prefix => Object.keys(localStorage).filter(k => k.startsWith(prefix)).sort().map(k => JSON.parse(localStorage.getItem(k))), recordPrefix);
+const fixture = (entry, i = 0) => ({ version: 1, id: 'start-qa-' + entry.step + '-0001', step: entry.step, seed: entry.seed, started: 1700000000000 + i, updated: 1700000000010 + i, hint: false, support: false, wrong: false, reveal: false, complete: true });
+
+async function makePage(mount, width = 390, size = 'standard', rows = []) {
+  const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width < 1024, reducedMotion: 'reduce', locale: 'ja-JP', timezoneId: 'Asia/Tokyo', serviceWorkers: 'block' });
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  page.on('pageerror', error => errors.push(page.url() + ' ' + error.message));
+  page.on('response', response => { if (response.url().startsWith(origin + '/') && response.status() >= 400) errors.push(response.status() + ' ' + response.url()); });
+  await page.addInitScript(({ portalKey, recordPrefix, rows, size }) => {
+    // Do not access localStorage in the course's intentionally opaque-origin iframe.
+    if (window.top !== window || localStorage.getItem(portalKey)) return;
+    localStorage.setItem(portalKey, JSON.stringify({ version: 2, migratedV1: true, epoch: 'start-qa', episodes: [] }));
+    localStorage.setItem('katachi-planet:text-size', size);
+    localStorage.setItem('katachi-planet:ruby', 'on');
+    localStorage.setItem('katachi-planet:qa-preserve', 'existing-value');
+    for (const row of rows) localStorage.setItem(recordPrefix + row.id, JSON.stringify(row));
+  }, { portalKey, recordPrefix, rows, size });
+  const response = await page.goto(origin + mount + '#home');
+  assert.equal(response.status(), 200);
+  await page.locator('[data-r01-home-topic="lines"]').waitFor({ state: 'visible' });
+  return { context, page };
+}
+
+async function guide(page, mount, topic) {
+  await page.goto(origin + mount + '#check/' + topic);
+  await page.locator('[data-r01-start="' + topic + '"]').waitFor({ state: 'visible' });
+}
+
+async function fits(page, selector, width) {
+  const boxes = await page.locator(selector).evaluateAll(items => items.map(el => {
+    const b = el.getBoundingClientRect();
+    return { x: b.x, right: b.right, width: b.width, height: b.height, fits: el.scrollWidth <= el.clientWidth + 1 };
+  }));
+  assert.ok(boxes.length > 0, selector + ' exists');
+  for (const box of boxes) {
+    assert.ok(box.width >= 48 && box.height >= 48, selector + ' touch target: ' + JSON.stringify(box));
+    assert.ok(box.fits && box.x >= -1 && box.right <= width + 1, selector + ' fits: ' + JSON.stringify(box));
+  }
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'page has no horizontal overflow');
+}
+
+async function assertGuide(page, topic, width) {
+  const root = page.locator('[data-r01-guide="detail"]');
+  const primary = root.locator('a[data-r01-start]');
+  assert.equal(await primary.count(), 1, 'one start action');
+  assert.equal(await primary.getAttribute('data-r01-start'), topic);
+  assert.equal(await primary.getAttribute('href'), topic === 'school' ? '#courses' : './r01-course/index.html?topic=' + topic);
+  const options = root.locator('details[data-r01-options]');
+  assert.equal(await options.count(), 1);
+  assert.equal(await options.evaluate(el => el.open), false, 'alternatives start collapsed');
+  assert.equal(await options.locator('.r01g-step').count(), 3, 'three existing related activities retained');
+  for (const link of await options.locator('a').all()) assert.equal(await link.isVisible(), false, 'alternatives stay behind the disclosure');
+  const first = await primary.boundingBox(), second = await options.locator(':scope > summary').boundingBox();
+  assert.ok(first && second && first.y + first.height <= second.y + 1, 'start appears before other choices');
+  assert.ok((await plainText(root.locator('h1'))).length > 0, 'topic has a readable heading');
+  await fits(page, '[data-r01-start]', width);
+  await fits(page, '[data-r01-options] > summary', width);
+}
+
+async function assertLesson(page, entry, { topic = entry.topic, seed = entry.seed, focused = true } = {}) {
+  await page.locator('iframe.lesson-frame').waitFor({ state: 'visible' });
+  const inner = page.frameLocator('iframe.lesson-frame');
+  await inner.locator('h1').waitFor({ state: 'visible' });
+  assert.equal(await plainText(page.locator('.course-head h1')), entry.title);
+  assert.equal(await plainText(inner.locator('h1')), entry.innerTitle || entry.title);
+  assert.equal(await page.locator('nav.steps [aria-current="step"]').getAttribute('data-step'), String(entry.index));
+  assert.equal(await page.locator('iframe.lesson-frame').getAttribute('sandbox'), 'allow-scripts');
+  assert.equal(await page.locator('iframe.lesson-frame').getAttribute('title'), entry.title + ' の練習');
+  const handle = await page.locator('iframe.lesson-frame').elementHandle();
+  const frame = await handle.contentFrame();
+  const config = await frame.evaluate(() => window.__r01Course);
+  assert.equal(config.engine, entry.engine);
+  assert.equal(config.variant, entry.variant);
+  const query = new URLSearchParams(config.query);
+  assert.equal(query.get(entry.engine === 'contrast' ? 'topic' : 'mode'), entry.mode);
+  assert.equal(query.get('seed'), String(seed));
+  const engineRoot = '#' + entry.engine;
+  const active = entry.engine === 'contrast' ? '[data-topic="' + entry.mode + '"]' : '[data-mode="' + entry.mode + '"]';
+  assert.equal(await inner.locator(engineRoot + ' ' + active).getAttribute('aria-pressed'), 'true', 'the actual embedded exercise uses the requested mode');
+  if (entry.variant === 'one') assert.equal(await inner.locator('[data-act="one"]').getAttribute('aria-pressed'), 'true');
+  if (entry.variant === 'total') assert.equal(await inner.locator('[data-act="total"]').getAttribute('aria-pressed'), 'true');
+  if (focused) {
+    assert.equal(await page.locator('#course').getAttribute('data-entry-topic'), topic);
+    assert.equal(await page.locator('[data-topic-return]').getAttribute('href'), '../#check/' + topic);
+    assert.equal(await page.locator('[data-course-sequence]').evaluate(el => el.open), false);
+    assert.equal(await page.locator('nav.steps').isVisible(), false, 'other course steps are initially collapsed');
+  } else {
+    assert.equal(await page.locator('[data-course-sequence]').count(), 0, 'legacy course keeps its original step navigation');
+    assert.equal(await page.locator('nav.steps').isVisible(), true);
+  }
+  return { inner, config };
+}
+
+async function layoutSuite(mount, width, size) {
+  const name = labelOf(mount) + '-' + width + '-' + size;
+  const { context, page } = await makePage(mount, width, size);
+  try {
+    const before = await savedState(page);
+    for (const topic of topics) {
+      await guide(page, mount, topic);
+      assert.equal(await page.locator('html').getAttribute('data-text-size'), size);
+      await assertGuide(page, topic, width);
+      if (topic === 'rotate' && ((width === 390 || width === 1280) || (width === 320 && size === 'large'))) {
+        await page.evaluate(async () => { await document.fonts.ready; });
+        await page.screenshot({ path: join(output, name + '-guide.png'), fullPage: true });
+      }
+    }
+    // Keyboard activation verifies the real native disclosure, without forced clicks.
+    const summary = page.locator('[data-r01-options] > summary');
+    await summary.focus();
+    await summary.press('Enter');
+    assert.equal(await page.locator('[data-r01-options]').evaluate(el => el.open), true);
+    assert.ok(await page.locator('[data-r01-options] .r01g-step').first().isVisible());
+    assert.deepEqual(await savedState(page), before, 'reading guides and alternatives creates no saved learning state');
+    report(name + ' all 9 guides: one start, retained alternatives, touch targets, no overflow');
+  } finally { await context.close(); }
+}
+
+async function navigationSuite(mount) {
+  const label = labelOf(mount);
+  const { context, page } = await makePage(mount);
+  try {
+    const before = await savedState(page);
+    for (const entry of entries) {
+      await guide(page, mount, entry.topic);
+      await page.locator('[data-r01-start="' + entry.topic + '"]').click();
+      await page.waitForURL(origin + mount + 'r01-course/index.html?topic=' + entry.topic);
+      await assertLesson(page, entry);
+      assert.deepEqual(await savedState(page), before, 'opening ' + entry.topic + ' creates no record/cursor/draft');
+      if (entry.topic === 'rotate') {
+        await page.evaluate(async () => { await document.fonts.ready; });
+        await page.screenshot({ path: join(output, label + '-390-focused-course.png'), fullPage: true });
+      }
+      await page.locator('[data-topic-return]').click();
+      await page.waitForURL(origin + mount + '#check/' + entry.topic);
+      await page.locator('[data-r01-start="' + entry.topic + '"]').waitFor({ state: 'visible' });
+      report(label + ' ' + entry.topic + ' → exact lesson and same-topic return', { step: entry.step, index: entry.index });
+    }
+    await guide(page, mount, 'school');
+    await page.locator('[data-r01-start="school"]').click();
+    await page.waitForURL(origin + mount + '#courses');
+    await page.locator('main h1').waitFor();
+    assert.equal(await plainText(page.locator('main h1')), '学年・科目');
+    assert.equal(await page.locator('iframe.lesson-frame').count(), 0);
+    assert.deepEqual(await savedState(page), before, 'all nine starts preserve saved state until evidence exists');
+    report(label + ' school → existing grade/subject courses');
+  } finally { await context.close(); }
+}
+
+async function focusedLayoutSuite(mount) {
+  const label = labelOf(mount);
+  const { context, page } = await makePage(mount, 320);
+  try {
+    const before = await savedState(page);
+    for (const topic of ['blocks', 'net']) {
+      const entry = entries.find(e => e.topic === topic);
+      await guide(page, mount, topic);
+      await page.locator('[data-r01-start="' + topic + '"]').click();
+      await assertLesson(page, entry);
+      await fits(page, '[data-topic-return]', 320);
+      await fits(page, '[data-course-sequence] > summary', 320);
+      if (topic === 'net') {
+        await page.evaluate(async () => { await document.fonts.ready; });
+        await page.screenshot({ path: join(output, label + '-320-focused-net.png'), fullPage: true });
+      }
+      await page.locator('[data-topic-return]').click();
+      await page.waitForURL(origin + mount + '#check/' + topic);
+      await page.locator('[data-r01-start="' + topic + '"]').waitFor({ state: 'visible' });
+    }
+    assert.deepEqual(await savedState(page), before, 'narrow-screen entry and return create no saved state');
+    report(label + ' 320px blocks/net: return and course disclosure touch targets, no overflow, real return');
+  } finally { await context.close(); }
+}
+
+async function routingSuite(mount) {
+  const label = labelOf(mount);
+  const { context, page } = await makePage(mount);
+  const courseURL = query => origin + mount + 'r01-course/index.html?' + query;
+  try {
+    const before = await savedState(page);
+    for (const course of ['draw', 'turn', 'fold', 'space']) {
+      await page.goto(courseURL('course=' + course));
+      await assertLesson(page, entries.find(e => e.course === course && e.index === 0), { focused: false });
+      report(label + ' legacy ' + course + ' starts at its original first step');
+    }
+    const badTopics = ['', 'unknown', 'school', '__proto__', 'constructor', 'toString', '<svg/onload=window.__startInjected=1>'];
+    for (const topic of badTopics) {
+      await page.goto(courseURL(new URLSearchParams({ topic }).toString()));
+      await page.locator('[data-course="draw"]').waitFor({ state: 'visible' });
+      assert.equal(await plainText(page.locator('#course h1')), 'じぶんの コースを えらぼう');
+      assert.equal(await page.locator('iframe.lesson-frame').count(), 0);
+      assert.equal(await page.locator('#course').getAttribute('data-entry-topic'), null);
+      assert.equal(await page.evaluate(() => window.__startInjected), undefined);
+    }
+    report(label + ' 7 invalid/inherited/injected topic values safely reach chooser');
+    const rotate = entries.find(e => e.topic === 'rotate');
+    await page.goto(courseURL('topic=rotate&course=draw'));
+    await assertLesson(page, rotate);
+    await page.goto(courseURL('topic=__proto__&course=fold'));
+    await assertLesson(page, entries.find(e => e.topic === 'mirror'), { focused: false });
+    await page.goto(courseURL('view=records&topic=rotate&course=draw'));
+    await page.locator('.record-metrics').waitFor({ state: 'visible' });
+    assert.equal(await plainText(page.locator('#course h1')), '図形の れんしゅう記録');
+    assert.equal(await page.locator('.record-metrics strong').first().innerText(), '0');
+    assert.equal(await page.locator('iframe.lesson-frame').count(), 0);
+    assert.deepEqual(await savedState(page), before);
+    report(label + ' URL precedence records > valid topic > legacy course > chooser');
+  } finally { await context.close(); }
+}
+
+async function historySuite(mount) {
+  const { context, page } = await makePage(mount, 390, 'standard', entries.map(fixture));
+  try {
+    const before = await savedState(page);
+    for (const entry of entries) {
+      await guide(page, mount, entry.topic);
+      await page.locator('[data-r01-start="' + entry.topic + '"]').click();
+      await assertLesson(page, entry, { seed: entry.next });
+      assert.deepEqual(await savedState(page), before, 'existing ' + entry.step + ' record stays byte-identical');
+    }
+    report(labelOf(mount) + ' all 8 starts use the next saved condition without changing history');
+  } finally { await context.close(); }
+}
+
+async function evidenceSuite(mount) {
+  const entry = entries.find(e => e.topic === 'rotate');
+  const old = fixture(entry);
+  const { context, page } = await makePage(mount, 390, 'standard', [old]);
+  try {
+    const before = await savedState(page);
+    await guide(page, mount, entry.topic);
+    await page.locator('[data-r01-start="rotate"]').click();
+    const { inner } = await assertLesson(page, entry, { seed: 12 });
+    await inner.locator('[data-act="hint"]').click();
+    await page.waitForFunction(prefix => Object.keys(localStorage).filter(k => k.startsWith(prefix)).length === 2, recordPrefix);
+    const rowsAfterHint = await recordRows(page);
+    const observed = rowsAfterHint.find(row => row.id !== old.id);
+    assert.equal(observed.step, 'rotate', 'non-first topic writes its mapped step');
+    assert.equal(observed.seed, 12);
+    assert.equal(observed.hint, true);
+    assert.equal(observed.complete, false);
+    // Fixed, reviewed seed 12: A is the left rotation, B is the right rotation.
+    assert.equal(await inner.locator('.condition strong').innerText(), '左へ 90°');
+    await inner.locator('[data-choice="A"]').click();
+    await inner.locator('[data-act="check"]').click();
+    await inner.locator('[data-choice="A"].correct').waitFor();
+    await inner.locator('[data-act="compare"]').click();
+    assert.equal(await inner.locator('.condition strong').innerText(), '右へ 90°');
+    await inner.locator('[data-choice="B"]').click();
+    await inner.locator('[data-act="check"]').click();
+    await inner.locator('[data-choice="B"].correct').waitFor();
+    await page.waitForFunction(({ prefix, id }) => JSON.parse(localStorage.getItem(prefix + id) || 'null')?.complete === true, { prefix: recordPrefix, id: observed.id });
+    // Another real help interaction reports evidence again; it must merge into this trial.
+    await inner.locator('.comparison details > summary').click();
+    await page.waitForFunction(({ prefix, id }) => JSON.parse(localStorage.getItem(prefix + id) || 'null')?.support === true, { prefix: recordPrefix, id: observed.id });
+    const rows = await recordRows(page);
+    assert.equal(rows.length, 2, 'hint, both answers and repeated evidence share one new observation');
+    const updated = rows.find(row => row.id === observed.id);
+    assert.deepEqual({ step: updated.step, seed: updated.seed, hint: updated.hint, support: updated.support, wrong: updated.wrong, reveal: updated.reveal, complete: updated.complete }, { step: 'rotate', seed: 12, hint: true, support: true, wrong: false, reveal: false, complete: true });
+    assert.equal((await savedState(page))[recordPrefix + old.id], before[recordPrefix + old.id], 'preexisting record preserved verbatim');
+    const after = await savedState(page);
+    assert.deepEqual(Object.fromEntries(Object.entries(after).filter(([key]) => !key.startsWith(recordPrefix))), Object.fromEntries(Object.entries(before).filter(([key]) => !key.startsWith(recordPrefix))), 'no new portal state, cursor or answer draft');
+    await page.locator('[data-action="repeat"]').click();
+    await assertLesson(page, entry, { seed: 13 });
+    assert.equal((await recordRows(page)).length, 2, 'repeat alone earns no record');
+    await page.locator('[data-action="advance"]').click();
+    await assertLesson(page, { ...entry, step: 'transform', index: 2, title: '回転と 反転', innerTitle: '回す？ うつす？', mode: 'transform', seed: 19 });
+    await page.locator('[data-course-sequence] > summary').click();
+    assert.ok(await page.locator('nav.steps').isVisible());
+    await page.locator('nav.steps [data-step="0"]').click();
+    await assertLesson(page, entries.find(e => e.topic === 'left-right'), { topic: 'rotate' });
+    assert.equal((await recordRows(page)).length, 2, 'step navigation alone earns no record');
+    await page.locator('[data-topic-return]').click();
+    await page.waitForURL(origin + mount + '#check/rotate');
+    await page.locator('[data-r01-start="rotate"]').waitFor({ state: 'visible' });
+    report(labelOf(mount) + ' real hint/answers merge once; repeat, advance, step selection and topic return work');
+  } finally { await context.close(); }
+}
+
+try {
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
+  for (const mount of ['/', nested]) {
+    for (const width of [320, 390, 768, 1280]) await layoutSuite(mount, width, 'standard');
+    await layoutSuite(mount, 320, 'large');
+    await navigationSuite(mount);
+    await focusedLayoutSuite(mount);
+    await routingSuite(mount);
+    await historySuite(mount);
+    await evidenceSuite(mount);
+  }
+  assert.deepEqual(errors, [], 'browser exceptions / HTTP errors');
+  await writeFile(join(output, 'report.json'), JSON.stringify({ ok: true, browser: browser.version(), results, errors }, null, 2));
+  console.log('R01 topic-start gate passed: ' + results.length + ' scenarios.');
+} catch (error) {
+  await writeFile(join(output, 'report.json'), JSON.stringify({ ok: false, browser: browser?.version(), results, errors, failure: String(error.stack || error) }, null, 2));
+  throw error;
+} finally {
+  await browser?.close();
+  server.closeAllConnections();
+  await new Promise(ok => server.close(ok));
+}

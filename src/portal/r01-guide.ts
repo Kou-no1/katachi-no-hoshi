@@ -42,6 +42,17 @@ const homeActions: Readonly<Record<string, string>> = {
   net: 'おると どんな はこに なる？',
   school: 'かくど・ひろさを しらべよう',
 };
+const topicStarts: Readonly<Record<string, { label: string; detail: string }>> = {
+  lines: { label: 'てんを うつしてみる', detail: 'おてほんと おなじ ばしょに、てんを おこう。' },
+  'left-right': { label: 'みぎ・ひだりを ためす', detail: 'ひとの むきを みて、みぎと ひだりを たしかめよう。' },
+  compose: { label: 'ピースを あわせてみる', detail: 'AとBの ピースを まわして、わくを うめよう。' },
+  rotate: { label: 'まわした かたちを えらぶ', detail: 'まわす むきに ちゅうもく。まわした あとの かたちを えらぼう。' },
+  mirror: { label: 'うつる てんを えらぶ', detail: 'おりめの はんたいがわに うつる てんを えらぼう。' },
+  fold: { label: 'あなの ばしょを えらぶ', detail: 'かみを 1かい おったよ。ひらくと あなは どこかな？' },
+  blocks: { label: 'つみきを かぞえる', detail: 'みえない つみきも いっしょに、ぜんぶで いくつか かぞえよう。' },
+  net: { label: 'むかいの めんを えらぶ', detail: 'おった はこの むかいがわに くる めんを えらぼう。' },
+  school: { label: 'がくねん・かもくを えらぶ', detail: 'いま ためしたい がくねんや ないようを えらぼう。' },
+};
 /** A direct, read-only home entrance to the existing nine-topic guide. */
 export function homeTopics(): string {
   return '<section class="r01g r01g-entry r01g-home" aria-labelledby="home-foundations">' +
@@ -92,6 +103,34 @@ function deepEntry(topic = ''): string {
 }
 export function guidePage(filter = ''): string {
   const selected=R01_TOPICS.find(t=>t.id===filter);
-  if(selected){return '<section class="r01g" data-r01-guide="detail">'+link('#check','気になることを えらび直す')+'<div class="r01g-hero">'+art(selected)+'<div><h1>'+esc(selected.title)+'</h1><p>'+esc(selected.question)+'</p></div></div>'+contrastEntry(selected.id)+workshopEntry(selected.id)+spaceEntry(selected.id)+courseEntry(selected.id)+motionEntry(selected.id)+deepEntry(selected.id)+'<p class="r01g-note">この順番は一例。どこからでも始められるよ。できた・できないで能力を決めることはありません。</p><h2>ためしてみよう</h2><div class="r01g-steps">'+selected.steps.map((s,i)=>'<a class="r01g-step" href="'+esc(s.href)+'"><span class="r01g-number" aria-hidden="true">'+(i+1)+'</span><span><small>'+ (s.kind==='paper'?'紙で やってみる':'アプリで ためす') +'</small><strong>'+esc(s.label)+'</strong><span>'+esc(s.detail)+'</span></span><span aria-hidden="true">→</span></a>').join('')+'</div><section class="r01g-real"><h2>実物でも やってみよう</h2><p>'+esc(selected.real)+'</p><details><summary>おうちの方・先生へ</summary><p>'+esc(selected.caution)+'</p><p>同じ課題を紙で見てからアプリで解いた場合は、初見とは限りません。このナビから開いただけで星や学習結果は追加されません。</p></details></section><nav class="r01g-footer" aria-label="ほかの教材">'+link('#check','ほかの きほんへ')+link('#home','ホームへ')+'</nav></section>';}
+  if (selected) {
+    const start = topicStarts[selected.id];
+    const school = selected.id === 'school';
+    const href = school ? '#courses' : './r01-course/index.html?topic=' + selected.id;
+    const activities = selected.steps.map((s, i) =>
+      '<a class="r01g-step" href="' + esc(s.href) + '"><span class="r01g-number" aria-hidden="true">' +
+      (i + 1) + '</span><span><small>' + (s.kind === 'paper' ? '紙で やってみる' : 'アプリで ためす') +
+      '</small><strong>' + esc(s.label) + '</strong><span>' + esc(s.detail) +
+      '</span></span><span aria-hidden="true">→</span></a>').join('');
+    return '<section class="r01g" data-r01-guide="detail">' + link('#check', 'ほかの きほんへ') +
+      '<div class="r01g-hero">' + art(selected) + '<div><h1>' + esc(selected.title) + '</h1><p>' +
+      esc(start.detail) + '</p></div></div>' +
+      '<section class="r01g-start" aria-labelledby="r01g-start-title"><h2 id="r01g-start-title">' +
+      (school ? 'がくねんから えらぼう' : 'まずは この れんしゅう') + '</h2>' +
+      '<a class="r01g-start-link" data-r01-start="' + selected.id + '" href="' + esc(href) + '"><span>' +
+      esc(start.label) + '</span><span aria-hidden="true">→</span></a><p>' +
+      (school ? 'きになる がくねんや かもくを、じゆうに えらべるよ。' : 'ヒントも つかえるよ。じぶんの ペースで ためそう。') +
+      '</p></section>' +
+      '<details class="r01g-options" data-r01-options><summary>ほかの やりかたで ためす</summary>' +
+      contrastEntry(selected.id) + workshopEntry(selected.id) + spaceEntry(selected.id) +
+      courseEntry(selected.id) + motionEntry(selected.id) + deepEntry(selected.id) +
+      '<h2>つながる がくしゅう</h2><div class="r01g-steps">' + activities + '</div></details>' +
+      '<section class="r01g-real"><h2>実物でも やってみよう</h2><p>' + esc(selected.real) +
+      '</p><details><summary>おうちの方・先生へ</summary><p>' + esc(selected.caution) +
+      '</p><p>練習の順番は一例です。どこからでも始められ、できた・できないで能力を決めるものではありません。</p>' +
+      '<p>同じ課題を紙で見てからアプリで解いた場合は、初見とは限りません。このナビから開いただけで星や学習結果は追加されません。</p>' +
+      '</details></section><nav class="r01g-footer" aria-label="ほかの教材">' + link('#check', 'ほかの きほんへ') +
+      link('#home', 'ホームへ') + '</nav></section>';
+  }
   return '<section class="r01g" data-r01-guide="index"><h1>どこから はじめる？</h1><p>気になる図をえらんでね。見る、動かす、紙にかく。どこからでも始められるよ。</p>'+ (filter?'<p class="r01g-note" role="status">その学習の入口は見つからなかったよ。ここからえらんでね。</p>':'')+'<div class="r01g-grid">'+R01_TOPICS.map(t=>'<a class="r01g-card" data-r01-topic="'+t.id+'" href="#check/'+t.id+'">'+art(t)+'<span><strong>'+esc(t.title)+'</strong><span>'+esc(t.brief)+'</span></span><span class="r01g-arrow" aria-hidden="true">→</span></a>').join('')+'</div>'+courseEntry()+motionEntry()+deepEntry()+'<nav class="r01g-footer" aria-label="ほかの学び方">'+link('#courses','学年・科目から')+link('#home','ホームで つづきから')+link('./r01-paper/index.html','プリント工房')+'</nav><details class="r01g-real"><summary>おうちの方・先生へ</summary><p>基礎から学び直すための入口です。課題の順は目安で、年齢・学年で利用を制限しません。新しい能力評価や診断、記録の移行は行いません。既存のデジタル教材と紙の練習をつなぎます。</p></details></section>';
 }
