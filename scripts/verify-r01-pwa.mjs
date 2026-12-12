@@ -332,6 +332,14 @@ async function suite(mount,width,label){
     assert.ok(await page.locator('body').evaluate(e=>e.classList.contains('mono')));
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeFamily);
     report(label+' offline family C selection and answer page without writes');
+    await page.locator('[data-family-cycle="try"]').click();
+    await page.locator('[data-r01-paper-return-focus]').waitFor();
+    assert.equal(await page.locator('[data-quiz-level="1"]').getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('[data-quiz-variant-label]').getAttribute('data-variant'),'1');
+    await page.locator('[data-quiz-choice="A"]').click();await page.locator('[data-quiz-check]').click();
+    assert.equal(await page.locator('[data-quiz-trail-count]').getAttribute('data-completed'),'1');
+    assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeFamily);
+    report(label+' offline paper-to-digital followup starts the correct drawing and does not write records');
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     await page.locator('[data-number]').fill('４');
     await page.reload();await page.locator('[data-number]').waitFor();
