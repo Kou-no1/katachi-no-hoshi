@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { COURSE_PREFIX, COURSE_RESET, COURSE_SEEDS, TOPIC_STEPS, readTopicHistory } from './r01-topic-history';
+import { COURSE_PREFIX, COURSE_RESET, COURSE_SEEDS, TOPIC_STEPS, readTopicHistory, readCourseHistory } from './r01-topic-history';
 const row = (id: string, step='points', seed=7, flags: Record<string, unknown>={}) =>
   ({version:1,id,step,seed,started:1,updated:2,hint:false,support:false,wrong:false,reveal:false,complete:true,...flags});
 function storage(entries: Record<string,string>) {
@@ -33,6 +33,14 @@ describe('read-only existing course journal on topic entrances',()=>{
     const h=readTopicHistory(storage(saved(row('points-001','points',7,{started:1,updated:100}),
       row('lines-0001','lines',44,{started:2,updated:3,complete:false,hint:true}))));
     expect(h.get('lines')).toMatchObject({step:'lines',title:'せんを つなぐ',result:'help-only'});
+  });
+  it('retains the last observation for each individual step independently of the theme summary',()=>{
+    const s=storage(saved(row('points-001','points',7),row('lines-0001','lines',44,{started:3,updated:4,complete:false,hint:true})));
+    const history=readCourseHistory(s);
+    expect(history.topics.get('lines')?.step).toBe('lines');
+    expect(history.steps.get('points')?.result).toBe('direct');
+    expect(history.steps.get('lines')?.result).toBe('help-only');
+    expect(history.steps.has('compose')).toBe(false);
   });
   it('excludes stale generations, malformed records, unknown steps, invalid seeds and key mismatches',()=>{
     const entries={...saved(row('old-00001'),row('new-00001','net',17,{epoch:'reset-new'}),

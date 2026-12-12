@@ -8,6 +8,7 @@ on:
       - feature/r01-start-v027
       - feature/r01-hero-v028
       - feature/r01-topic-history-v029
+      - feature/r01-step-choice-v030
   workflow_dispatch:
 
 permissions:

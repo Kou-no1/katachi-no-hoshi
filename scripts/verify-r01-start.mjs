@@ -23,6 +23,7 @@ const entries = [
   { topic: 'blocks', course: 'space', step: 'total', index: 0, title: 'つみきの 全部の数', innerTitle: 'つみきの 数', engine: 'space', mode: 'count', variant: 'total', seed: 9, next: 10 },
   { topic: 'net', course: 'space', step: 'net', index: 5, title: 'はこの 向かいの面', engine: 'space', mode: 'net', variant: '', seed: 17, next: 18 },
 ];
+const additional = [{"topic":"lines","course":"draw","step":"lines","index":1,"title":"せんを つなぐ","engine":"workshop","mode":"lines","variant":"","seed":44,"next":45,"innerTitle":"せんを つなぐ"},{"topic":"rotate","course":"turn","step":"transform","index":2,"title":"回転と 反転","innerTitle":"回す？ うつす？","engine":"contrast","mode":"transform","variant":"","seed":19,"next":20},{"topic":"fold","course":"fold","step":"fold-two","index":2,"title":"2回 おって ひらく","innerTitle":"おって ひらく","engine":"workshop","mode":"fold","variant":"two","seed":12,"next":13},{"topic":"blocks","course":"space","step":"hidden","index":1,"title":"かくれた つみき","innerTitle":"つみきの 数","engine":"space","mode":"count","variant":"hidden","seed":9,"next":10},{"topic":"blocks","course":"space","step":"front","index":2,"title":"正面から 見る","innerTitle":"どこから 見る？","engine":"space","mode":"view","variant":"front","seed":9,"next":10},{"topic":"blocks","course":"space","step":"right","index":3,"title":"右側から 見る","innerTitle":"どこから 見る？","engine":"space","mode":"view","variant":"right","seed":9,"next":10},{"topic":"blocks","course":"space","step":"top","index":4,"title":"上から 見る","innerTitle":"どこから 見る？","engine":"space","mode":"view","variant":"top","seed":9,"next":10}];
 const topics = [...entries.map(e => e.topic), 'school'];
 // Guard the read-only adapter against drift from the original standalone course.
 const courseSource = await readFile(join(dist,'r01-course/index.html'),'utf8');
@@ -31,6 +32,9 @@ const courseBank = JSON.parse(courseSource.match(/const SEED_BANK=(\{[^;]+\});co
 const historyBank = JSON.parse(historySource.match(/export const COURSE_SEEDS:[^\n]+? = (\{[^;]+\});/)[1]);
 const historySteps = JSON.parse(historySource.match(/export const TOPIC_STEPS:[^\n]+? = (\{[^;]+\});/)[1]);
 assert.deepEqual(historyBank,courseBank,'home reader and actual course must use the same seed bank');
+const actualSteps=JSON.parse(courseSource.match(/const TOPIC_STEPS = (\{[^;]+\});/)[1]);
+assert.deepEqual(actualSteps,historySteps,'topic step allowlist and read-only adapter stay in sync');
+assert.deepEqual([...entries,...additional].map(e=>e.step).sort(),Object.keys(courseBank).sort(),'browser covers every course step');
 assert.deepEqual(Object.values(historySteps).flat().sort(),Object.keys(courseBank).sort(),'each existing step belongs to exactly one theme');
 for(const entry of entries)assert.ok(historySteps[entry.topic].includes(entry.step),entry.topic+' starts in the mapped topic');
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.vtt': 'text/vtt', '.woff2': 'font/woff2' };
@@ -124,6 +128,9 @@ async function assertGuide(page, topic, width) {
   const first = await primary.boundingBox(), second = await options.locator(':scope > summary').boundingBox();
   assert.ok(first && second && first.y + first.height <= second.y + 1, 'start appears before other choices');
   assert.ok((await plainText(root.locator('h1'))).length > 0, 'topic has a readable heading');
+  const choices=root.locator('[data-r01-step-choice]');
+  assert.deepEqual(await choices.evaluateAll(items=>items.map(el=>el.dataset.r01StepChoice)),historySteps[topic]?.slice(1)??[]);
+  if(await choices.count())await fits(page,'[data-r01-step-choice]',width);
   await fits(page, '[data-r01-start]', width);
   await fits(page, '[data-r01-options] > summary', width);
 }
@@ -150,6 +157,9 @@ async function assertLesson(page, entry, { topic = entry.topic, seed = entry.see
   assert.equal(await inner.locator(engineRoot + ' ' + active).getAttribute('aria-pressed'), 'true', 'the actual embedded exercise uses the requested mode');
   if (entry.variant === 'one') assert.equal(await inner.locator('[data-act="one"]').getAttribute('aria-pressed'), 'true');
   if (entry.variant === 'total') assert.equal(await inner.locator('[data-act="total"]').getAttribute('aria-pressed'), 'true');
+  if (entry.variant === 'two') assert.equal(await inner.locator('[data-act="two"]').getAttribute('aria-pressed'), 'true');
+  if (entry.variant === 'hidden') assert.equal(await inner.locator('[data-act="hidden"]').getAttribute('aria-pressed'), 'true');
+  if (['front','right','top'].includes(entry.variant)) assert.equal(await inner.locator('[data-act="direction-'+entry.variant+'"]').getAttribute('aria-pressed'), 'true');
   if (focused) {
     assert.equal(await page.locator('#course').getAttribute('data-entry-topic'), topic);
     assert.equal(await page.locator('[data-topic-return]').getAttribute('href'), '../#check/' + topic);
@@ -227,6 +237,36 @@ async function navigationSuite(mount) {
     assert.deepEqual(await savedState(page), before, 'all nine starts preserve saved state until evidence exists');
     report(label + ' school → existing grade/subject courses');
   } finally { await context.close(); }
+}
+
+async function stepChoiceSuite(mount) {
+  const {context,page}=await makePage(mount,320,'large',additional.map(fixture));
+  try {
+    const before=await savedState(page);
+    for(const entry of additional){
+      await guide(page,mount,entry.topic);
+      const link=page.locator('[data-r01-step-choice="'+entry.step+'"]');
+      assert.equal(await link.getAttribute('href'),'./r01-course/index.html?topic='+entry.topic+'&step='+entry.step);
+      assert.equal(await link.locator('[data-r01-step-history]').getAttribute('data-result'),'direct');
+      await fits(page,'[data-r01-step-choice]',320);
+      if(entry.step==='hidden')await page.screenshot({path:join(output,labelOf(mount)+'-320-large-blocks-choices.png'),fullPage:true});
+      await link.click();
+      await page.waitForURL(origin+mount+'r01-course/index.html?topic='+entry.topic+'&step='+entry.step);
+      await assertLesson(page,entry,{seed:entry.next});
+      assert.deepEqual(await savedState(page),before,'selecting an alternate step does not write learning records');
+      await page.locator('[data-topic-return]').click();
+      await page.waitForURL(origin+mount+'#check/'+entry.topic);
+      await link.waitFor({state:'visible'});
+      report(labelOf(mount)+' alternate '+entry.step+' exact next condition, saved status, 320px large and return');
+    }
+    for(const value of ['compose','mirror','__proto__','constructor','<svg/onload=window.__startInjected=1>','']){
+      await page.goto(origin+mount+'r01-course/index.html?'+new URLSearchParams({topic:'rotate',step:value}));
+      await assertLesson(page,entries.find(e=>e.topic==='rotate'));
+      assert.equal(await page.evaluate(()=>window.__startInjected),undefined);
+    }
+    assert.deepEqual(await savedState(page),before);
+    report(labelOf(mount)+' invalid and cross-topic step parameters fall back to original first exercise');
+  }finally{await context.close();}
 }
 
 async function focusedLayoutSuite(mount) {
@@ -373,6 +413,7 @@ try {
     await layoutSuite(mount, 320, 'large');
     await navigationSuite(mount);
     await focusedLayoutSuite(mount);
+    await stepChoiceSuite(mount);
     await routingSuite(mount);
     await historySuite(mount);
     await evidenceSuite(mount);

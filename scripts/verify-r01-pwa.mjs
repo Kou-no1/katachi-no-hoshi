@@ -192,6 +192,15 @@ async function suite(mount,width,label){
     await page.locator('[data-r01-start="net"]').waitFor();
     assert.equal(new URL(page.url()).hash,'#check/net');
     report(label+' offline selected-topic start and matching return');
+    await visit(page,site,'#check/fold','[data-r01-step-choice="fold-two"]');
+    await page.locator('[data-r01-step-choice="fold-two"]').click();
+    await page.locator('#course[data-entry-topic="fold"] iframe.lesson-frame').waitFor();
+    assert.equal(await page.locator('#course h1').innerText(),'2回 おって ひらく');
+    assert.equal(await page.frameLocator('iframe.lesson-frame').locator('[data-act="two"]').getAttribute('aria-pressed'),'true');
+    await page.locator('[data-topic-return]').click();
+    await page.locator('[data-r01-step-choice="fold-two"]').waitFor();
+    assert.equal(new URL(page.url()).hash,'#check/fold');
+    report(label+' offline specific step selection and same-topic return');
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     await page.locator('[data-number]').fill('４');
     await page.reload();await page.locator('[data-number]').waitFor();

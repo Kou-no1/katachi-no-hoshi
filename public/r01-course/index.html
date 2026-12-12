@@ -31,12 +31,17 @@ const TOPIC_ENTRIES = Object.freeze({
     blocks: { step: 'total', title: 'つみきの 見えかた' },
     net: { step: 'net', title: 'はこの てんかいず' }
 });
-function entryForTopic(value) {
+// Additional steps must belong to the selected topic. The existing URL without
+// a step (and any invalid step) still opens the original first exercise.
+const TOPIC_STEPS = {"lines":["points","lines"],"left-right":["left-right"],"compose":["compose"],"rotate":["rotate","transform"],"mirror":["mirror"],"fold":["fold-one","fold-two"],"blocks":["total","hidden","front","right","top"],"net":["net"]};
+function entryForTopic(value, requestedStep) {
     if (typeof value !== 'string' || !Object.hasOwn(TOPIC_ENTRIES, value)) return;
     const entry = TOPIC_ENTRIES[value];
     const course = COURSES.find(c => c.steps.some(s => s.id === entry.step));
     if (!course) return;
-    return { topic: value, title: entry.title, course, index: course.steps.findIndex(s => s.id === entry.step) };
+    const selected = TOPIC_STEPS[value]?.includes(requestedStep) ? requestedStep : entry.step;
+    const index = course.steps.findIndex(s => s.id === selected);
+    return { topic: value, title: entry.title, course, index: index >= 0 ? index : course.steps.findIndex(s => s.id === entry.step) };
 }
 function outcome(state) { return state.reveal ? 'observed' : state.complete ? (state.assisted || state.wrong ? 'supported' : 'direct') : state.wrong ? 'retry' : 'unseen'; }
 function advice(result, index, length) {
@@ -428,7 +433,7 @@ else if (a?.startsWith('go-')) {
     }
 } });
 const params = new URLSearchParams(location.search);
-const topicEntry = entryForTopic(params.get('topic'));
+const topicEntry = entryForTopic(params.get('topic'), params.get('step'));
 const initial = courseById(params.get('course'));
 if (topicEntry) {
     host.dataset.entryTopic = topicEntry.topic;
