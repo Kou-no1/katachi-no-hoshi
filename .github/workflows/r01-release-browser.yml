@@ -18,6 +18,7 @@ on:
       - feature/r01-spatial-hints-v037
       - feature/r01-vite-patch-v038
       - feature/r01-all-visual-hints-v039
+      - feature/r01-practice-trail-v040
   workflow_dispatch:
 
 permissions:
