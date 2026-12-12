@@ -319,7 +319,7 @@ async function miniLabSuite(mount,width,size) {
 
 async function miniQuizSuite(mount,width,size) {
   const {context,page}=await makePage(mount,width,size);
-  const keys={'left-right':['B','C','A'],rotate:['B','C','A'],mirror:['A','C','B'],net:['B','C','A']};
+  const keys={'left-right':['B','C','A'],rotate:['B','C','A'],mirror:['A','C','B'],net:['B','C','A'],lines:['B','C','A'],compose:['B','A','C'],fold:['A','B','C'],blocks:['B','C','A']};
   try {
     const before=await savedState(page);
     for(const [topic,answers] of Object.entries(keys)){
@@ -376,7 +376,7 @@ async function miniQuizSuite(mount,width,size) {
       assert.deepEqual(await savedState(page),before,'mini quiz never changes saved learning records');
       report(labelOf(mount)+' '+width+' '+topic+' 3 quizzes: wrong/hint, correct, next, reset, keyboard and no writes');
     }
-    await guide(page,mount,'blocks');
+    await guide(page,mount,'school');
     assert.equal(await page.locator('[data-r01-quiz]').count(),0);
   }finally{await context.close();}
 }

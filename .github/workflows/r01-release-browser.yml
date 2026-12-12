@@ -11,6 +11,7 @@ on:
       - feature/r01-step-choice-v030
       - feature/r01-mini-lab-v031
       - feature/r01-mini-quiz-v032
+      - feature/r01-all-quiz-v033
   workflow_dispatch:
 
 permissions:
