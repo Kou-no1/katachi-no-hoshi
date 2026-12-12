@@ -31,7 +31,8 @@ export const STRIP_FACES = [
 ] as const;
 export const STRIP_OPPOSITE=Object.freeze({A:'C',B:'F',C:'A',D:'E',E:'D',F:'B'});
 function pointQuestion(title:string,prompt:string,hint:string,reason:string,geometry:Person|Turn|Mirror,points:readonly Point[],answer:Point):Quiz {
-  const choices=points.map((p,i)=>({id:keys[i],label:position(p),point:p}));
+  const screenSide=([x,y]:Point)=>'がめんの '+(x<0?'ひだり':x>0?'みぎ':y<0?'うえ':'した');
+  const choices=points.map((p,i)=>({id:keys[i],label:geometry.kind==='person'?screenSide(p):position(p),point:p}));
   const correct=choices.filter(c=>eq(c.point,answer));
   if(points.length!==3||new Set(points.map(p=>p.join(','))).size!==3||correct.length!==1)throw Error('invalid mini quiz choices');
   return {title,prompt,hint,reason,geometry,choices,correct:correct[0].id};
@@ -98,12 +99,13 @@ export function quizFigure(q:Quiz,selected:string|null=null,solved=false):string
   if(g.kind==='person'){
     const direction=['うえ','みぎ','した'][g.turns];
     desc='上から見た人物。'+direction+'を向く。';
-    drawing='<g transform="rotate('+(g.turns*90)+' 160 116)" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"><path d="M160 29L151 41H169Z" fill="#d7a450"/><rect x="143" y="104" width="34" height="40" rx="10" fill="'+blue+'"/><circle cx="160" cy="86" r="18" fill="#efd5a7"/><path d="M143 116H104M177 116H216M151 144V164M169 144V164" fill="none"/></g>'+tx(160,211,direction+'を むく');
+    drawing='<g transform="rotate('+(g.turns*90)+' 160 116)" stroke="'+ink+'" stroke-width="3" stroke-linecap="round"><path d="M160 29L151 41H169Z" fill="#d7a450"/><rect x="143" y="104" width="34" height="40" rx="10" fill="'+blue+'"/><circle cx="160" cy="86" r="18" fill="#efd5a7"/><path d="M143 116H104M177 116H216M151 144V164M169 144V164" fill="none"/></g>'+tx(160,218,direction+'を むく');
   }else if(g.kind==='turn'){
     desc='方眼の回転中心は '+position(g.origin)+'。元の点は '+position(g.point)+'。';
     drawing=grid()+originMark(g.origin)+sourceMark(g.point)+tx(160,18,g.turns===1?'みぎへ 90°':g.turns===3?'ひだりへ 90°':'180°');
   }else if(g.kind==='mirror'){
-    desc=(g.axis==='x'?'縦':'横')+'の折り目は中心から'+(g.offset===0?'0':g.offset)+'マス。元の点は '+position(g.point)+'。';
+    const offsetText=g.offset===0?'中心を通る': '中心から'+(g.axis==='x'?(g.offset>0?'右':'左'):(g.offset>0?'下':'上'))+Math.abs(g.offset)+'マス';
+    desc=(g.axis==='x'?'縦':'横')+'の折り目は'+offsetText+'。元の点は '+position(g.point)+'。';
     drawing=grid()+(g.axis==='x'?line(px([g.offset,0]),27,px([g.offset,0]),203,gold,'stroke-dasharray="7 4"'):line(45,py([0,g.offset]),275,py([0,g.offset]),gold,'stroke-dasharray="7 4"'))+originMark([0,0])+sourceMark(g.point)+tx(160,18,'おりめ');
   }else{
     const faces=g.layout==='cross'?NET_FACES:STRIP_FACES;

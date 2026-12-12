@@ -24,6 +24,7 @@ describe('R01 mini quiz geometry',()=>{
     expect(handPoint(2,'right')).toEqual([-2,0]);
     expect(handPoint(1,'left')).toEqual([0,-2]);
     expect(handPoint(3,'left')).toEqual([0,2]);
+    expect(miniQuestions('left-right')[0].choices.map(c=>c.label)).toEqual(['がめんの ひだり','がめんの みぎ','がめんの した']);
   });
   it('folds both authored nets into six distinct normals with the declared opposite pairs',()=>{
     type V=readonly [number,number,number];
