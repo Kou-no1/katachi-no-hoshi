@@ -19,6 +19,7 @@ on:
       - feature/r01-vite-patch-v038
       - feature/r01-all-visual-hints-v039
       - feature/r01-practice-trail-v040
+      - feature/r01-focused-review-v041
   workflow_dispatch:
 
 permissions:
