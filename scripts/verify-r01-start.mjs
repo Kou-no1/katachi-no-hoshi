@@ -144,6 +144,9 @@ async function assertLesson(page, entry, { topic = entry.topic, seed = entry.see
     assert.equal(await page.locator('[data-topic-return]').getAttribute('href'), '../#check/' + topic);
     assert.equal(await page.locator('[data-course-sequence]').evaluate(el => el.open), false);
     assert.equal(await page.locator('nav.steps').isVisible(), false, 'other course steps are initially collapsed');
+    const lessonBox = await page.locator('iframe.lesson-frame').boundingBox();
+    const auxiliaryBox = await page.locator('section.panel').filter({ has: page.locator('a[href="#recommend"]') }).boundingBox();
+    assert.ok(lessonBox && auxiliaryBox && lessonBox.y < auxiliaryBox.y, 'focused entry places the actual exercise before supplementary navigation');
   } else {
     assert.equal(await page.locator('[data-course-sequence]').count(), 0, 'legacy course keeps its original step navigation');
     assert.equal(await page.locator('nav.steps').isVisible(), true);
@@ -199,7 +202,15 @@ async function navigationSuite(mount) {
     await guide(page, mount, 'school');
     await page.locator('[data-r01-start="school"]').click();
     await page.waitForURL(origin + mount + '#courses');
-    await page.locator('main h1').waitFor();
+    // hashchange updates the URL before the SPA replaces the previous guide heading.
+    await page.waitForFunction(expected => {
+      const heading = document.querySelector('main h1');
+      if (document.body.dataset.page !== 'courses' || !heading) return false;
+      const copy = heading.cloneNode(true);
+      copy.querySelectorAll('rt,rp').forEach(el => el.remove());
+      return copy.textContent.trim() === expected;
+    }, '学年・科目');
+    await page.locator('main h1').waitFor({ state: 'visible' });
     assert.equal(await plainText(page.locator('main h1')), '学年・科目');
     assert.equal(await page.locator('iframe.lesson-frame').count(), 0);
     assert.deepEqual(await savedState(page), before, 'all nine starts preserve saved state until evidence exists');
