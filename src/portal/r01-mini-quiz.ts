@@ -239,23 +239,30 @@ export function quizFigure(q:Quiz,selected:string|null=null,solved=false):string
 function choices(q:Quiz){
   return q.choices.map(c=>'<button type="button" data-quiz-choice="'+c.id+'" aria-pressed="false" aria-label="'+esc(c.id+' '+c.label)+'"><strong>'+c.id+'</strong><span>'+esc(q.geometry.kind==='extra'&&q.geometry.options.find(o=>o.label===c.label)?.picture ? 'ずを えらぶ' : c.label)+'</span></button>').join('');
 }
-export function miniQuiz(topic:string):string {
+export type QuizStart={level:number;variant:number};
+export function validQuizStart(start:QuizStart|undefined):QuizStart|undefined{
+  if(!start||!Number.isInteger(start.level)||start.level<0||start.level>=QUIZ_LEVELS||
+    !Number.isInteger(start.variant)||start.variant<0||start.variant>=QUIZ_VARIANTS)return;
+  return start;
+}
+export function miniQuiz(topic:string,start?:QuizStart):string {
   if(!isQuizTopic(topic))return '';
-  const qs=miniQuestions(topic),q=qs[0];
-  return '<details class="r01-quiz" data-r01-quiz="'+topic+'"><summary>じぶんで よそうして こたえよう（3つの れんしゅう）</summary>'+
+  const entry=validQuizStart(start),level=entry?.level??0,variant=entry?.variant??0;
+  const qs=miniQuestions(topic,variant),q=qs[level];
+  return '<details class="r01-quiz" data-r01-quiz="'+topic+'"'+(entry?' open data-quiz-start-level="'+level+'" data-quiz-start-variant="'+variant+'"':'')+'><summary'+(entry?' data-r01-paper-return-focus':'')+'>じぶんで よそうして こたえよう（3つの れんしゅう）</summary>'+
     '<div class="r01-quiz-body"><p>3つの れんしゅうに、3しゅるいの ずが あるよ。じかんの せいげんは ないよ。</p>'+
-    '<div class="r01-quiz-levels" role="group" aria-label="問題を選ぶ">'+qs.map((_,i)=>'<button type="button" data-quiz-level="'+i+'" aria-pressed="'+(i===0)+'">'+(i+1)+'もんめ</button>').join('')+'</div>'+
+    '<div class="r01-quiz-levels" role="group" aria-label="問題を選ぶ">'+qs.map((_,i)=>'<button type="button" data-quiz-level="'+i+'" aria-pressed="'+(i===level)+'">'+(i+1)+'もんめ</button>').join('')+'</div>'+
     '<p class="r01-quiz-trail" data-quiz-trail-count role="status" aria-live="polite" data-completed="0">できた ず 0 / '+QUIZ_TRAIL_TOTAL+'（この がめん）</p>'+
     '<div class="r01-quiz-review" data-quiz-review-panel hidden><p data-quiz-review-count role="status" aria-live="polite" data-pending="0">ふくしゅうする ず 0こ</p>'+
     '<p>もういちど たしかめよう。ヒントを みても いいよ。</p><button type="button" data-quiz-review-next>ふくしゅうする →</button></div>'+
-    '<div class="r01-quiz-variant-row"><span data-quiz-variant-label role="status" aria-live="polite" data-variant="0">ず 1 / 3</span><button type="button" data-quiz-variant>ちがう ずで ためす</button></div>'+
+    '<div class="r01-quiz-variant-row"><span data-quiz-variant-label role="status" aria-live="polite" data-variant="'+variant+'">ず '+(variant+1)+' / '+QUIZ_VARIANTS+'</span><button type="button" data-quiz-variant>ちがう ずで ためす</button></div>'+
     '<p data-quiz-review-mode hidden>いまは ふくしゅうちゅう</p><h2 data-quiz-title>'+esc(q.title)+'</h2><p data-quiz-prompt tabindex="-1">'+esc(q.prompt)+'</p>'+
     '<div data-quiz-figure>'+quizFigure(q)+'</div>'+
     '<div class="r01-study-steps"><h3>じぶんに あう やりかたを えらぼう</h3><p>どこからでも はじめられるよ。</p>'+
     '<div class="r01-study-options" role="group" aria-label="学び方を選ぶ">'+STUDY_STEPS.map(step=>'<button type="button" data-quiz-study-step="'+step.id+'" aria-pressed="false">'+step.label+'</button>').join('')+'</div>'+
     '<p data-quiz-study-note role="status" aria-live="polite"></p></div>'+
-    '<div data-quiz-guide-host>'+quizGuide(topic,q,0)+'</div>'+
-    '<div data-quiz-visual-host>'+visualHint(topic,q)+'</div>'+
+    '<div data-quiz-guide-host>'+quizGuide(topic,q,level)+'</div>'+
+    '<div data-quiz-visual-host>'+visualHint(topic,q,level)+'</div>'+
     '<div class="r01-quiz-choices" data-quiz-choices role="group" aria-label="答えを選ぶ">'+choices(q)+'</div>'+
     '<div class="r01-quiz-actions"><button type="button" data-quiz-check disabled>たしかめる</button><button type="button" data-quiz-reset>もういちど</button><button type="button" data-quiz-next hidden>つぎの もんだい →</button></div>'+
     '<p data-quiz-feedback role="status" aria-live="polite"></p>'+
@@ -327,7 +334,8 @@ export function mountMiniQuiz(host:HTMLElement):()=>void {
     const lab=b?.closest<HTMLElement>('[data-r01-quiz]');
     if(!b||!lab||b.disabled||!host.contains(lab))return;
     const topic=lab.dataset.r01Quiz;if(!isQuizTopic(topic))return;
-    let s=states.get(lab)??initial();
+    const start=lab.hasAttribute('data-quiz-start-level')&&lab.hasAttribute('data-quiz-start-variant')?validQuizStart({level:Number(lab.dataset.quizStartLevel),variant:Number(lab.dataset.quizStartVariant)}):undefined;
+    let s=states.get(lab)??initial(start?.level??0,start?.variant??0);
     const activeQuestion=miniQuestions(topic,s.variant)[s.level];
     if(handleVisualHint(lab,b,topic,activeQuestion,s.level))return;
     if(handleQuizGuide(lab,b,topic,activeQuestion,s.level))return;
