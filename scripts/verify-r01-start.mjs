@@ -6,7 +6,7 @@ import { createReadStream } from 'node:fs';
 import { mkdir, stat, writeFile, readFile } from 'node:fs/promises';
 import { resolve, join, extname, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import {SHEETS,transform,cellKey,MIXED_OPTIONS,worksheetPage} from '../public/r01-family-paper/worksheets.mjs';
+import {SHEETS,transform,cellKey,MIXED_OPTIONS,worksheetPage,familyCycleLinks} from '../public/r01-family-paper/worksheets.mjs';
 
 const { chromium } = createRequire(process.env.PLAYWRIGHT_PACKAGE || import.meta.url)('playwright');
 const dist = resolve('dist');
@@ -666,7 +666,7 @@ async function familyPaperSuite(mount,width){
   const before=await savedState(page);
   await guide(page,mount,'rotate');
   await page.locator('[data-r01-options] > summary').click();
-  const link=page.locator('a[href="./r01-family-paper/index.html?sheet=quarter"]');
+  const link=page.locator('[data-r01-options] a[href="./r01-family-paper/index.html?sheet=quarter"]');
   assert.equal(await link.count(),1);
   await link.click();
   const count=page.locator('[data-family-count]'),visible=page.locator('.page:not([hidden])');
@@ -704,6 +704,74 @@ async function familyPaperSuite(mount,width){
   await page.locator('[data-pack-choice="basic"]').waitFor({state:'visible'});
   assert.equal(await page.locator('a[href="../r01-family-paper/index.html"]').count(),1);
   report(labelOf(mount)+' '+width+' family paper: eight exercises, student/answer filters, mono, A4, print and legacy navigation');
+ }finally{await context.close();}
+}
+
+async function paperCycleSuite(mount,width,size){
+ const {context,page}=await makePage(mount,width,size);
+ const cases=[
+  {sheet:'quarter',topic:'rotate',level:0,variant:1,answer:'A',step:'rotate'},
+  {sheet:'turn',topic:'rotate',level:2,variant:1,answer:'B',step:'rotate'},
+  {sheet:'mirror',topic:'mirror',level:1,variant:1,answer:'A',step:'mirror'},
+  {sheet:'mixed',topic:'rotate',index:4,answer:'mirror',step:'transform'},
+ ];
+ try{
+  const before=await savedState(page);
+  assert.equal(familyCycleLinks('all').length,4);assert.deepEqual(familyCycleLinks('__proto__'),[]);
+  for(const c of cases){
+   await guide(page,mount,c.topic);
+   const row=page.locator('[data-paper-cycle-sheet="'+c.sheet+'"]');
+   assert.equal(await row.count(),1);
+   const path='#check/'+c.topic+'?paper='+c.sheet;
+   const course='./r01-course/index.html?topic='+c.topic+'&step='+c.step;
+   assert.equal(await row.locator('[data-paper-cycle-learn]').getAttribute('href'),course);
+   assert.equal(await row.locator('[data-paper-cycle-try]').getAttribute('href'),path);
+   await fits(page,'[data-paper-cycle-sheet] a',width);
+   // First open the related worksheet and verify that all routes match.
+   await row.locator('[data-paper-cycle-print]').click();
+   await page.locator('[data-family-choice="'+c.sheet+'"][aria-pressed="true"]').waitFor();
+   assert.equal(await page.locator('[data-family-cycle-sheet]').count(),1);
+   const returnLink=page.locator('[data-family-cycle="try"]');
+   assert.equal(await returnLink.getAttribute('href'),'../'+path);
+   assert.equal(await page.locator('[data-family-cycle="learn"]').getAttribute('href'),'../'+course.slice(2));
+   await fits(page,'[data-family-cycle]',width);
+   await page.locator('[data-family-output="answers"]').click();
+   assert.equal(await page.locator('.page:not([hidden])').getAttribute('data-family-side'),'answers');
+   // Print/answer viewing does not award a learning result.
+   assert.deepEqual(await savedState(page),before);
+   await returnLink.focus();await page.keyboard.press('Enter');
+   await page.waitForURL(origin+mount+path);
+   const summary=page.locator('[data-r01-paper-return-focus]');
+   await summary.waitFor({state:'visible'});
+   assert.ok(await summary.evaluate(el=>el===document.activeElement),'followup summary focused');
+   if(c.index===undefined){
+    const quiz=page.locator('[data-r01-quiz="'+c.topic+'"]');
+    assert.ok(await quiz.evaluate(el=>el.open));
+    assert.equal(await quiz.locator('[data-quiz-level="'+c.level+'"]').getAttribute('aria-pressed'),'true');
+    assert.equal(await quiz.locator('[data-quiz-variant-label]').getAttribute('data-variant'),String(c.variant));
+    assert.equal(await quiz.locator('[data-quiz-trail-count]').getAttribute('data-completed'),'0');
+    assert.equal(await quiz.locator('[data-quiz-check]').isDisabled(),true);
+    assert.equal(await quiz.locator('[data-quiz-guide]').evaluate(el=>el.open),false);
+    assert.equal(await quiz.locator('[data-visual-hint]').evaluate(el=>el.open),false);
+    await quiz.locator('[data-quiz-choice="'+c.answer+'"]').click();await quiz.locator('[data-quiz-check]').click();
+    assert.equal(await quiz.locator('[data-quiz-trail-count]').getAttribute('data-completed'),'1');
+   }else{
+    const mix=page.locator('[data-r01-mix]');
+    assert.ok(await mix.evaluate(el=>el.open));
+    assert.equal(await mix.locator('[data-mix-position]').getAttribute('data-index'),String(c.index));
+    assert.equal(await mix.locator('[data-mix-count]').getAttribute('data-count'),'0');
+    await mix.locator('[data-mix-choice="'+c.answer+'"]').click();await mix.locator('[data-mix-check]').click();
+    assert.equal(await mix.locator('[data-mix-count]').getAttribute('data-count'),'1');
+   }
+   assert.deepEqual(await savedState(page),before,'digital followup remains a session-only practice');
+  }
+  for(const bad of ['#check/rotate?paper=mirror','#check/rotate?paper=__proto__','#check/rotate?paper=quarter&paper=turn','#check/fold?paper=quarter']){
+   await page.goto(origin+mount+bad);await page.locator('[data-r01-guide="detail"]').waitFor();
+   assert.equal(await page.locator('[data-r01-paper-return-focus]').count(),0);
+   assert.equal(await page.locator('[data-r01-quiz][open],[data-r01-mix][open]').count(),0);
+  }
+  assert.deepEqual(await savedState(page),before);
+  report(labelOf(mount)+' '+width+' four paper cycles: matching sheet/route, actual answer, focus, invalid routes, no saved writes');
  }finally{await context.close();}
 }
 
@@ -1048,6 +1116,8 @@ try {
     await transformMixSuite(mount,1280,'standard');
     await familyPaperSuite(mount,320);
     await familyPaperSuite(mount,1280);
+    await paperCycleSuite(mount,320,'large');
+    await paperCycleSuite(mount,1280,'standard');
     await guidedQuizSuite(mount,320,'large');
     await guidedQuizSuite(mount,1280,'standard');
     await visualHintSuite(mount,320,'large');
