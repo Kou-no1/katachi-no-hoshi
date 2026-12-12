@@ -2,8 +2,8 @@
  * No WebGL, animation, storage, or changes to the original answer state.
  */
 import { Vector3 } from 'three';
-import { BOX_FACES, foldMatrices, oppositeFace, type BoxFace, type FaceId, type Hinge } from '../geometry/box';
-import { countBlocks, projectBlocks, type Block } from '../geometry/blocks';
+import { BOX_FACES, foldMatrices, oppositeFace, type BoxFace, type Hinge } from '../geometry/box';
+import { countBlocks, type Block } from '../geometry/blocks';
 import { blockFront, blockTotal, blockVisibleAbove, type Cell } from './r01-mini-quiz-extra';
 import { NET_FACES, STRIP_FACES, NET_OPPOSITE } from './r01-mini-lab';
 import type { Quiz,QuizTopic } from './r01-mini-quiz';
@@ -127,7 +127,7 @@ function renderBlocks(f:BlockHintFrame){
  for(let z=0;z<f.heights.length;z++)for(let x=0;x<f.heights[z].length;x++){
   s+=polygon(([[x,z],[x+1,z],[x+1,z+1],[x,z+1]] as Cell[]).map(project),'#e8eef4','#8da6ba',1);
  }
- s+=f.blocks.slice().sort((a,b)=>a.x+a.y+a.z-b.x-b.y-b.z).map(b=>cubeIso(b,94,158,!f.final&&b.y===f.layer-1)).join('');
+ s+=f.blocks.slice().sort((a,b)=>(a.x+a.z+a.y*26/28)-(b.x+b.z+b.y*26/28)).map(b=>cubeIso(b,94,158,!f.final&&b.y===f.layer-1)).join('');
  s+=text(94,228,f.layer===0?'これから つむ':countBlocks(f.blocks)+'こ',16);
  if(!f.final){
   if(f.layer===0)s+=smallMap(f.heights,'たかさ ちず');
@@ -144,8 +144,10 @@ function renderBlocks(f:BlockHintFrame){
  return s;
 }
 const dot=(a:V3,b:V3)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-const camera:V3=[.56,-.4,.72];
-const right:V3=[.6,.8,0],up:V3=[-.576,.432,.693];
+// Exact orthonormal projection basis, camera above the fixed base.
+const rise=.72,horizontal=Math.sqrt(1-rise*rise);
+const camera:V3=[.8*horizontal,-.6*horizontal,rise];
+const right:V3=[.6,.8,0],up:V3=[-.8*rise,.6*rise,horizontal];
 function renderNet(f:NetHintFrame){
  if(f.amount===0){
   const xs=f.layout.map(p=>p.x),ys=f.layout.map(p=>p.y),u=43;

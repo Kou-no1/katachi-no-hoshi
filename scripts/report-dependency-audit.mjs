@@ -1,7 +1,7 @@
 // Read-only diagnostic; never automatically upgrade the lockfile.
 import { spawnSync } from 'node:child_process';
 for (const scope of ['all','production']) {
-  const result=spawnSync('npm',['audit','--json',...(scope==='production'?['--omit=dev']:[])],{encoding:'utf8',maxBuffer:8*1024*1024});
+  const result=spawnSync('npm',['audit','--json',...(scope==='production'?['--omit=dev']:[])],{encoding:'utf8',timeout:40000,maxBuffer:8*1024*1024});
   try {
     const report=JSON.parse(result.stdout||'{}');
     if(report.error||!report.metadata?.vulnerabilities)throw Error('audit report not available');
