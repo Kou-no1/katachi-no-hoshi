@@ -340,6 +340,15 @@ async function suite(mount,width,label){
     assert.equal(await page.locator('[data-quiz-trail-count]').getAttribute('data-completed'),'1');
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeFamily);
     report(label+' offline paper-to-digital followup starts the correct drawing and does not write records');
+    const beforeProjection=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
+    await visit(page,site,'#projection-lab','[data-ray-mode][data-mode="2d"]');
+    await page.locator('[data-ray-prediction="2"]').click();await page.locator('[data-ray-reveal]').click();
+    assert.equal(await page.locator('[data-ray-feedback]').getAttribute('data-count'),'2');
+    await page.locator('[data-ray-camera="top"]').click();
+    await page.locator('[data-ray-all]').click();
+    assert.equal(await page.locator('[data-ray-stage] svg').count(),1);
+    assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeProjection);
+    report(label+' offline projection observation and isolation without record writes');
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     await page.locator('[data-number]').fill('４');
     await page.reload();await page.locator('[data-number]').waitFor();
