@@ -1,0 +1,57 @@
+name: R01 full catalog release candidate
+on:
+  push:
+    branches:
+      - feature/r01-release-candidate-v050
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    name: Catalog smoke (${{ matrix.mount }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mount: [root, nested]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run catalog:check
+      - run: npm run build
+      - name: Install Japanese fonts
+        run: sudo apt-get install --yes --no-install-recommends fonts-noto-cjk
+      - name: Install isolated Chromium test tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/r01-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+          node "$RUNNER_TEMP/r01-browser/node_modules/playwright/cli.js" install --only-shell chromium
+      - name: Visit all registered tasks and movies over local HTTP
+        env:
+          PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/r01-browser/package.json
+          CATALOG_MOUNT: ${{ matrix.mount }}
+          CHECK_OUTPUT: work/r01-full-catalog/${{ matrix.mount }}
+        run: node scripts/verify-r01-full-catalog.mjs
+      - name: Store catalog evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r01-full-catalog-${{ matrix.mount }}
+          path: work/r01-full-catalog/${{ matrix.mount }}/
+          if-no-files-found: ignore
+  strict-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Block release on dependency findings or unavailable audit
+        run: node scripts/report-dependency-audit.mjs --strict
