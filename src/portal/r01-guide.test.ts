@@ -18,6 +18,10 @@ describe('R01 guide links in the actual portal', () => {
       else expect(root.has(key),step.href).toBe(true);
     }
   });
+  it('adds the continuous section entrance only to the school guide',()=>{
+    for(const topic of R01_TOPICS)
+      expect(guidePage(topic.id).includes('data-r01-section-entry href="#section-lab"')).toBe(topic.id==='school');
+  });
   it('adds the cube-net trace link only to the net guide',()=>{
     for(const topic of R01_TOPICS)
       expect(guidePage(topic.id).includes('data-r01-net-trace-entry href="#net-atlas"')).toBe(topic.id==='net');
