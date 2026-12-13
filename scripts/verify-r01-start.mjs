@@ -982,6 +982,94 @@ async function projectionLabSuite(mount,width,size,hardware){
  }finally{await context.close();}
 }
 
+async function netTraceSuite(mount,width,size,hardware){
+ const {context,page}=await makePage(mount,width,size);
+ try{
+  const before=await savedState(page);
+  await guide(page,mount,'net');
+  const entry=page.locator('[data-r01-net-trace-entry]');
+  assert.equal(await entry.getAttribute('href'),'#net-atlas');
+  await entry.click();await page.locator('[data-net-render-mode][data-mode="2d"]').waitFor();
+  assert.equal(await page.locator('[data-net]').count(),11);
+  assert.equal(await page.locator('[data-net-3d-host] canvas').count(),0);
+  await fits(page,'[data-trace-face],[data-trace-kind],[data-net-fold-step],[data-net-view],[data-net-3d],[data-net-2d]',width);
+  for(let i=0;i<11;i++){
+   await page.locator('[data-net="'+i+'"]').click();
+   assert.equal(await page.locator('[data-net="'+i+'"]').getAttribute('aria-pressed'),'true');
+   assert.equal(await page.locator('[data-fold]').inputValue(),'0');
+   for(const fold of [50,100]){
+    await page.locator('[data-net-fold-step="'+fold+'"]').click();
+    assert.equal(await page.locator('[data-fold]').inputValue(),String(fold));
+    assert.ok(await page.locator('[data-net-folded] polygon').count()>=6);
+    assert.ok(await page.locator('[data-net-flat] polygon').count()>=6);
+   }
+  }
+  await page.locator('[data-net="0"]').click();
+  await page.locator('[data-net-predict]').focus();await page.keyboard.press('Enter');
+  assert.ok(await page.locator('[data-net-prediction-panel]').isVisible());
+  assert.equal(await page.locator('[data-net-flat] [stroke="#235a88"]').count(),0);
+  assert.equal(await page.locator('[data-net-choice="1"]').isDisabled(),true);
+  await page.locator('[data-net-choice="6"]').click();
+  await page.locator('[data-net-check]').click();
+  assert.equal(await page.locator('[data-net-feedback]').getAttribute('data-correct'),'true');
+  assert.equal(await page.locator('[data-net-flat] [stroke="#235a88"]').count(),1);
+  await page.locator('[data-net-retry]').click();
+  assert.equal(await page.locator('[data-net-flat] [stroke="#235a88"]').count(),0);
+  await page.locator('[data-trace-kind="edge"]').click();
+  await fits(page,'[data-trace-part]',width);
+  await page.locator('[data-trace-part="1"]').click();
+  await page.locator('[data-net-choice="3"]').click();await page.locator('[data-net-check]').click();
+  assert.equal(await page.locator('[data-net-feedback]').getAttribute('data-correct'),'false');
+  await page.locator('[data-net-retry]').click();
+  await page.locator('[data-net-choice="2"]').click();await page.locator('[data-net-check]').click();
+  assert.equal(await page.locator('[data-net-feedback]').getAttribute('data-correct'),'true');
+  await page.locator('[data-trace-kind="corner"]').click();
+  await page.locator('[data-trace-part="1"]').click();
+  await page.locator('[data-net-choice="2"]').click();
+  assert.equal(await page.locator('[data-net-check]').isDisabled(),true);
+  await page.locator('[data-net-choice="5"]').click();await page.locator('[data-net-check]').click();
+  assert.equal(await page.locator('[data-net-feedback]').getAttribute('data-correct'),'true');
+  assert.equal(await page.locator('[data-net-flat] [stroke="#235a88"],[data-net-flat] [fill="#235a88"]').count(),2);
+  await page.locator('[data-net-fold-step="50"]').click();
+  if(!hardware)await page.evaluate(()=>{
+   const original=HTMLCanvasElement.prototype.getContext;
+   HTMLCanvasElement.prototype.getContext=function(type,...args){
+    if(String(type).includes('webgl'))return null;
+    return original.call(this,type,...args);
+   };
+  });
+  await page.locator('[data-net-3d]').click();
+  if(hardware){
+   await page.locator('[data-net-render-mode][data-mode="3d"]').waitFor();
+   const canvas=page.locator('[data-net-3d-host] canvas');await canvas.waitFor();
+   assert.ok(await canvas.evaluate(c=>c.width<=Math.ceil(c.clientWidth*1.5)+2&&c.height<=Math.ceil(c.clientHeight*1.5)+2));
+   await page.locator('[data-net-fold-step="100"]').click();
+   await page.locator('[data-net-view="right"]').click();
+   await page.locator('[data-net-zoom="in"]').click();await page.locator('[data-net-reset-view]').click();
+   await canvas.scrollIntoViewIfNeeded();
+   await page.screenshot({path:join(output,labelOf(mount)+'-'+width+'-net-trace-webgl.png')});
+   assert.ok(await canvas.evaluate(c=>{const ext=(c.getContext('webgl2')??c.getContext('webgl'))?.getExtension('WEBGL_lose_context');if(!ext)return false;ext.loseContext();return true;}));
+  }
+  await page.locator('[data-net-render-mode][data-mode="2d"]').waitFor();
+  assert.equal(await page.locator('[data-net-3d-host] canvas').count(),0);
+  assert.ok(await page.locator('[data-net-folded]').isVisible());
+  assert.equal(await page.locator('[data-net-feedback]').getAttribute('data-correct'),'true','prediction survives renderer loss');
+  assert.equal(await page.locator('[data-fold]').inputValue(),hardware?'100':'50');
+  await page.locator('[data-net-edit], [data-edit]').click();
+  await page.locator('[data-clear]').click();
+  assert.equal(await page.locator('.net-work').isVisible(),false);
+  await page.locator('[data-net="10"]').click();
+  assert.ok(await page.locator('.net-work').isVisible());
+  assert.equal(await page.locator('[data-net-feedback]').getAttribute('data-correct'),null);
+  await page.locator('[data-net-predict]').click();
+  await page.locator('[data-net-fold-step="100"]').click();
+  await page.screenshot({path:join(output,labelOf(mount)+'-'+width+'-net-trace-fallback.png')});
+  await page.locator('a[href="#check/net"]').click();await page.locator('[data-r01-start="net"]').waitFor();
+  assert.deepEqual(await savedState(page),before);
+  report(labelOf(mount)+' '+width+' net trace: all eleven nets, opposite/edge/corner predictions, '+(hardware?'WebGL context loss':'unavailable WebGL')+', custom editor and unchanged storage');
+ }finally{await context.close();}
+}
+
 async function guidedQuizSuite(mount,width,size){
  const {context,page}=await makePage(mount,width,size);
  // Manually checked first-condition, first-question micro answers and main answer.
@@ -1333,6 +1421,8 @@ try {
     await unpublishedWorkbookSuite(mount,1280,'standard');
     await projectionLabSuite(mount,320,'large',false);
     await projectionLabSuite(mount,1280,'standard',false);
+    await netTraceSuite(mount,320,'large',false);
+    await netTraceSuite(mount,1280,'standard',false);
     await guidedQuizSuite(mount,320,'large');
     await guidedQuizSuite(mount,1280,'standard');
     await visualHintSuite(mount,320,'large');
@@ -1344,7 +1434,10 @@ try {
   }
   await browser.close();
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-  for(const mount of ['/',nested])await projectionLabSuite(mount,768,'standard',true);
+  for(const mount of ['/',nested]){
+    await projectionLabSuite(mount,768,'standard',true);
+    await netTraceSuite(mount,768,'standard',true);
+  }
   assert.deepEqual(errors, [], 'browser exceptions / HTTP errors');
   await writeFile(join(output, 'report.json'), JSON.stringify({ ok: true, browser: browser.version(), results, errors }, null, 2));
   console.log('R01 topic-start gate passed: ' + results.length + ' scenarios.');
