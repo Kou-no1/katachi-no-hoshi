@@ -910,6 +910,78 @@ async function guideAccessibilitySuite(mount,width,size){
  }finally{await context.close();}
 }
 
+async function projectionLabSuite(mount,width,size,hardware){
+ const {context,page}=await makePage(mount,width,size);
+ try{
+  const before=await savedState(page);
+  await guide(page,mount,'blocks');
+  const entry=page.locator('[data-r01-projection-entry]');
+  assert.equal(await entry.getAttribute('href'),'#projection-lab');
+  await entry.click();
+  await page.locator('[data-ray-mode][data-mode="2d"]').waitFor();
+  assert.equal(await page.locator('[data-ray-stage] canvas').count(),0,'default 2D does not create GPU context');
+  assert.equal(await page.locator('[data-ray-grid] button').count(),9);
+  assert.equal(await page.locator('[data-ray-cell="6"]').getAttribute('aria-pressed'),'true');
+  await fits(page,'[data-ray-grid] button,[data-ray-camera],[data-ray-view],[data-ray-prediction],[data-ray-3d],[data-ray-2d]',width);
+  assert.equal(await page.locator('[data-ray-result]').isVisible(),false);
+  await page.locator('[data-ray-prediction="1"]').focus();await page.keyboard.press('Enter');
+  await page.locator('[data-ray-reveal]').click();
+  assert.equal(await page.locator('[data-ray-feedback]').getAttribute('data-count'),'2');
+  assert.equal(await page.locator('[data-ray-members] li').count(),2);
+  assert.equal(await page.locator('[data-ray-isolate]').getAttribute('aria-pressed'),'true');
+  await page.locator('[data-ray-all]').click();
+  assert.equal(await page.locator('[data-ray-all]').getAttribute('aria-pressed'),'true');
+  await page.locator('[data-ray-isolate]').click();
+  await page.locator('[data-ray-view="top"]').click();
+  assert.equal(await page.locator('[data-ray-result]').isVisible(),false);
+  await page.locator('[data-ray-cell="0"]').click();
+  await page.locator('[data-ray-prediction="2"]').click();
+  await page.locator('[data-ray-reveal]').click();
+  assert.equal(await page.locator('[data-ray-feedback]').getAttribute('data-count'),'2');
+  if(!hardware){
+   await page.evaluate(()=>{
+    const original=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+     if(String(type).includes('webgl'))return null;
+     return original.call(this,type,...args);
+    };
+   });
+  }
+  await page.locator('[data-ray-3d]').click();
+  if(hardware){
+   await page.locator('[data-ray-mode][data-mode="3d"]').waitFor();
+   const canvas=page.locator('[data-ray-stage] canvas');
+   await canvas.waitFor();
+   const beforeZoom=await canvas.evaluate(c=>({width:c.width,height:c.height,cssWidth:c.clientWidth,cssHeight:c.clientHeight}));
+   assert.ok(beforeZoom.width<=Math.ceil(beforeZoom.cssWidth*1.5)+2&&beforeZoom.height<=Math.ceil(beforeZoom.cssHeight*1.5)+2,'DPR limited');
+   await page.locator('[data-ray-camera="front"]').click();
+   await page.locator('[data-ray-camera="side"]').click();
+   await page.locator('[data-ray-zoom="in"]').click();
+   await page.locator('[data-ray-reset-camera]').click();
+   await page.screenshot({path:join(output,labelOf(mount)+'-'+width+'-projection-webgl.png')});
+   assert.ok(await canvas.evaluate(c=>{const gl=c.getContext('webgl2')??c.getContext('webgl');const ext=gl?.getExtension('WEBGL_lose_context');if(!ext)return false;ext.loseContext();return true;}),'software WebGL context-loss extension available');
+   await page.locator('[data-ray-mode][data-mode="2d"]').waitFor();
+  }else{
+   await page.locator('[data-ray-mode][data-mode="2d"]').waitFor();
+  }
+  assert.equal(await page.locator('[data-ray-stage] canvas').count(),0);
+  assert.equal(await page.locator('[data-ray-stage] svg').count(),1);
+  assert.equal(await page.locator('[data-ray-feedback]').getAttribute('data-count'),'2','answer survives renderer failure');
+  await page.locator('[data-ray-retry]').click();
+  assert.equal(await page.locator('[data-ray-result]').isVisible(),false);
+  await page.locator('[data-ray-building="2"]').click();
+  await page.locator('[data-ray-view="side"]').click();
+  assert.equal(await page.locator('[data-ray-grid] button:not(:disabled)').count(),4);
+  await page.locator('[data-ray-2d]').click();
+  assert.equal(await page.locator('[data-ray-stage] svg').count(),1);
+  await page.screenshot({path:join(output,labelOf(mount)+'-'+width+'-projection-fallback.png')});
+  await page.locator('a[href="#check/blocks"]').click();
+  await page.locator('[data-r01-start="blocks"]').waitFor();
+  assert.deepEqual(await savedState(page),before,'observation and renderer switching never write records');
+  report(labelOf(mount)+' '+width+' projection lab: predict, isolate, switch view, '+(hardware?'WebGL context loss':'unavailable WebGL')+', unchanged storage');
+ }finally{await context.close();}
+}
+
 async function guidedQuizSuite(mount,width,size){
  const {context,page}=await makePage(mount,width,size);
  // Manually checked first-condition, first-question micro answers and main answer.
@@ -1259,6 +1331,8 @@ try {
     await guideAccessibilitySuite(mount,1280,'standard');
     await unpublishedWorkbookSuite(mount,320,'large');
     await unpublishedWorkbookSuite(mount,1280,'standard');
+    await projectionLabSuite(mount,320,'large',false);
+    await projectionLabSuite(mount,1280,'standard',false);
     await guidedQuizSuite(mount,320,'large');
     await guidedQuizSuite(mount,1280,'standard');
     await visualHintSuite(mount,320,'large');
@@ -1268,6 +1342,9 @@ try {
     await recommendationRouteSuite(mount);
     await evidenceSuite(mount);
   }
+  await browser.close();
+  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  for(const mount of ['/',nested])await projectionLabSuite(mount,768,'standard',true);
   assert.deepEqual(errors, [], 'browser exceptions / HTTP errors');
   await writeFile(join(output, 'report.json'), JSON.stringify({ ok: true, browser: browser.version(), results, errors }, null, 2));
   console.log('R01 topic-start gate passed: ' + results.length + ' scenarios.');
