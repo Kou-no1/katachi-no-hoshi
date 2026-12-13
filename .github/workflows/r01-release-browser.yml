@@ -29,6 +29,7 @@ on:
       - feature/r01-curriculum-review-v048
       - feature/r01-accessibility-v049
       - feature/r01-release-candidate-v050
+      - feature/r01-note-launch-prep-v055
   workflow_dispatch:
 
 permissions:
