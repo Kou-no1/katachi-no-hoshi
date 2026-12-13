@@ -171,7 +171,7 @@ async function route() {
   if (key === 'print' || key === 'mixed') section = 'problems';
   if (key === 'routes') section = 'courses';
   if (
-    ['net-atlas', 'auxiliary', 'proof', 'compass', 'space-lab', 'observatory'].includes(key) ||
+    ['net-atlas', 'auxiliary', 'proof', 'compass', 'space-lab', 'observatory','projection-lab'].includes(key) ||
     Object.hasOwn(modules, key)
   )
     section = 'labs';
@@ -220,7 +220,7 @@ async function route() {
   const lab = task?.lab ?? (Object.hasOwn(modules, key) ? (key as LabId) : undefined);
   if (
     !lab &&
-    !['daily', 'dashboard', 'movie', 'print', 'net-atlas', 'observatory', 'space-lab','routes','mixed'].includes(key)
+    !['daily', 'dashboard', 'movie', 'print', 'net-atlas', 'observatory', 'space-lab','routes','mixed','projection-lab'].includes(key)
   ) {
     host.innerHTML = '<p>この教材は見つかりません。</p>' + goHomeLink();
     return;
@@ -318,6 +318,10 @@ async function route() {
           heading: 'クリア！', detail: 'おてほんと 同じ むきに できたよ。', next: 'つぎの かたちへ', advance
         });
       }, resetChallenge, params.get('seed') ?? undefined);
+    } else if (key === 'projection-lab') {
+      const { mountProjectionLab } = await import('./projection-lab');
+      if (request !== sequence) return;
+      cleanup = mountProjectionLab(host);
     } else if (key === 'space-lab') {
       const { mountSpatial } = await import('./spatial');
       if (request !== sequence) return;
