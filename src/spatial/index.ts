@@ -67,7 +67,7 @@ export function mountSpatial(root: HTMLElement) {
     sel('q') +
     '<button class="button" data-action="add">二点を結ぶ</button><button class="button" data-action="erase">補助線を消す</button></details><details><summary>切断する平面</summary><p>平面 ax + by + cz = d。Aを原点として、AB、AC、AEの向きがx、y、zです。</p>' +
     ['a', 'b', 'c', 'd'].map((k, i) => field('n' + i, k, [1, 1, 1, 6][i])).join('') +
-    '</details><details><summary>長方形を回す軸</summary><label>軸をえらぶ<select data-axis><option value="y">たての辺</option><option value="x">よこの辺</option></select></label><div class="axis-figure"></div><p class="axis-note"></p></details></aside></div><p role="status" data-status></p><a class="button" href="#solids">立体を切る・回す問題へ</a><a class="button" href="#task/jr-space-distance">内部の距離の問題へ</a></article>';
+    '</details><details><summary>長方形を回す軸</summary><label>軸をえらぶ<select data-axis><option value="y">たての辺</option><option value="x">よこの辺</option></select></label><div class="axis-figure"></div><p class="axis-note"></p></details></aside></div><p role="status" data-status></p><a class="button" data-r01-section-entry href="#section-lab">切り口を しらべるラボへ</a><a class="button" href="#solids">立体を切る・回す問題へ</a><a class="button" href="#task/jr-space-distance">内部の距離の問題へ</a></article>';
   const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
   const val = (key: string) => q<HTMLInputElement>('[data-field="' + key + '"]').valueAsNumber;
   const links = new Set<string>(),
