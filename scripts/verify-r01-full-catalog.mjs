@@ -62,7 +62,10 @@ async function fresh(){
  page=await context.newPage();page.setDefaultTimeout(15000);
  page.on('pageerror',e=>issue('pageerror',e.message));
  page.on('response',r=>{if(r.url().startsWith(origin+'/')&&r.status()>=400)issue('HTTP '+r.status(),r.url());});
- // The browser uses only the candidate's local assets; external documentation links are not followed.
+ // Establish the app document before holding a DOM handle across same-document hash changes.
+ const response=await page.goto(base+'#home');
+ assert.equal(response.status(),200);
+ await page.locator('[data-r01-home-topic="lines"]').waitFor({state:'visible'});
 }
 async function openRoute(kind,id,query=''){
  active=kind+'/'+id;
