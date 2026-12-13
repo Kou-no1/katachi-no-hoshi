@@ -356,11 +356,12 @@ async function suite(mount,width,label){
     assert.equal(await page.locator('[data-net-feedback]').getAttribute('data-correct'),'true');
     await page.locator('[data-net-fold-step="100"]').click();
     // Force the no-WebGL path after offline lazy module loading.
-    await page.evaluate(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return String(type).includes('webgl')?null:get.call(this,type,...args);};});
+    await page.evaluate(()=>{const get=HTMLCanvasElement.prototype.getContext;window.__restoreNetContext=()=>{HTMLCanvasElement.prototype.getContext=get;delete window.__restoreNetContext;};HTMLCanvasElement.prototype.getContext=function(type,...args){return String(type).includes('webgl')?null:get.call(this,type,...args);};});
     await page.locator('[data-net-3d]').click();await page.locator('[data-net-render-mode][data-mode="2d"]').waitFor();
     assert.equal(await page.locator('[data-fold]').inputValue(),'100');
     assert.equal(await page.locator('[data-net-feedback]').getAttribute('data-correct'),'true');
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeNetTrace);
+    await page.evaluate(()=>window.__restoreNetContext?.());
     report(label+' offline net trace, lazy 3D fallback and preserved answer');
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     await page.locator('[data-number]').fill('４');
