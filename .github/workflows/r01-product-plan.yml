@@ -1,0 +1,28 @@
+name: R01 paid workbook design checks
+on:
+  push:
+    branches:
+      - feature/r01-paid-workbook-design-v051
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  product-plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify product scope and existing course route metadata
+        run: node scripts/audit-paid-workbook-plan.mjs
+      - name: Store product plan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r01-paid-workbook-plan
+          path: work/r01-product-plan/
+          if-no-files-found: ignore
