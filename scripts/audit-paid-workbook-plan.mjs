@@ -1,0 +1,53 @@
+// Design-only gate. Checks curriculum links and counts, not the unreleased paid questions.
+import assert from 'node:assert/strict';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { resolve, join } from 'node:path';
+
+const path='docs/products/katachi-space-30/plan.json';
+const plan=JSON.parse(await readFile(path,'utf8'));
+const source=await readFile('public/r01-course/index.html','utf8');
+const history=await readFile('src/portal/r01-topic-history.ts','utf8');
+const courseSteps=JSON.parse(source.match(/const TOPIC_STEPS = (\{[^;]+\});/)[1]);
+const historySteps=JSON.parse(history.match(/export const TOPIC_STEPS:[^\n]+? = (\{[^;]+\});/)[1]);
+assert.deepEqual(courseSteps,historySteps);
+const seedBank=JSON.parse(source.match(/const SEED_BANK=(\{[^;]+\});const TEMPLATES=/)[1]);
+assert.deepEqual(Object.values(courseSteps).flat().sort(),Object.keys(seedBank).sort());
+assert.equal(plan.schemaVersion,1);
+assert.equal(plan.productId,'katachi-space-30');
+assert.equal(plan.status,'design-only');
+assert.equal(plan.days,30);
+assert.equal(plan.plannedOriginalExercises,60);
+assert.equal(plan.units.length,6);
+assert.equal(new Set(plan.units.map(u=>u.id)).size,6);
+assert.ok(plan.units.every(u=>u.days.length===5));
+const days=plan.units.flatMap(u=>u.days);
+assert.deepEqual(days.map(d=>d.day),Array.from({length:30},(_,i)=>i+1));
+assert.equal(new Set(days.map(d=>d.title)).size,30);
+const nonempty=s=>typeof s==='string'&&s.trim().length>0;
+const targets=new Set(),topics=new Set();
+for(const day of days){
+ for(const field of ['title','goal','activity','observation'])assert.ok(nonempty(day[field]),'Day '+day.day+' '+field);
+ assert.equal(day.paperBriefs.length,2);
+ assert.ok(day.paperBriefs.every(nonempty));
+ assert.notEqual(day.paperBriefs[0],day.paperBriefs[1]);
+ const {topic,step,guideHref,courseHref}=day.app;
+ assert.ok(Object.hasOwn(courseSteps,topic)&&courseSteps[topic].includes(step),'Day '+day.day+' app topic/step');
+ assert.ok(seedBank[step].length>0);
+ assert.equal(guideHref,'#check/'+topic);
+ assert.equal(courseHref,'./r01-course/index.html?topic='+topic+'&step='+step);
+ targets.add(step);topics.add(topic);
+}
+assert.deepEqual([...targets].sort(),Object.keys(seedBank).sort());
+assert.equal(topics.size,8);
+assert.equal(days.flatMap(d=>d.paperBriefs).length,plan.plannedOriginalExercises);
+const {total,...parts}=plan.pagePlan;
+assert.ok(Object.values(parts).every(n=>Number.isInteger(n)&&n>0));
+assert.equal(total,Object.values(parts).reduce((a,b)=>a+b,0));
+assert.equal(total,60);
+assert.equal(parts.student,days.length);
+assert.equal(parts.solutions,Math.ceil(days.length/2));
+const output=resolve(process.env.CHECK_OUTPUT||'work/r01-product-plan');
+await mkdir(output,{recursive:true});
+const report={ok:true,status:'design-only',days:days.length,units:plan.units.length,exerciseBriefs:days.flatMap(d=>d.paperBriefs).length,plannedPages:total,appTopics:topics.size,courseSteps:targets.size,verifiedRoutes:days.length*2,scope:'Plan and existing route metadata only; no completed paid exercises, answer keys, PDFs, note publication or learning-effect verification.'};
+await writeFile(join(output,'report.json'),JSON.stringify(report,null,2)+'\n');
+console.log(JSON.stringify(report,null,2));
