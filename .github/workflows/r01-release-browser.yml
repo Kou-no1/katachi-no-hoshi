@@ -34,6 +34,7 @@ on:
       - feature/r01-3d-net-trace-v057
       - feature/r01-3d-section-v058
       - feature/r01-3d-reconstruction-v059
+      - feature/r01-3d-release-prep-v060
   workflow_dispatch:
 
 permissions:
