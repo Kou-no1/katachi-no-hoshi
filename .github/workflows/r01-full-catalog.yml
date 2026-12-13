@@ -6,6 +6,7 @@ on:
       - feature/r01-3d-projection-v056
       - feature/r01-3d-net-trace-v057
       - feature/r01-3d-section-v058
+      - feature/r01-3d-reconstruction-v059
   workflow_dispatch:
 
 permissions:
