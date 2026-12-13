@@ -32,6 +32,7 @@ on:
       - feature/r01-note-launch-prep-v055
       - feature/r01-3d-projection-v056
       - feature/r01-3d-net-trace-v057
+      - feature/r01-3d-section-v058
   workflow_dispatch:
 
 permissions:
