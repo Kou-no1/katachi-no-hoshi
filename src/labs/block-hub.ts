@@ -12,7 +12,7 @@ export function mountBlockHub(container: HTMLElement, context: GameContext): () 
   let activity: Activity | undefined;
   let cleanup: (() => void) | undefined;
   const abort = new AbortController();
-  container.innerHTML = `<nav class="block-activities" aria-label="ブロックのあそび方">${(Object.keys(labels) as Activity[]).map(id => `<button type="button" class="button button-soft" data-block-activity="${id}" aria-pressed="${id === 'explore'}">${labels[id]}</button>`).join('')}</nav><div class="block-activity-content"></div>`;
+  container.innerHTML = `<nav class="block-activities" aria-label="ブロックのあそび方">${(Object.keys(labels) as Activity[]).map(id => `<button type="button" class="button button-soft" data-block-activity="${id}" aria-pressed="${id === 'explore'}">${labels[id]}</button>`).join('')}</nav><p><a class="button button-soft" data-r01-projection-entry href="#projection-lab">つみきの かさなりを しらべる →</a></p><div class="block-activity-content"></div>`;
   const content = container.querySelector<HTMLElement>('.block-activity-content')!;
   function open(id: Activity, creation?: string) {
     if (activity === id && !creation) return;
