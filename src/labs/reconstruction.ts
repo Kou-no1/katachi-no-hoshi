@@ -3,6 +3,7 @@ import type { Block, BlockView, ProjectedCell } from '../geometry/blocks';
 import { columnHeight, editColumn, type ColumnAction } from '../geometry/construction';
 import { RECONSTRUCTION_TASKS, RECONSTRUCTION_VIEWS, validateReconstruction } from '../geometry/reconstruction';
 import { createBlockScene, type ConstructionView } from '../shared/block-scene';
+import {compareReconstructionCells,comparisonCounts,CELL_SYMBOLS,CELL_LABELS} from '../geometry/reconstruction-compare';
 import './reconstruction.css';
 
 const VIEW_NAMES: Record<ConstructionView, string> = { diagonal: 'ななめ', front: '前', side: '右よこ', top: '上' };
@@ -38,6 +39,8 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
   let action: ColumnAction = 'add';
   let view: ConstructionView = 'diagonal';
   let hintOpen = false;
+  let comparisonOpen=false,comparisonView:BlockView='front',comparisonCell:number|null=null;
+  let rendererMode:'2d'|'3d'='2d';
   const awarded = new Set<string>();
   const abort = new AbortController();
   const current = () => RECONSTRUCTION_TASKS[taskIndex];
@@ -47,11 +50,12 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
       <p class="task-kicker">みる → つくる → たしかめる</p><h2 class="task-title"></h2><p class="task-description"></p>
       <p class="small-text">上の図と場所のボタンは、同じ向き。★のマスは左上だよ。ぬられたマスの形を見くらべよう。</p>
       <div class="reconstruction-projections"></div>
+      <p><button type="button" class="button button-soft" data-reconstruction-compare aria-expanded="false">図の ちがいを みる（ヒント）</button></p>
       <p class="small-text">手前のブロックに重なって、見えないところもあるよ。同じ３つの図になる建物が、いくつもあることがあるよ。</p>
     </section>
     <section class="lab-stage reconstruction-stage">
       <div class="stage-workspace reconstruction-workspace">
-        <div class="reconstruction-world"><h3>あなたの建物 <span id="reconstruction-count"></span></h3><div class="canvas-host reconstruction-scene" id="reconstruction-mine" role="img" aria-label="あなたが作っている建物"></div><p class="small-text reconstruction-front"><span>●</span> 手前の線</p></div>
+        <div class="reconstruction-world"><h3>あなたの建物 <span id="reconstruction-count"></span></h3><div class="canvas-host reconstruction-scene" id="reconstruction-mine" role="img" aria-label="あなたが作っている建物"></div><p class="small-text reconstruction-front"><span>●</span> 手前の線</p><p data-reconstruction-render-mode data-mode="2d" role="status">2Dの 図で みています。</p><div class="reconstruction-compare-buttons"><button type="button" data-reconstruction-3d aria-pressed="false">3Dで みる</button><button type="button" data-reconstruction-2d aria-pressed="true">2Dで みる</button><button type="button" data-reconstruction-zoom="in">大きく</button><button type="button" data-reconstruction-zoom="out">小さく</button><button type="button" data-reconstruction-reset-view>はじめの むき</button></div></div>
         <aside class="stage-controller reconstruction-controller" aria-label="図から建物を作る操作">
           <h3>見る向き</h3><div class="reconstruction-views">${(Object.keys(VIEW_NAMES) as ConstructionView[]).map((name) => `<button type="button" class="button button-soft" data-reconstruction-view="${name}" aria-pressed="${name === view}">${VIEW_NAMES[name]}</button>`).join('')}</div>
           <h3>どうする？</h3><div class="reconstruction-actions"><button type="button" class="button button-soft" data-reconstruction-action="add" aria-pressed="true">＋ つむ</button><button type="button" class="button button-soft" data-reconstruction-action="remove" aria-pressed="false">− とる</button></div>
@@ -62,11 +66,55 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
           <button type="button" class="button button-soft" id="reconstruction-next" hidden>つぎの図へ</button>
         </aside>
       </div>
+      <section class="reconstruction-comparison" data-reconstruction-comparison hidden><h3>同じ むきの 図を くらべよう</h3><p>見本の図と、いま作っている建物の図を くらべる ヒントだよ。マスを えらぶと、どの ばしょを しらべるか わかるよ。</p><div class="reconstruction-compare-buttons" role="group" aria-label="比較する方向">${RECONSTRUCTION_VIEWS.map(v=>`<button type="button" data-reconstruction-compare-view="${v}" aria-pressed="${v==='front'}">${VIEW_NAMES[v]}</button>`).join('')}</div><div class="reconstruction-compare-pair"><div><h4>見本</h4><div data-reconstruction-compare-target role="img"></div></div><div><h4>いまの 図</h4><div data-reconstruction-compare-actual role="img"></div></div></div><p data-reconstruction-compare-count role="status" aria-live="polite"></p><p>✓ おなじ　＋ たりない　× はみだし　・ どちらも なし</p><div class="reconstruction-compare-grid" role="group" aria-label="図のちがいを選ぶ">${Array.from({length:9},(_,i)=>`<button type="button" data-reconstruction-compare-cell="${i}" aria-pressed="false"><span aria-hidden="true">・</span></button>`).join('')}</div><p data-reconstruction-ray-note>しらべたい マスを えらぼう。</p><div class="reconstruction-compare-buttons"><button type="button" data-reconstruction-align>模型も 同じ むきで みる</button><button type="button" data-reconstruction-ray-clear>マスの しるしを 消す</button><a href="#projection-lab">つみきの かさなりラボへ</a></div><p>しるしの ある 床の ばしょを 見よう。いくつかの 場所が 同じ マスに かさなるよ。しるしは 正解の置き場所を 決めるものでは ないよ。</p><button type="button" data-reconstruction-compare-close>ヒントを とじる</button></section>
       <div class="reconstruction-result"><p class="feedback" id="reconstruction-feedback" role="status" aria-live="polite" aria-atomic="true"></p><p class="small-text">つづきは、この画面を閉じるまでは覚えているよ。</p></div>
     </section>`;
 
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => container.querySelector<T>(selector)!;
-  const scene = createBlockScene(get('#reconstruction-mine'));
+  function showMode(mode:'2d'|'3d'){
+    rendererMode=mode;
+    const status=get('[data-reconstruction-render-mode]');status.dataset.mode=mode;
+    status.textContent=mode==='3d'?'3Dの 模型です。指や マウスでも まわせるよ。':'2Dの 図で みています。';
+    get('[data-reconstruction-3d]').setAttribute('aria-pressed',String(mode==='3d'));
+    get('[data-reconstruction-2d]').setAttribute('aria-pressed',String(mode==='2d'));
+  }
+  const makeScene=(force2d:boolean)=>createBlockScene(get('#reconstruction-mine'),{force2d,interactive:true,maxDpr:1.5,antialias:false,onMode:showMode});
+  let scene=makeScene(false);
+  function switchScene(next:'2d'|'3d'){
+    scene.dispose();scene=makeScene(next==='2d');scene.setBlocks(blocks);scene.setView(view);
+  }
+  function focus(selector:string){const target=get(selector);target.focus({preventScroll:true});target.scrollIntoView({block:'nearest',behavior:'instant'});}
+  function renderComparison(){
+    get('[data-reconstruction-comparison]').hidden=!comparisonOpen;
+    get('[data-reconstruction-compare]').setAttribute('aria-expanded',String(comparisonOpen));
+    const cards=compareReconstructionCells(blocks,current(),comparisonView);
+    const selected=comparisonOpen&&comparisonCell!==null?cards[comparisonCell]:null;
+    for(const button of container.querySelectorAll<HTMLButtonElement>('[data-reconstruction-column]')){
+      const related=selected?.columns.includes(Number(button.dataset.reconstructionColumn))??false;
+      button.dataset.reconstructionRay=String(related);
+      const label=button.getAttribute('aria-label')!.replace(/、しらべている マスの 方向$/,'');
+      button.setAttribute('aria-label',label+(related?'、しらべている マスの 方向':''));
+    }
+    if(!comparisonOpen)return;
+    const actual=cards.filter(c=>c.actual);
+    const target=current().projections[comparisonView];
+    const a=get('[data-reconstruction-compare-actual]'),t=get('[data-reconstruction-compare-target]');
+    a.innerHTML=projectionSvg(actual,comparisonView);a.setAttribute('aria-label','いまの 図。'+describeProjection(actual,comparisonView));
+    t.innerHTML=projectionSvg(target,comparisonView);t.setAttribute('aria-label','見本。'+describeProjection(target,comparisonView));
+    const counts=comparisonCounts(cards),count=get('[data-reconstruction-compare-count]');
+    count.dataset.missing=String(counts.missing);count.dataset.extra=String(counts.extra);count.dataset.matching=String(counts.matching);
+    const text=counts.missing+counts.extra===0?'この むきの 図は おなじだよ。':'たりない マス '+counts.missing+'こ、はみだした マス '+counts.extra+'こ。';
+    if(count.textContent!==text)count.textContent=text;
+    for(const b of container.querySelectorAll<HTMLButtonElement>('[data-reconstruction-compare-view]'))b.setAttribute('aria-pressed',String(b.dataset.reconstructionCompareView===comparisonView));
+    container.querySelectorAll<HTMLButtonElement>('[data-reconstruction-compare-cell]').forEach((button,i)=>{
+      const c=cards[i];button.dataset.status=c.status;button.setAttribute('aria-pressed',String(i===comparisonCell));
+      button.setAttribute('aria-label','上から'+(c.row+1)+'、左から'+(c.column+1)+'マス、'+CELL_LABELS[c.status]);
+      button.querySelector('span')!.textContent=CELL_SYMBOLS[c.status];
+    });
+    get('[data-reconstruction-ray-note]').textContent=selected?
+      'この マスに かさなる いまの つみきは '+selected.blocks.length+'こ。'+(comparisonView==='top'?'しるしの ばしょ':'しるしの 3か所の 下から '+(selected.v+1)+'だんめ')+'を 見てみよう。':
+      'しらべたい マスを えらぼう。';
+  }
   const say = (message: string, success = false) => {
     get('#reconstruction-feedback').textContent = message;
     get('#reconstruction-feedback').classList.toggle('success', success);
@@ -83,7 +131,7 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
   const renderModel = () => {
     scene.setBlocks(blocks);
     get('#reconstruction-count').textContent = `／ ${blocks.length}こ`;
-    get('#reconstruction-mine').setAttribute('aria-label', `あなたの建物。${blocks.length}このブロック。${VIEW_NAMES[view]}から見ています。`);
+    get('#reconstruction-mine').setAttribute('aria-label', `あなたの建物。${blocks.length}このブロック。えらんだ向きは${VIEW_NAMES[view]}です。`);
     get<HTMLButtonElement>('#reconstruction-undo').disabled = history.length === 0;
     get<HTMLButtonElement>('#reconstruction-clear').disabled = blocks.length === 0;
     const grid = get('.reconstruction-grid');
@@ -94,6 +142,7 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
       button.querySelector('strong')!.textContent = String(height);
       button.setAttribute('aria-label', `${['奥', 'まんなか', '手前'][z]}の${['左', 'まんなか', '右'][x]}、高さ${height}。${action === 'add' ? 'ひとつ積む' : 'いちばん上を取る'}`);
     });
+    renderComparison();
   };
   const renderPicker = () => {
     get('.reconstruction-missions').innerHTML = RECONSTRUCTION_TASKS.map((task, index) => `<button type="button" class="button button-soft" data-reconstruction-task="${index}" aria-pressed="${index === taskIndex}">${index + 1}. ${task.label}${awarded.has(task.id) ? ' ✓' : ''}</button>`).join('');
@@ -105,6 +154,7 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
     history = [];
     action = 'add';
     hintOpen = false;
+    comparisonView='front';comparisonCell=null;
     view = 'diagonal';
     get('.task-title').textContent = current().label;
     get('.task-description').textContent = current().description;
@@ -153,7 +203,18 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
   container.addEventListener('click', (event) => {
     const button = (event.target as Element).closest<HTMLButtonElement>('button');
     if (!button || !container.contains(button)) return;
-    if (button.dataset.reconstructionColumn !== undefined) edit(Number(button.dataset.reconstructionColumn));
+    if(button.disabled)return;
+    if(button.hasAttribute('data-reconstruction-compare')){comparisonOpen=!comparisonOpen;comparisonCell=null;renderComparison();if(comparisonOpen)focus('[data-reconstruction-compare-view="front"]');}
+    else if(button.hasAttribute('data-reconstruction-compare-close')){comparisonOpen=false;comparisonCell=null;renderComparison();focus('[data-reconstruction-compare]');}
+    else if(button.dataset.reconstructionCompareView){comparisonView=button.dataset.reconstructionCompareView as BlockView;comparisonCell=null;renderComparison();}
+    else if(button.dataset.reconstructionCompareCell!==undefined){comparisonCell=Number(button.dataset.reconstructionCompareCell);renderComparison();}
+    else if(button.hasAttribute('data-reconstruction-ray-clear')){comparisonCell=null;renderComparison();}
+    else if(button.hasAttribute('data-reconstruction-align')){get<HTMLButtonElement>('[data-reconstruction-view="'+comparisonView+'"]').click();}
+    else if(button.hasAttribute('data-reconstruction-3d')){if(rendererMode!=='3d')switchScene('3d');}
+    else if(button.hasAttribute('data-reconstruction-2d')){if(rendererMode!=='2d')switchScene('2d');}
+    else if(button.dataset.reconstructionZoom){scene.zoomBy(button.dataset.reconstructionZoom==='in'?1.2:1/1.2);}
+    else if(button.hasAttribute('data-reconstruction-reset-view')){scene.resetZoom();get<HTMLButtonElement>('[data-reconstruction-view="diagonal"]').click();}
+    else if (button.dataset.reconstructionColumn !== undefined) edit(Number(button.dataset.reconstructionColumn));
     else if (button.dataset.reconstructionAction) {
       action = button.dataset.reconstructionAction as ColumnAction;
       container.querySelectorAll<HTMLElement>('[data-reconstruction-action]').forEach((item) => item.setAttribute('aria-pressed', String(item.dataset.reconstructionAction === action)));
