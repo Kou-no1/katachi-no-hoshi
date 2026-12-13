@@ -21,7 +21,8 @@ export function makeSection(cut:CutId,position:number):SectionFrame{
  const spec=CUTS.find(c=>c.id===cut);
  if(!spec||!Number.isInteger(position)||position<0||position>100)throw RangeError('invalid section condition');
  const offsetFraction=(position-50)/50;
- const plane:SectionPlane={normal:spec.normal,offset:offsetFraction*spec.normal.reduce((a,b)=>a+Math.abs(b),0)};
+ const normal:Point3=spec.normal;
+ const plane:SectionPlane={normal,offset:offsetFraction*normal.reduce<number>((a,b)=>a+Math.abs(b),0)};
  const points=cubeSection(plane),flat=sectionCoordinates(points,plane),area=area2d(flat);
  const vertexCount=points.length;
  const name=vertexCount===1?'点':vertexCount===2?'線分':vertexCount===3?'三角形':vertexCount===4?(cut==='horizontal'?'正方形':cut==='vertical'?'長方形':'四角形'):vertexCount===5?'五角形':vertexCount===6?'六角形':'交わらない';
