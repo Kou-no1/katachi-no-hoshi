@@ -93,15 +93,24 @@ export function blockPreviewSvg(blocks: readonly Block[], view: ConstructionView
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-SPAN / 2} ${-SPAN / 2} ${SPAN} ${SPAN}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="display:block;width:100%;height:100%;background:#fffdf8">${content}</svg>`;
 }
 
-export function createBlockScene(host: HTMLElement): {
+export interface BlockSceneOptions {
+  interactive?: boolean;
+  maxDpr?: number;
+  antialias?: boolean;
+  onMode?: (mode:'3d'|'2d')=>void;
+}
+export function createBlockScene(host: HTMLElement,options:BlockSceneOptions={}): {
   setBlocks(blocks: readonly Block[]): void;
   setView(view: ConstructionView): void;
+  zoomBy(factor:number): void;
+  resetZoom(): void;
   dispose(): void;
 } {
   let stage: ReturnType<typeof createThreeStage> | null = null;
   let blocks: Block[] = [];
   let view: ConstructionView = 'diagonal';
   let disposed = false;
+  let zoom=1;
   const group = new THREE.Group();
   const board = new THREE.Group();
   const geometries: THREE.BufferGeometry[] = [];
@@ -113,7 +122,11 @@ export function createBlockScene(host: HTMLElement): {
   let originMarker: THREE.Mesh | null = null;
 
   const renderFallback = () => {
-    if (!disposed) host.innerHTML = blockPreviewSvg(blocks, view);
+    if (!disposed) {
+      host.innerHTML = blockPreviewSvg(blocks, view);
+      const half=SPAN/(2*zoom);
+      host.querySelector('svg')?.setAttribute('viewBox',[-half,-half,half*2,half*2].join(' '));
+    }
   };
   const releaseObjects = () => {
     geometries.forEach(geometry => geometry.dispose());
@@ -126,6 +139,7 @@ export function createBlockScene(host: HTMLElement): {
   const useFallback = () => {
     if (disposed) return;
     if (stage) {
+      zoom=Math.max(.8,Math.min(1.7,stage.camera.zoom));
       stage.renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       stage.scene.remove(group, board);
       stage.dispose();
@@ -133,6 +147,7 @@ export function createBlockScene(host: HTMLElement): {
     }
     releaseObjects();
     renderFallback();
+    options.onMode?.('2d');
   };
   const onContextLost = (event: Event) => {
     event.preventDefault();
@@ -169,8 +184,13 @@ export function createBlockScene(host: HTMLElement): {
   };
 
   try {
-    stage = createThreeStage(host, { span: SPAN, position: TARGET.clone().add(OFFSETS.diagonal), target: TARGET });
-    stage.controls.enabled = false;
+    stage = createThreeStage(host, { span: SPAN, position: TARGET.clone().add(OFFSETS.diagonal), target: TARGET,maxDpr:options.maxDpr,antialias:options.antialias });
+    stage.controls.enabled = options.interactive===true;
+    if(options.interactive){
+      stage.controls.enableZoom=true;
+      stage.controls.minZoom=.8;
+      stage.controls.maxZoom=1.7;
+    }
     cubeGeometry = new THREE.BoxGeometry(1, 1, 1);
     edgeGeometry = new THREE.EdgesGeometry(cubeGeometry);
     cubeMaterials = [COLORS.lavender, COLORS.coral, COLORS.sky].map(color => new THREE.MeshStandardMaterial({ color, roughness: 1 }));
@@ -220,13 +240,22 @@ export function createBlockScene(host: HTMLElement): {
     stage.scene.add(board, group);
     stage.renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     setView(view);
+    options.onMode?.('3d');
   } catch {
     useFallback();
   }
 
+  const setZoom=(value:number)=>{
+    if(disposed||!Number.isFinite(value))return;
+    zoom=Math.max(.8,Math.min(1.7,value));
+    if(stage){stage.camera.zoom=zoom;stage.camera.updateProjectionMatrix();stage.render();}
+    else renderFallback();
+  };
   return {
     setBlocks,
     setView,
+    zoomBy(factor:number){if(Number.isFinite(factor)&&factor>0)setZoom((stage?.camera.zoom??zoom)*factor);},
+    resetZoom(){setZoom(1);},
     dispose() {
       if (disposed) return;
       disposed = true;
