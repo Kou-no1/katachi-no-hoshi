@@ -8,6 +8,7 @@ import { mountMiniLab } from './r01-mini-lab';
 import { mountMiniQuiz } from './r01-mini-quiz';
 import { mountTransformMix } from './r01-transform-mix';
 import { mountGuideJump } from './r01-guide-jump';
+import { paidWorkbookPanel } from './r01-paid-workbook';
 import { COURSE_PREFIX, COURSE_RESET, refreshTopicHistory, parentCoursePanel, courseRecommendationPanel } from './r01-topic-history';
 import { researchLinks, researchUnit } from './research';
 import { growthSummary, learnerGrowth, revisitHref, stampMark } from './learner-growth';
@@ -186,7 +187,7 @@ function records() {
   const history = portalProgress.history();
   const { completed, stamps } = growthSummary(history);
   return (
-    '<h1>学習記録</h1>' + learnerGrowth(history, 'records') + parentCoursePanel() + courseRecommendationPanel() +
+    '<h1>学習記録</h1>' + learnerGrowth(history, 'records') + parentCoursePanel() + paidWorkbookPanel() + courseRecommendationPanel() +
     '<h2>ときかたの記録</h2><p>このブラウザでたしかめた問題</p><div class="portal-metrics">' +
     [
       ['見た問題', s.seen],
