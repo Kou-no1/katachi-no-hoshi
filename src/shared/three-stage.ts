@@ -11,13 +11,13 @@ export const COLORS = {
   cream: 0xfffdf8,
 };
 
-export function createThreeStage(host: HTMLElement, options: { span?: number; position?: THREE.Vector3; target?: THREE.Vector3 } = {}) {
+export function createThreeStage(host: HTMLElement, options: { span?: number; position?: THREE.Vector3; target?: THREE.Vector3; maxDpr?: number; antialias?: boolean } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(COLORS.cream);
   const camera = new THREE.OrthographicCamera(-4, 4, 4, -4, 0.1, 100);
   camera.position.copy(options.position ?? new THREE.Vector3(7, 6, 8));
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const renderer = new THREE.WebGLRenderer({ antialias: options.antialias ?? true, alpha: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, options.maxDpr ?? 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.domElement.setAttribute('aria-hidden', 'true');
   host.append(renderer.domElement);
