@@ -94,6 +94,7 @@ export function blockPreviewSvg(blocks: readonly Block[], view: ConstructionView
 }
 
 export interface BlockSceneOptions {
+  force2d?: boolean;
   interactive?: boolean;
   maxDpr?: number;
   antialias?: boolean;
@@ -183,7 +184,8 @@ export function createBlockScene(host: HTMLElement,options:BlockSceneOptions={})
     stage.render();
   };
 
-  try {
+  if(options.force2d){renderFallback();options.onMode?.('2d');}
+  else try {
     stage = createThreeStage(host, { span: SPAN, position: TARGET.clone().add(OFFSETS.diagonal), target: TARGET,maxDpr:options.maxDpr,antialias:options.antialias });
     stage.controls.enabled = options.interactive===true;
     if(options.interactive){
