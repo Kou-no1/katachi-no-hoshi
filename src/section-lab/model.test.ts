@@ -1,6 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {CUTS,makeSection,planePatch,area2d,CUBE_VERTICES,CUBE_EDGES} from './model';
 import type {Point3} from '../geometry/solids';
+import {viewAxes,flatDiagram,sectionDiagram} from './view';
 const dot=(a:Point3,b:Point3)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a:Point3,b:Point3):Point3=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const key=(p:Point3)=>p.map(n=>Math.round(n*1e7)).join(',');
@@ -41,6 +42,20 @@ describe('continuous cube section',()=>{
   expect(makeSection('asymmetric',35).vertexCount).toBe(5);
   expect(makeSection('asymmetric',50).vertexCount).toBe(6);
   expect(area2d([])).toBe(0);
+ });
+ it('keeps the 2D plane scale fixed and all camera bases orthogonal',()=>{
+  for(const {id} of CUTS)for(const pos of [0,20,35,50,100]){
+   const f=makeSection(id,pos);
+   expect(flatDiagram(f)).toContain('viewBox="-2.2 -2.2 4.4 4.4"');
+   for(const view of ['diagonal','front','plane'] as const)for(const turn of [0,30,90,180,270]){
+    const {direction,right,up}=viewAxes(f,view,turn);
+    for(const v of [direction,right,up])expect(Math.hypot(...v)).toBeCloseTo(1,10);
+    expect(dot(direction,right)).toBeCloseTo(0,10);
+    expect(dot(direction,up)).toBeCloseTo(0,10);
+    expect(dot(right,up)).toBeCloseTo(0,10);
+    expect(sectionDiagram(f,view,turn,1,false)).not.toContain('fill="#f4d49b"');
+   }
+  }
  });
  it('rejects invalid inputs instead of drawing an incorrect section',()=>{
   for(const p of [-1,101,NaN,50.5])expect(()=>makeSection('horizontal',p)).toThrow(RangeError);
