@@ -147,6 +147,7 @@ export function guidePage(filter = '',paper: string|null = null): string {
       (school ? 'きになる がくねんや かもくを、じゆうに えらべるよ。' : 'ヒントも つかえるよ。じぶんの ペースで ためそう。') +
       '</p>' + (!school && (TOPIC_STEPS[selected.id]?.length ?? 0) > 1 ? historyForStep(TOPIC_STEPS[selected.id][0]) : '') +
       stepChoices(selected.id) + '</section>' + jump + paperPanel +
+      (selected.id==='blocks'?'<section class="r01g-real"><h2>つみきの かさなりラボ</h2><p>1マスに なんこ かさなるかな？ 2Dや3Dの ずで たしかめよう。</p><a class="r01g-link" data-r01-projection-entry href="#projection-lab">かさなりを ためす →</a></section>':'')+
       (followup?'<p class="r01-paper-return-note" data-paper-return-note>紙とは ちがう ずで ためそう。ヒントも つかえるよ。紙の けっかは きろくしないよ。</p>':'')+
       worked + quiz + mixed +
       '<details class="r01g-options" data-r01-options><summary>ほかの やりかたで ためす</summary>' +
