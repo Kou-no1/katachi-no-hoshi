@@ -1070,6 +1070,87 @@ async function netTraceSuite(mount,width,size,hardware){
  }finally{await context.close();}
 }
 
+async function sectionLabSuite(mount,width,size,hardware){
+ const {context,page}=await makePage(mount,width,size);
+ try{
+  const before=await savedState(page);
+  await guide(page,mount,'school');
+  const entry=page.locator('[data-r01-section-entry]');
+  assert.equal(await entry.getAttribute('href'),'#section-lab');
+  await entry.click();await page.locator('[data-cut-render-mode][data-mode="2d"]').waitFor();
+  assert.equal(await page.locator('[data-cut-3d-host] canvas').count(),0);
+  assert.equal(await page.locator('[data-cut-direction]').count(),4);
+  assert.equal(await page.locator('[data-cut-position]').inputValue(),'20');
+  assert.equal(await page.locator('[data-cut-result]').isVisible(),false);
+  assert.equal(await page.locator('[data-cut-flat] svg').count(),0);
+  await fits(page,'[data-cut-direction],[data-cut-step],[data-cut-view],[data-cut-choice],[data-cut-mode],[data-cut-3d],[data-cut-2d]',width);
+  await page.locator('[data-cut-choice="4"]').focus();await page.keyboard.press('Enter');
+  await page.locator('[data-cut-check]').click();
+  const info=page.locator('[data-cut-result-text]');
+  assert.equal(await page.locator('[data-cut-feedback]').getAttribute('data-correct'),'false');
+  assert.equal(await info.getAttribute('data-vertices'),'3');
+  await page.locator('[data-cut-retry]').click();
+  assert.equal(await page.locator('[data-cut-result]').isVisible(),false);
+  await page.locator('[data-cut-choice="3"]').click();await page.locator('[data-cut-check]').click();
+  assert.equal(await page.locator('[data-cut-feedback]').getAttribute('data-correct'),'true');
+  await page.locator('[data-cut-step="50"]').click();
+  assert.equal(await page.locator('[data-cut-result]').isVisible(),false);
+  await page.locator('[data-cut-mode="observe"]').click();
+  assert.equal(await info.getAttribute('data-vertices'),'6');
+  assert.equal(await info.getAttribute('data-area'),'5.196');
+  await page.locator('[data-cut-step="0"]').click();
+  assert.equal(await info.getAttribute('data-vertices'),'1');
+  assert.equal(await info.getAttribute('data-area'),'0');
+  assert.ok(await page.locator('[data-cut-boundary]').isVisible());
+  await page.locator('[data-cut-direction="vertical"]').click();
+  assert.equal(await info.getAttribute('data-vertices'),'2');
+  await page.locator('[data-cut-step="50"]').click();
+  assert.equal(await info.getAttribute('data-area'),'5.657');
+  await page.locator('[data-cut-direction="horizontal"]').click();
+  assert.equal(await info.getAttribute('data-vertices'),'4');
+  assert.equal(await info.getAttribute('data-area'),'4');
+  await page.locator('[data-cut-direction="asymmetric"]').click();
+  await page.locator('[data-cut-position]').evaluate(e=>{e.value='35';e.dispatchEvent(new Event('input',{bubbles:true}));});
+  assert.equal(await info.getAttribute('data-vertices'),'5');
+  const area=await info.getAttribute('data-area');
+  await page.locator('[data-cut-step="65"]').click();
+  assert.equal(await info.getAttribute('data-area'),area);
+  assert.equal(await info.getAttribute('data-vertices'),'5');
+  await page.locator('[data-cut-view="plane"]').click();
+  await page.locator('[data-cut-mode="predict"]').click();
+  await page.locator('[data-cut-choice="5"]').click();await page.locator('[data-cut-check]').click();
+  assert.equal(await page.locator('[data-cut-feedback]').getAttribute('data-correct'),'true');
+  if(!hardware)await page.evaluate(()=>{
+    const original=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){return String(type).includes('webgl')?null:original.call(this,type,...args);};
+  });
+  await page.locator('[data-cut-3d]').click();
+  if(hardware){
+   await page.locator('[data-cut-render-mode][data-mode="3d"]').waitFor();
+   const canvas=page.locator('[data-cut-3d-host] canvas');await canvas.waitFor();
+   assert.ok(await canvas.evaluate(c=>c.width<=Math.ceil(c.clientWidth*1.5)+2&&c.height<=Math.ceil(c.clientHeight*1.5)+2));
+   await page.locator('[data-cut-reset-view]').click();
+   await page.locator('[data-cut-turn="30"]').click();await page.locator('[data-cut-zoom="in"]').click();
+   await canvas.scrollIntoViewIfNeeded();await page.screenshot({path:join(output,labelOf(mount)+'-'+width+'-section-webgl.png')});
+   assert.ok(await canvas.evaluate(c=>{const ext=(c.getContext('webgl2')??c.getContext('webgl'))?.getExtension('WEBGL_lose_context');if(!ext)return false;ext.loseContext();return true;}));
+  }
+  await page.locator('[data-cut-render-mode][data-mode="2d"]').waitFor();
+  assert.equal(await page.locator('[data-cut-3d-host] canvas').count(),0);
+  assert.ok(await page.locator('[data-cut-2d-host] svg').isVisible());
+  assert.equal(await page.locator('[data-cut-feedback]').getAttribute('data-correct'),'true');
+  assert.equal(await page.locator('[data-cut-position]').inputValue(),'65');
+  assert.equal(await info.getAttribute('data-area'),area);
+  await page.locator('[data-cut-mode="observe"]').click();
+  await page.locator('[data-cut-direction="diagonal"]').click();
+  await page.locator('[data-cut-step="50"]').click();
+  await page.locator('[data-cut-reset-view]').click();
+  await page.locator('[data-cut-flat] svg').scrollIntoViewIfNeeded();await page.screenshot({path:join(output,labelOf(mount)+'-'+width+'-section-fallback.png')});
+  await page.locator('a[href="#check/school"]').click();await page.locator('[data-r01-start="school"]').waitFor();
+  assert.deepEqual(await savedState(page),before);
+  report(labelOf(mount)+' '+width+' continuous section: all four directions, endpoint degeneracy, area symmetry, prediction and '+(hardware?'WebGL context loss':'unavailable WebGL')+', unchanged storage');
+ }finally{await context.close();}
+}
+
 async function guidedQuizSuite(mount,width,size){
  const {context,page}=await makePage(mount,width,size);
  // Manually checked first-condition, first-question micro answers and main answer.
@@ -1423,6 +1504,8 @@ try {
     await projectionLabSuite(mount,1280,'standard',false);
     await netTraceSuite(mount,320,'large',false);
     await netTraceSuite(mount,1280,'standard',false);
+    await sectionLabSuite(mount,320,'large',false);
+    await sectionLabSuite(mount,1280,'standard',false);
     await guidedQuizSuite(mount,320,'large');
     await guidedQuizSuite(mount,1280,'standard');
     await visualHintSuite(mount,320,'large');
@@ -1437,6 +1520,7 @@ try {
   for(const mount of ['/',nested]){
     await projectionLabSuite(mount,768,'standard',true);
     await netTraceSuite(mount,768,'standard',true);
+    await sectionLabSuite(mount,768,'standard',true);
   }
   assert.deepEqual(errors, [], 'browser exceptions / HTTP errors');
   await writeFile(join(output, 'report.json'), JSON.stringify({ ok: true, browser: browser.version(), results, errors }, null, 2));
