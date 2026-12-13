@@ -817,6 +817,23 @@ async function curriculumReviewSuite(mount,width,size){
  }finally{await context.close();}
 }
 
+async function unpublishedWorkbookSuite(mount,width,size){
+ const {context,page}=await makePage(mount,width,size);
+ const external=[];
+ page.on('request',r=>{if(/^https:\/\/note\.com\//.test(r.url()))external.push(r.url());});
+ try{
+  const before=await savedState(page);
+  for(const [hash,ready] of [['#home','[data-r01-home-topic]'],['#records','[data-r01-parent]'],['#check/rotate','[data-r01-guide="detail"]']]){
+   await page.goto(origin+mount+hash);await page.locator(ready).first().waitFor();
+   assert.equal(await page.locator('[data-r01-paid-workbook],[data-r01-workbook-link]').count(),0);
+   assert.equal(await page.locator('a[href^="https://note.com/"]').count(),0);
+  }
+  assert.deepEqual(external,[]);
+  assert.deepEqual(await savedState(page),before);
+  report(labelOf(mount)+' '+width+' unpublished workbook remains hidden with no external requests or record writes');
+ }finally{await context.close();}
+}
+
 async function guideAccessibilitySuite(mount,width,size){
  const {context,page}=await makePage(mount,width,size);
  const destinations={worked:'[data-r01-mini]',quiz:'[data-r01-quiz]',mixed:'[data-r01-mix]',paper:'[data-r01-paper-cycle]',options:'[data-r01-options]'};
@@ -1240,6 +1257,8 @@ try {
     await curriculumReviewSuite(mount,1280,'standard');
     await guideAccessibilitySuite(mount,320,'large');
     await guideAccessibilitySuite(mount,1280,'standard');
+    await unpublishedWorkbookSuite(mount,320,'large');
+    await unpublishedWorkbookSuite(mount,1280,'standard');
     await guidedQuizSuite(mount,320,'large');
     await guidedQuizSuite(mount,1280,'standard');
     await visualHintSuite(mount,320,'large');
