@@ -1151,6 +1151,85 @@ async function sectionLabSuite(mount,width,size,hardware){
  }finally{await context.close();}
 }
 
+async function reconstructionCompareSuite(mount,width,size,hardware){
+ const {context,page}=await makePage(mount,width,size);
+ try{
+  if(!hardware)await page.evaluate(()=>{
+   const original=HTMLCanvasElement.prototype.getContext;
+   HTMLCanvasElement.prototype.getContext=function(type,...args){return String(type).includes('webgl')?null:original.call(this,type,...args);};
+  });
+  await guide(page,mount,'blocks');
+  await page.locator('[data-r01-reconstruction-entry]').click();
+  await page.locator('[data-reconstruction-column="0"]').waitFor();
+  await page.locator('[data-reconstruction-render-mode][data-mode="'+(hardware?'3d':'2d')+'"]').waitFor();
+  const before=await savedState(page);
+  assert.equal(await page.locator('[data-reconstruction-comparison]').isVisible(),false);
+  await page.locator('[data-reconstruction-compare]').focus();await page.keyboard.press('Enter');
+  const panel=page.locator('[data-reconstruction-comparison]');
+  const count=page.locator('[data-reconstruction-compare-count]');
+  assert.ok(await panel.isVisible());
+  assert.equal(await count.getAttribute('data-missing'),'3');
+  assert.equal(await count.getAttribute('data-extra'),'0');
+  assert.equal(await page.locator('[data-reconstruction-compare-cell]').count(),9);
+  await fits(page,'[data-reconstruction-compare-view],[data-reconstruction-compare-cell],[data-reconstruction-column],[data-reconstruction-3d],[data-reconstruction-2d],[data-reconstruction-ray-go]',width);
+  await page.locator('[data-reconstruction-compare-cell="6"]').click();
+  const marked=()=>page.locator('[data-reconstruction-column][data-reconstruction-ray="true"]').evaluateAll(nodes=>nodes.map(n=>n.dataset.reconstructionColumn));
+  assert.deepEqual(await marked(),['0','3','6']);
+  await page.locator('[data-reconstruction-ray-go]').focus();await page.keyboard.press('Enter');
+  assert.ok(await page.locator('[data-reconstruction-column="0"]').evaluate(el=>el===document.activeElement));
+  await page.keyboard.press('Enter');await page.keyboard.press('Enter');
+  assert.equal(await count.getAttribute('data-missing'),'1');
+  await page.locator('[data-reconstruction-column="2"]').click();
+  assert.equal(await count.getAttribute('data-extra'),'1');
+  await page.locator('[data-reconstruction-compare-return]').click();
+  assert.ok(await page.locator('[data-reconstruction-compare-cell="6"]').evaluate(el=>el===document.activeElement));
+  await page.locator('[data-reconstruction-compare-view="side"]').click();
+  await page.locator('[data-reconstruction-compare-cell="8"]').click();
+  assert.deepEqual(await marked(),['0','1','2']);
+  await page.locator('[data-reconstruction-align]').click();
+  assert.equal(await page.locator('[data-reconstruction-view="side"]').getAttribute('aria-pressed'),'true');
+  await page.locator('[data-reconstruction-compare-view="top"]').click();
+  await page.locator('[data-reconstruction-compare-cell="3"]').click();
+  assert.deepEqual(await marked(),['3']);
+  await page.locator('[data-reconstruction-column="3"]').click();
+  await page.locator('[data-reconstruction-column="1"]').click();
+  await page.locator('[data-reconstruction-action="remove"]').click();
+  await page.locator('[data-reconstruction-column="2"]').click();
+  for(const v of ['front','side','top']){
+   await page.locator('[data-reconstruction-compare-view="'+v+'"]').click();
+   assert.equal(await count.getAttribute('data-missing'),'0');
+   assert.equal(await count.getAttribute('data-extra'),'0');
+  }
+  // A renderer switch is not a task open, award, or draft persistence event.
+  if(hardware){
+   const canvas=page.locator('#reconstruction-mine canvas');
+   await canvas.waitFor();
+   assert.ok(await canvas.evaluate(c=>c.width<=Math.ceil(c.clientWidth*1.5)+2&&c.height<=Math.ceil(c.clientHeight*1.5)+2));
+   await page.locator('[data-reconstruction-zoom="in"]').click();await page.locator('[data-reconstruction-reset-view]').click();
+   assert.ok(await canvas.evaluate(c=>{const ext=(c.getContext('webgl2')??c.getContext('webgl'))?.getExtension('WEBGL_lose_context');if(!ext)return false;ext.loseContext();return true;}));
+   await page.locator('[data-reconstruction-render-mode][data-mode="2d"]').waitFor();
+  }else{
+   await page.locator('[data-reconstruction-3d]').click();
+   await page.locator('[data-reconstruction-render-mode][data-mode="2d"]').waitFor();
+  }
+  assert.equal(await page.locator('#reconstruction-mine svg').count(),1);
+  assert.equal(await page.locator('[data-reconstruction-column="0"] strong').innerText(),'2');
+  assert.equal(await count.getAttribute('data-missing'),'0');
+  await page.locator('[data-reconstruction-compare-close]').click();
+  assert.deepEqual(await marked(),[]);
+  await page.locator('[data-reconstruction-compare]').click();
+  assert.equal(await count.getAttribute('data-missing'),'0');
+  await page.locator('[data-reconstruction-ray-clear]').click();
+  await page.locator('[data-reconstruction-comparison]').scrollIntoViewIfNeeded();
+  await page.screenshot({path:join(output,labelOf(mount)+'-'+width+'-reconstruction-compare.png')});
+  assert.deepEqual(await savedState(page),before,'comparison and construction edits alone do not award or persist records');
+  // Use the pre-existing grading action; verify that the solved model is accepted.
+  await page.locator('#reconstruction-check').click();
+  assert.equal(await page.locator('[data-reconstruction-projection].is-match').count(),3);
+  report(labelOf(mount)+' '+width+' three-view live comparison, ray focus, unchanged edits, existing grading and '+(hardware?'WebGL loss':'unavailable WebGL'));
+ }finally{await context.close();}
+}
+
 async function guidedQuizSuite(mount,width,size){
  const {context,page}=await makePage(mount,width,size);
  // Manually checked first-condition, first-question micro answers and main answer.
@@ -1506,6 +1585,8 @@ try {
     await netTraceSuite(mount,1280,'standard',false);
     await sectionLabSuite(mount,320,'large',false);
     await sectionLabSuite(mount,1280,'standard',false);
+    await reconstructionCompareSuite(mount,320,'large',false);
+    await reconstructionCompareSuite(mount,1280,'standard',false);
     await guidedQuizSuite(mount,320,'large');
     await guidedQuizSuite(mount,1280,'standard');
     await visualHintSuite(mount,320,'large');
@@ -1521,6 +1602,7 @@ try {
     await projectionLabSuite(mount,768,'standard',true);
     await netTraceSuite(mount,768,'standard',true);
     await sectionLabSuite(mount,768,'standard',true);
+    await reconstructionCompareSuite(mount,768,'standard',true);
   }
   assert.deepEqual(errors, [], 'browser exceptions / HTTP errors');
   await writeFile(join(output, 'report.json'), JSON.stringify({ ok: true, browser: browser.version(), results, errors }, null, 2));
