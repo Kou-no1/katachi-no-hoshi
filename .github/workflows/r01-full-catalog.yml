@@ -4,6 +4,7 @@ on:
     branches:
       - feature/r01-release-candidate-v050
       - feature/r01-3d-projection-v056
+      - feature/r01-3d-net-trace-v057
   workflow_dispatch:
 
 permissions:
