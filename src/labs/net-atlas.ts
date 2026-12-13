@@ -111,7 +111,7 @@ export function mountNetAtlas(host: HTMLElement) {
       const {createNetTraceScene}=await import('../net-trace/scene');
       if(abort.signal.aborted||version!==loadVersion||!shape.valid)return;
       scene=createNetTraceScene(gpuHost,()=>{if(!abort.signal.aborted&&version===loadVersion){fallback(true);draw();}});
-      setRendererMode('3d');draw();
+      setRendererMode('3d');draw();scene?.zoomBy(zoom);
     }catch{if(!abort.signal.aborted&&version===loadVersion){fallback(true);draw();}}
   }
   function focus(selector:string){
