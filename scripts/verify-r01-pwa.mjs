@@ -378,6 +378,17 @@ async function suite(mount,width,label){
     await page.evaluate(()=>window.__restoreSectionContext?.());
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeSection);
     report(label+' offline continuous section observation and lazy 3D fallback');
+    await visit(page,site,'#reconstruction','[data-reconstruction-column="0"]');
+    const beforeReconstruction=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
+    await page.locator('[data-reconstruction-2d]').click();
+    await page.locator('[data-reconstruction-compare]').click();
+    await page.locator('[data-reconstruction-compare-cell="6"]').click();
+    assert.equal(await page.locator('[data-reconstruction-column][data-reconstruction-ray="true"]').count(),3);
+    await page.locator('[data-reconstruction-column="0"]').click();
+    assert.equal(await page.locator('[data-reconstruction-compare-count]').getAttribute('data-missing'),'2');
+    assert.equal(await page.locator('#reconstruction-mine svg').count(),1);
+    assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeReconstruction);
+    report(label+' offline three-view comparison and board edits without award or persistence');
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     await page.locator('[data-number]').fill('４');
     await page.reload();await page.locator('[data-number]').waitFor();
