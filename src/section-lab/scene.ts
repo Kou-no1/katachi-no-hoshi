@@ -37,8 +37,16 @@ export function createSectionScene(host:HTMLElement,onFailure:()=>void):SectionS
   group.add(patch,cut,outline);
   const sphere=new THREE.SphereGeometry(.045,8,6);geometries.add(sphere);
   const markers=Array.from({length:6},()=>{const m=new THREE.Mesh(sphere,pointMat);m.renderOrder=4;group.add(m);return m;});
+  // Reuse bounded buffers; changing the slider does not allocate GPU attributes.
+  for(const [g,capacity] of [[planeGeometry,6],[cutGeometry,12],[lineGeometry,7]] as const){
+   const attribute=new THREE.BufferAttribute(new Float32Array(capacity*3),3);
+   attribute.setUsage(THREE.DynamicDrawUsage);g.setAttribute('position',attribute);
+   g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),4);
+  }
   const setPoints=(g:THREE.BufferGeometry,pts:readonly (readonly number[])[])=>{
-   g.setAttribute('position',new THREE.Float32BufferAttribute(pts.flatMap(p=>[...p]),3));g.computeBoundingSphere();
+   const a=g.getAttribute('position') as THREE.BufferAttribute;
+   pts.forEach((p,i)=>a.setXYZ(i,p[0],p[1],p[2]));
+   a.needsUpdate=true;g.setDrawRange(0,pts.length);
   };
   const triangulate=(pts:readonly (readonly number[])[])=>Array.from({length:Math.max(0,pts.length-2)},(_,i)=>[pts[0],pts[i+1],pts[i+2]]).flat();
   stage.scene.add(group);stage.renderer.domElement.addEventListener('webglcontextlost',lost);
