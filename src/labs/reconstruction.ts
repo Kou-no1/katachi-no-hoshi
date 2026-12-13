@@ -27,6 +27,7 @@ function projectionSvg(cells: readonly ProjectedCell[], view: BlockView): string
 }
 
 function describeProjection(cells: readonly ProjectedCell[], view: BlockView): string {
+  if(!cells.length)return `${VIEW_NAMES[view]}から見た図。ぬられたマスはありません。`;
   return `${VIEW_NAMES[view]}から見た図。ぬられたマスは、${cells.map(({ u, v }) => view === 'top'
     ? `左から${u + 1}ばんめ、奥から${1 - v}ばんめ`
     : `左から${view === 'side' ? u + 3 : u + 1}ばんめ、下から${v + 1}だんめ`).join('。')}。`;
@@ -59,15 +60,15 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
         <aside class="stage-controller reconstruction-controller" aria-label="図から建物を作る操作">
           <h3>見る向き</h3><div class="reconstruction-views">${(Object.keys(VIEW_NAMES) as ConstructionView[]).map((name) => `<button type="button" class="button button-soft" data-reconstruction-view="${name}" aria-pressed="${name === view}">${VIEW_NAMES[name]}</button>`).join('')}</div>
           <h3>どうする？</h3><div class="reconstruction-actions"><button type="button" class="button button-soft" data-reconstruction-action="add" aria-pressed="true">＋ つむ</button><button type="button" class="button button-soft" data-reconstruction-action="remove" aria-pressed="false">− とる</button></div>
-          <p class="small-text">場所をえらぼう。数字は、そのマスの高さだよ。</p><div class="reconstruction-grid" aria-label="上から見た９つの場所"></div><p class="small-text reconstruction-grid-front">↓ 手前</p>
+          <p class="small-text">場所をえらぼう。数字は、そのマスの高さだよ。</p><div class="reconstruction-grid" aria-label="上から見た９つの場所"></div><p class="small-text reconstruction-grid-front">↓ 手前</p><button type="button" class="button button-soft" data-reconstruction-compare-return hidden>図の くらべ方へ もどる</button>
           <div class="reconstruction-actions"><button type="button" class="button button-soft" id="reconstruction-undo">もどす</button><button type="button" class="button button-soft" id="reconstruction-clear">やりなおす</button></div>
           <button type="button" class="button button-primary" id="reconstruction-check">図とくらべる</button>
           <button type="button" class="button button-soft" id="reconstruction-hint" aria-expanded="false">ヒント</button><p class="small-text reconstruction-hint" id="reconstruction-hint-copy" hidden></p>
           <button type="button" class="button button-soft" id="reconstruction-next" hidden>つぎの図へ</button>
         </aside>
       </div>
-      <section class="reconstruction-comparison" data-reconstruction-comparison hidden><h3>同じ むきの 図を くらべよう</h3><p>見本の図と、いま作っている建物の図を くらべる ヒントだよ。マスを えらぶと、どの ばしょを しらべるか わかるよ。</p><div class="reconstruction-compare-buttons" role="group" aria-label="比較する方向">${RECONSTRUCTION_VIEWS.map(v=>`<button type="button" data-reconstruction-compare-view="${v}" aria-pressed="${v==='front'}">${VIEW_NAMES[v]}</button>`).join('')}</div><div class="reconstruction-compare-pair"><div><h4>見本</h4><div data-reconstruction-compare-target role="img"></div></div><div><h4>いまの 図</h4><div data-reconstruction-compare-actual role="img"></div></div></div><p data-reconstruction-compare-count role="status" aria-live="polite"></p><p>✓ おなじ　＋ たりない　× はみだし　・ どちらも なし</p><div class="reconstruction-compare-grid" role="group" aria-label="図のちがいを選ぶ">${Array.from({length:9},(_,i)=>`<button type="button" data-reconstruction-compare-cell="${i}" aria-pressed="false"><span aria-hidden="true">・</span></button>`).join('')}</div><p data-reconstruction-ray-note>しらべたい マスを えらぼう。</p><div class="reconstruction-compare-buttons"><button type="button" data-reconstruction-align>模型も 同じ むきで みる</button><button type="button" data-reconstruction-ray-clear>マスの しるしを 消す</button><a href="#projection-lab">つみきの かさなりラボへ</a></div><p>しるしの ある 床の ばしょを 見よう。いくつかの 場所が 同じ マスに かさなるよ。しるしは 正解の置き場所を 決めるものでは ないよ。</p><button type="button" data-reconstruction-compare-close>ヒントを とじる</button></section>
-      <div class="reconstruction-result"><p class="feedback" id="reconstruction-feedback" role="status" aria-live="polite" aria-atomic="true"></p><p class="small-text">つづきは、この画面を閉じるまでは覚えているよ。</p></div>
+      <section class="reconstruction-comparison" data-reconstruction-comparison hidden><h3>同じ むきの 図を くらべよう</h3><p>見本の図と、いま作っている建物の図を くらべる ヒントだよ。マスを えらぶと、どの ばしょを しらべるか わかるよ。</p><div class="reconstruction-compare-buttons" role="group" aria-label="比較する方向">${RECONSTRUCTION_VIEWS.map(v=>`<button type="button" data-reconstruction-compare-view="${v}" aria-pressed="${v==='front'}">${VIEW_NAMES[v]}</button>`).join('')}</div><div class="reconstruction-compare-pair"><div><h4>見本</h4><div data-reconstruction-compare-target role="img"></div></div><div><h4>いまの 図</h4><div data-reconstruction-compare-actual role="img"></div></div></div><p data-reconstruction-compare-count role="status" aria-live="polite"></p><p>✓ おなじ　＋ たりない　× はみだし　・ どちらも なし</p><div class="reconstruction-compare-grid" role="group" aria-label="図のちがいを選ぶ">${Array.from({length:9},(_,i)=>`<button type="button" data-reconstruction-compare-cell="${i}" aria-pressed="false"><span aria-hidden="true">・</span></button>`).join('')}</div><p data-reconstruction-ray-note>しらべたい マスを えらぼう。</p><div class="reconstruction-compare-buttons"><button type="button" data-reconstruction-align>模型も 同じ むきで みる</button><button type="button" data-reconstruction-ray-go disabled>しるしの ばしょへ</button><button type="button" data-reconstruction-ray-clear>マスの しるしを 消す</button><a href="#projection-lab">つみきの かさなりラボへ</a></div><p>しるしの ある 床の ばしょを 見よう。いくつかの 場所が 同じ マスに かさなるよ。しるしは 正解の置き場所を 決めるものでは ないよ。</p><button type="button" data-reconstruction-compare-close>ヒントを とじる</button></section>
+      <div class="reconstruction-result"><p class="feedback" id="reconstruction-feedback" role="status" aria-live="polite" aria-atomic="true"></p><p class="small-text">作りかけは、このタブの中で覚えているよ。再読み込みすると消えるよ。</p></div>
     </section>`;
 
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => container.querySelector<T>(selector)!;
@@ -86,6 +87,7 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
   function focus(selector:string){const target=get(selector);target.focus({preventScroll:true});target.scrollIntoView({block:'nearest',behavior:'instant'});}
   function renderComparison(){
     get('[data-reconstruction-comparison]').hidden=!comparisonOpen;
+    get('[data-reconstruction-compare-return]').hidden=!comparisonOpen;
     get('[data-reconstruction-compare]').setAttribute('aria-expanded',String(comparisonOpen));
     const cards=compareReconstructionCells(blocks,current(),comparisonView);
     const selected=comparisonOpen&&comparisonCell!==null?cards[comparisonCell]:null;
@@ -96,6 +98,7 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
       button.setAttribute('aria-label',label+(related?'、しらべている マスの 方向':''));
     }
     if(!comparisonOpen)return;
+    get<HTMLButtonElement>('[data-reconstruction-ray-go]').disabled=!selected;
     const actual=cards.filter(c=>c.actual);
     const target=current().projections[comparisonView];
     const a=get('[data-reconstruction-compare-actual]'),t=get('[data-reconstruction-compare-target]');
@@ -204,11 +207,13 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
     const button = (event.target as Element).closest<HTMLButtonElement>('button');
     if (!button || !container.contains(button)) return;
     if(button.disabled)return;
-    if(button.hasAttribute('data-reconstruction-compare')){comparisonOpen=!comparisonOpen;comparisonCell=null;renderComparison();if(comparisonOpen)focus('[data-reconstruction-compare-view="front"]');}
+    if(button.hasAttribute('data-reconstruction-compare')){comparisonOpen=!comparisonOpen;comparisonCell=null;renderComparison();if(comparisonOpen)focus('[data-reconstruction-compare-view="'+comparisonView+'"]');}
     else if(button.hasAttribute('data-reconstruction-compare-close')){comparisonOpen=false;comparisonCell=null;renderComparison();focus('[data-reconstruction-compare]');}
     else if(button.dataset.reconstructionCompareView){comparisonView=button.dataset.reconstructionCompareView as BlockView;comparisonCell=null;renderComparison();}
     else if(button.dataset.reconstructionCompareCell!==undefined){comparisonCell=Number(button.dataset.reconstructionCompareCell);renderComparison();}
     else if(button.hasAttribute('data-reconstruction-ray-clear')){comparisonCell=null;renderComparison();}
+    else if(button.hasAttribute('data-reconstruction-ray-go')){focus('[data-reconstruction-column][data-reconstruction-ray="true"]');}
+    else if(button.hasAttribute('data-reconstruction-compare-return')){focus(comparisonCell===null?'[data-reconstruction-compare-view="'+comparisonView+'"]':'[data-reconstruction-compare-cell="'+comparisonCell+'"]');}
     else if(button.hasAttribute('data-reconstruction-align')){get<HTMLButtonElement>('[data-reconstruction-view="'+comparisonView+'"]').click();}
     else if(button.hasAttribute('data-reconstruction-3d')){if(rendererMode!=='3d')switchScene('3d');}
     else if(button.hasAttribute('data-reconstruction-2d')){if(rendererMode!=='2d')switchScene('2d');}
