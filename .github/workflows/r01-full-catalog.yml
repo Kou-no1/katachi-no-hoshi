@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/r01-release-candidate-v050
+      - feature/r01-3d-projection-v056
   workflow_dispatch:
 
 permissions:
