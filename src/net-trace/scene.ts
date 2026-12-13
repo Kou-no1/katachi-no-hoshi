@@ -34,7 +34,7 @@ export function createNetTraceScene(host:HTMLElement,onFailure:()=>void):NetTrac
   disposed=true;
   if(stage){
    stage.renderer.domElement.removeEventListener('webglcontextlost',lost);
-   stage.controls.removeEventListener('change',labels);
+   stage.controls.removeEventListener('change',onChange);
    // Prevent double disposal by stage traversal; all resources here are explicitly owned.
    for(const p of parts.values())stage.scene.remove(p.mesh,p.label);
    stage.dispose();stage=null;
@@ -45,6 +45,7 @@ export function createNetTraceScene(host:HTMLElement,onFailure:()=>void):NetTrac
   parts.clear();host.replaceChildren();
  };
  const lost=(e:Event)=>{e.preventDefault();cleanup();onFailure();};
+ const onChange=()=>{labels();stage?.render();};
  const labels=()=>{
   if(!stage||disposed)return;
   stage.scene.updateMatrixWorld(true);
@@ -93,7 +94,7 @@ export function createNetTraceScene(host:HTMLElement,onFailure:()=>void):NetTrac
    stage.scene.add(mesh,label);parts.set(face,{mesh,label,edges,corners});
   }
   stage.renderer.domElement.addEventListener('webglcontextlost',lost);
-  stage.controls.addEventListener('change',()=>{labels();stage?.render();});
+  stage.controls.addEventListener('change',onChange);
   return {
    draw(frame){
     if(!stage||disposed)return;
@@ -118,6 +119,7 @@ export function createNetTraceScene(host:HTMLElement,onFailure:()=>void):NetTrac
     const radius=Math.max(...allCorners.map(p=>p.distanceTo(center)));
     const yaw=frame.yaw,pitch=Math.max(-Math.PI*.46,Math.min(Math.PI*.46,frame.pitch));
     const offset=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(10);
+    zoom=Math.max(.8,Math.min(1.5,stage.camera.zoom));
     stage.camera.zoom=zoom;
     stage.setSpan(Math.max(3,radius*2.35));
     stage.setCamera(center.clone().add(offset),center);labels();stage.render();
