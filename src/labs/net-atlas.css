@@ -96,3 +96,24 @@
     min-height: 165px;
   }
 }
+
+/* Keep the original atlas and the optional 3D renderer responsive at large text sizes. */
+.net-atlas .net-work{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:1rem}
+.net-visual,.net-trace-prediction{min-width:0}
+.net-atlas .net-canvas{position:relative;top:auto;overflow:hidden;border:1px solid var(--atlas-rule,#a8b8c9);border-radius:12px}
+.net-atlas [data-net-3d-host]{height:clamp(240px,38vw,380px);min-width:0}
+.net-atlas [data-net-3d-host] canvas{display:block;width:100%;height:100%;touch-action:none}
+.net-atlas [data-net-flat]{display:block;width:100%;max-height:255px;background:var(--atlas-paper,#fffdf8);border:1px solid var(--atlas-rule,#a8b8c9);border-radius:10px}
+.net-atlas h2{font-size:1.1rem;line-height:1.65;overflow-wrap:anywhere;margin:.65rem 0}
+.net-atlas h3{font-size:1rem;line-height:1.65;margin:.4rem 0}
+.net-trace-buttons{display:flex;flex-wrap:wrap;gap:.45rem;margin-block:.45rem;min-width:0}
+.net-trace-buttons button,.net-trace-buttons a,.net-trace-prediction>button,.net-trace-prediction [data-net-check],.net-trace-prediction [data-net-retry]{font:inherit;font-weight:650;min-height:48px;min-width:48px;max-width:100%;box-sizing:border-box;padding:.55rem .7rem;border:1.5px solid #8a9eb5;border-radius:9px;background:#f3f7fb;color:#20314e;white-space:normal;overflow-wrap:anywhere;cursor:pointer;text-decoration:none}
+.net-trace-buttons button[aria-pressed="true"],.net-trace-prediction button[aria-pressed="true"]{border:2px solid #31588a;background:#e2edf7;box-shadow:inset 0 -3px #31588a}
+.net-trace-buttons button:disabled,.net-trace-prediction button:disabled{cursor:default;opacity:.65}
+.net-atlas button:focus-visible,.net-atlas a:focus-visible,.net-atlas summary:focus-visible{outline:3px solid #99651d;outline-offset:3px}
+.net-trace-prediction{grid-column:1/-1;border:1px solid var(--atlas-rule,#a8b8c9);border-radius:12px;padding:clamp(.7rem,2vw,1rem);overflow-wrap:anywhere}
+.net-trace-prediction [data-net-check]:not(:disabled){background:#31588a;color:white;width:100%}
+.net-trace-prediction [data-net-feedback]:not(:empty){border-inline-start:4px solid #31588a;padding:.5rem .7rem;background:#edf3f8;color:#20314e}
+.net-trace-native summary{font-size:.9rem;min-height:48px;cursor:pointer;padding:.4rem 0;box-sizing:border-box}
+@media(max-width:700px){.net-atlas .net-work{grid-template-columns:minmax(0,1fr)}}
+@media(forced-colors:active){.net-trace-buttons button,.net-trace-buttons a,.net-trace-prediction button{background:ButtonFace;color:ButtonText;border-color:ButtonText}.net-atlas [aria-pressed="true"]{border-color:Highlight;outline-color:Highlight}.net-atlas [data-net-feedback]:not(:empty){background:Canvas;color:CanvasText;border-color:CanvasText}.net-atlas button:focus-visible,.net-atlas a:focus-visible,.net-atlas summary:focus-visible{outline-color:Highlight}.net-atlas [data-net-folded],.net-atlas [data-net-flat],.net-atlas [data-net-3d-host]{forced-color-adjust:none}}
