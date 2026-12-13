@@ -43,7 +43,7 @@ export function mountProjectionLab(host:HTMLElement):()=>void{
    stage.querySelector('svg')?.setAttribute('viewBox',[-half,-half,2*half,2*half].join(' '));
   }
   stage.setAttribute('aria-label',(isolated?'えらんだ マスの つみきだけ。':'建物の つみき。')+VIEW_LABELS[camera]+'から みた 模型。高さの 表でも たしかめられます。');
-  get('[data-ray-camera-label]').textContent='模型の むき：'+VIEW_LABELS[camera]+'（3Dでは 自由にも まわせるよ）';
+  get('[data-ray-camera-label]').textContent='えらんだ むき：'+VIEW_LABELS[camera]+'（3Dでは 自由にも まわせるよ）';
   press('[data-ray-camera]',camera,'rayCamera');
  }
  function renderGrid(){
@@ -62,7 +62,7 @@ export function mountProjectionLab(host:HTMLElement):()=>void{
   for(const b of host.querySelectorAll<HTMLButtonElement>('[data-ray-prediction]')){b.setAttribute('aria-pressed','false');b.disabled=false;}
   get<HTMLButtonElement>('[data-ray-reveal]').disabled=true;
   get('[data-ray-result]').hidden=true;
-  get('[data-ray-feedback]').textContent='';get('[data-ray-members]').replaceChildren();
+  get('[data-ray-feedback]').textContent='';delete get('[data-ray-feedback]').dataset.count;get('[data-ray-members]').replaceChildren();
   get('[data-ray-isolate]').setAttribute('aria-pressed','false');get('[data-ray-all]').setAttribute('aria-pressed','true');
  }
  function chooseDefault(){selected=rays().findIndex(c=>c.blocks.length>0);}
