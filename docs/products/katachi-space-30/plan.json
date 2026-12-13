@@ -1,0 +1,573 @@
+{
+  "schemaVersion": 1,
+  "productId": "katachi-space-30",
+  "status": "design-only",
+  "candidateBase": "b95ca23fa8ef6e509d270e2a40d6248c80922cdc",
+  "releasePrerequisite": "R01 v0.50 or compatible published guide/course routes",
+  "workingTitle": "図形が苦手な子のための30日間 空間認識トレーニング",
+  "audience": "小学生を中心に、学年を問わず基礎から学び直したい子どもと保護者",
+  "dailyMinutes": [
+    5,
+    10
+  ],
+  "days": 30,
+  "plannedOriginalExercises": 60,
+  "pagePlan": {
+    "cover": 1,
+    "student": 30,
+    "solutions": 15,
+    "parentGuide": 8,
+    "observation": 2,
+    "manipulatives": 4,
+    "total": 60
+  },
+  "units": [
+    {
+      "id": "U1",
+      "title": "点・線・形の土台",
+      "days": [
+        {
+          "day": 1,
+          "title": "同じ場所に点をおく",
+          "goal": "見本の点の位置を対応させる",
+          "app": {
+            "topic": "lines",
+            "step": "points",
+            "guideHref": "#check/lines",
+            "courseHref": "./r01-course/index.html?topic=lines&step=points"
+          },
+          "paperBriefs": [
+            "点の転記",
+            "位置を変えた点の転記"
+          ],
+          "activity": "方眼紙を2枚並べて点を移す",
+          "observation": "基準にした行と列を言えるか"
+        },
+        {
+          "day": 2,
+          "title": "点のまとまりをみる",
+          "goal": "点を行・列やまとまりで捉える",
+          "app": {
+            "topic": "lines",
+            "step": "points",
+            "guideHref": "#check/lines",
+            "courseHref": "./r01-course/index.html?topic=lines&step=points"
+          },
+          "paperBriefs": [
+            "点のまとまりの転記",
+            "空欄から不足する点を描く"
+          ],
+          "activity": "小さなシールを方眼に置く",
+          "observation": "どこから数えるかを選べるか"
+        },
+        {
+          "day": 3,
+          "title": "点と点をつなぐ",
+          "goal": "点の位置と線のつながりを区別する",
+          "app": {
+            "topic": "lines",
+            "step": "lines",
+            "guideHref": "#check/lines",
+            "courseHref": "./r01-course/index.html?topic=lines&step=lines"
+          },
+          "paperBriefs": [
+            "線の見本の模写",
+            "抜けた線を補う"
+          ],
+          "activity": "点をひもで結ぶ",
+          "observation": "端点と線の対応を説明できるか"
+        },
+        {
+          "day": 4,
+          "title": "ピースで形をつくる",
+          "goal": "向きの違うピースを組み合わせる",
+          "app": {
+            "topic": "compose",
+            "step": "compose",
+            "guideHref": "#check/compose",
+            "courseHref": "./r01-course/index.html?topic=compose&step=compose"
+          },
+          "paperBriefs": [
+            "合うピースを選ぶ",
+            "分け方を線で示す"
+          ],
+          "activity": "紙の三角形2枚で四角をつくる",
+          "observation": "色ではなく形や辺に着目するか"
+        },
+        {
+          "day": 5,
+          "title": "形を分けて組みなおす",
+          "goal": "形の分解と合成を行き来する",
+          "app": {
+            "topic": "compose",
+            "step": "compose",
+            "guideHref": "#check/compose",
+            "courseHref": "./r01-course/index.html?topic=compose&step=compose"
+          },
+          "paperBriefs": [
+            "分割線を描く",
+            "別の配置で同じ形をつくる"
+          ],
+          "activity": "切り分け済みのピースを並べる",
+          "observation": "別の分け方を試せるか"
+        }
+      ]
+    },
+    {
+      "id": "U2",
+      "title": "左右と回転",
+      "days": [
+        {
+          "day": 6,
+          "title": "じぶんのみぎ・ひだり",
+          "goal": "人物自身を基準に左右を識別する",
+          "app": {
+            "topic": "left-right",
+            "step": "left-right",
+            "guideHref": "#check/left-right",
+            "courseHref": "./r01-course/index.html?topic=left-right&step=left-right"
+          },
+          "paperBriefs": [
+            "自分と同じ向きの人物の手を選ぶ",
+            "人物の向きを保った配置を読む"
+          ],
+          "activity": "自分の手を上げて確かめる",
+          "observation": "誰の右・左かを言えるか"
+        },
+        {
+          "day": 7,
+          "title": "むかいあう人の右手",
+          "goal": "相手と自分の左右の違いを区別する",
+          "app": {
+            "topic": "left-right",
+            "step": "left-right",
+            "guideHref": "#check/left-right",
+            "courseHref": "./r01-course/index.html?topic=left-right&step=left-right"
+          },
+          "paperBriefs": [
+            "対面する人物の手を選ぶ",
+            "対面する配置を別の図で読む"
+          ],
+          "activity": "人形と向かい合って確かめる",
+          "observation": "画面の左右と人物の左右を区別するか"
+        },
+        {
+          "day": 8,
+          "title": "人が横を向いたら",
+          "goal": "向きの変化に合わせて人物の左右を追う",
+          "app": {
+            "topic": "left-right",
+            "step": "left-right",
+            "guideHref": "#check/left-right",
+            "courseHref": "./r01-course/index.html?topic=left-right&step=left-right"
+          },
+          "paperBriefs": [
+            "横向き人物の手の位置を予想する",
+            "別方向からの位置を選ぶ"
+          ],
+          "activity": "人形を90度ずつ回す",
+          "observation": "目印の手を追えるか"
+        },
+        {
+          "day": 9,
+          "title": "右へ90度回す",
+          "goal": "固定中心から右回りの四分の一回転を考える",
+          "app": {
+            "topic": "rotate",
+            "step": "rotate",
+            "guideHref": "#check/rotate",
+            "courseHref": "./r01-course/index.html?topic=rotate&step=rotate"
+          },
+          "paperBriefs": [
+            "移動後の点を描く",
+            "非対称な形の回転を描く"
+          ],
+          "activity": "紙の形を中心で押さえて右へ回す",
+          "observation": "中心と回転方向を確認するか"
+        },
+        {
+          "day": 10,
+          "title": "左へ90度回す",
+          "goal": "右回りと左回りを区別する",
+          "app": {
+            "topic": "rotate",
+            "step": "rotate",
+            "guideHref": "#check/rotate",
+            "courseHref": "./r01-course/index.html?topic=rotate&step=rotate"
+          },
+          "paperBriefs": [
+            "左回りの点の移動を描く",
+            "右回りと左回りの結果を比較する"
+          ],
+          "activity": "同じ紙の形を左へ回す",
+          "observation": "矢印の方向を先に確かめるか"
+        }
+      ]
+    },
+    {
+      "id": "U3",
+      "title": "回転と鏡映の区別",
+      "days": [
+        {
+          "day": 11,
+          "title": "180度回す",
+          "goal": "半回転で中心の反対側へ移ることを考える",
+          "app": {
+            "topic": "rotate",
+            "step": "rotate",
+            "guideHref": "#check/rotate",
+            "courseHref": "./r01-course/index.html?topic=rotate&step=rotate"
+          },
+          "paperBriefs": [
+            "点の半回転を描く",
+            "形の半回転を描く"
+          ],
+          "activity": "紙の矢印を半回転させる",
+          "observation": "中心からの距離を保てるか"
+        },
+        {
+          "day": 12,
+          "title": "回転の中心を見つける",
+          "goal": "中心と形の位置の関係を意識する",
+          "app": {
+            "topic": "rotate",
+            "step": "rotate",
+            "guideHref": "#check/rotate",
+            "courseHref": "./r01-course/index.html?topic=rotate&step=rotate"
+          },
+          "paperBriefs": [
+            "中心からの相対位置を読む",
+            "中心を示した別の図を予想する"
+          ],
+          "activity": "方眼上で中心に印を置く",
+          "observation": "形だけでなく中心を見ているか"
+        },
+        {
+          "day": 13,
+          "title": "たての鏡にうつす",
+          "goal": "縦軸に直角で等距離の位置を考える",
+          "app": {
+            "topic": "mirror",
+            "step": "mirror",
+            "guideHref": "#check/mirror",
+            "courseHref": "./r01-course/index.html?topic=mirror&step=mirror"
+          },
+          "paperBriefs": [
+            "対応点を描く",
+            "非対称な形の鏡映を描く"
+          ],
+          "activity": "縦の折り目で印を重ねる",
+          "observation": "高さを変えず軸からの距離を測るか"
+        },
+        {
+          "day": 14,
+          "title": "よこの鏡にうつす",
+          "goal": "横軸の鏡映で左右の位置が保たれることを考える",
+          "app": {
+            "topic": "mirror",
+            "step": "mirror",
+            "guideHref": "#check/mirror",
+            "courseHref": "./r01-course/index.html?topic=mirror&step=mirror"
+          },
+          "paperBriefs": [
+            "横軸の対応点を描く",
+            "複数点の対応を描く"
+          ],
+          "activity": "横の折り目で印を重ねる",
+          "observation": "軸に直角に位置を追えるか"
+        },
+        {
+          "day": 15,
+          "title": "回す？ うつす？",
+          "goal": "回転と鏡映を異なる操作として識別する",
+          "app": {
+            "topic": "rotate",
+            "step": "transform",
+            "guideHref": "#check/rotate",
+            "courseHref": "./r01-course/index.html?topic=rotate&step=transform"
+          },
+          "paperBriefs": [
+            "変化前後から操作を選ぶ",
+            "操作の理由を図に印で示す"
+          ],
+          "activity": "紙を回す操作と裏返す操作を比較する",
+          "observation": "操作の違いを言葉や指さしで説明できるか"
+        }
+      ]
+    },
+    {
+      "id": "U4",
+      "title": "折り紙と展開の土台",
+      "days": [
+        {
+          "day": 16,
+          "title": "一回おって開く",
+          "goal": "一回の折り返しで重なる位置を追う",
+          "app": {
+            "topic": "fold",
+            "step": "fold-one",
+            "guideHref": "#check/fold",
+            "courseHref": "./r01-course/index.html?topic=fold&step=fold-one"
+          },
+          "paperBriefs": [
+            "折り目と印の位置を読む",
+            "開いたときの印を描く"
+          ],
+          "activity": "折った紙の各層に印をつける",
+          "observation": "折り目を基準に考えられるか"
+        },
+        {
+          "day": 17,
+          "title": "折り目と印の距離",
+          "goal": "一回折りで印の場所を変えて考える",
+          "app": {
+            "topic": "fold",
+            "step": "fold-one",
+            "guideHref": "#check/fold",
+            "courseHref": "./r01-course/index.html?topic=fold&step=fold-one"
+          },
+          "paperBriefs": [
+            "別の位置にある印の展開を描く",
+            "合わない展開図を見直す"
+          ],
+          "activity": "折り目からの距離を方眼で数える",
+          "observation": "距離の変化を説明できるか"
+        },
+        {
+          "day": 18,
+          "title": "二回おって開く",
+          "goal": "二つの折り目を順番に戻す",
+          "app": {
+            "topic": "fold",
+            "step": "fold-two",
+            "guideHref": "#check/fold",
+            "courseHref": "./r01-course/index.html?topic=fold&step=fold-two"
+          },
+          "paperBriefs": [
+            "一段階だけ開いた印を描く",
+            "完全に開いた印を描く"
+          ],
+          "activity": "縦横の順に折って逆順に開く",
+          "observation": "折った順と開く順を区別するか"
+        },
+        {
+          "day": 19,
+          "title": "開く順番をたどる",
+          "goal": "途中状態を手がかりに最終配置を予想する",
+          "app": {
+            "topic": "fold",
+            "step": "fold-two",
+            "guideHref": "#check/fold",
+            "courseHref": "./r01-course/index.html?topic=fold&step=fold-two"
+          },
+          "paperBriefs": [
+            "途中の状態を選ぶ",
+            "別の印の位置から最後の状態を描く"
+          ],
+          "activity": "途中で止めて紙の層を観察する",
+          "observation": "一度に考えず一段階ずつ確かめられるか"
+        },
+        {
+          "day": 20,
+          "title": "折ることと鏡の関係",
+          "goal": "折り返しと鏡映の共通点を使う",
+          "app": {
+            "topic": "fold",
+            "step": "fold-one",
+            "guideHref": "#check/fold",
+            "courseHref": "./r01-course/index.html?topic=fold&step=fold-one"
+          },
+          "paperBriefs": [
+            "折り目の対応点を描く",
+            "一回折りと二回折りの結果を比較する"
+          ],
+          "activity": "印の重なりを紙で確かめる",
+          "observation": "折り目を一つずつ使って説明するか"
+        }
+      ]
+    },
+    {
+      "id": "U5",
+      "title": "積み木と見る方向",
+      "days": [
+        {
+          "day": 21,
+          "title": "積み木を全部数える",
+          "goal": "段と位置から積み木の全数を求める",
+          "app": {
+            "topic": "blocks",
+            "step": "total",
+            "guideHref": "#check/blocks",
+            "courseHref": "./r01-course/index.html?topic=blocks&step=total"
+          },
+          "paperBriefs": [
+            "高さの図から全数を数える",
+            "別の高さ配置で全数を求める"
+          ],
+          "activity": "積み木を一段ずつ置く",
+          "observation": "段ごと・列ごとの数え方を選べるか"
+        },
+        {
+          "day": 22,
+          "title": "隠れた積み木",
+          "goal": "見える部分と全数を区別する",
+          "app": {
+            "topic": "blocks",
+            "step": "hidden",
+            "guideHref": "#check/blocks",
+            "courseHref": "./r01-course/index.html?topic=blocks&step=hidden"
+          },
+          "paperBriefs": [
+            "隠れる積み木の数を求める",
+            "隠れた位置を図に示す"
+          ],
+          "activity": "積んだ下の積み木を確かめる",
+          "observation": "見える数だけを答えていないか"
+        },
+        {
+          "day": 23,
+          "title": "正面から見た形",
+          "goal": "正面への投影を考える",
+          "app": {
+            "topic": "blocks",
+            "step": "front",
+            "guideHref": "#check/blocks",
+            "courseHref": "./r01-course/index.html?topic=blocks&step=front"
+          },
+          "paperBriefs": [
+            "正面の形をマスで描く",
+            "別の高さ配置を正面から描く"
+          ],
+          "activity": "目の高さを下げ正面から見る",
+          "observation": "奥の積み木が重なることに気づくか"
+        },
+        {
+          "day": 24,
+          "title": "右から見た形",
+          "goal": "右側面からの投影と向きを考える",
+          "app": {
+            "topic": "blocks",
+            "step": "right",
+            "guideHref": "#check/blocks",
+            "courseHref": "./r01-course/index.html?topic=blocks&step=right"
+          },
+          "paperBriefs": [
+            "右からの形をマスで描く",
+            "正面の図と右の図を区別する"
+          ],
+          "activity": "積み木を動かさず見る場所を変える",
+          "observation": "見る方向の矢印を確認するか"
+        },
+        {
+          "day": 25,
+          "title": "上から見た形",
+          "goal": "上から見える配置と高さの違いを捉える",
+          "app": {
+            "topic": "blocks",
+            "step": "top",
+            "guideHref": "#check/blocks",
+            "courseHref": "./r01-course/index.html?topic=blocks&step=top"
+          },
+          "paperBriefs": [
+            "上面の形を描く",
+            "同じ上面で高さが違う例を比較する"
+          ],
+          "activity": "真上から積み木を見る",
+          "observation": "上からは高さが重なることを説明できるか"
+        }
+      ]
+    },
+    {
+      "id": "U6",
+      "title": "箱の展開図と総合練習",
+      "days": [
+        {
+          "day": 26,
+          "title": "箱のとなりの面",
+          "goal": "共有辺をたどって面の関係を考える",
+          "app": {
+            "topic": "net",
+            "step": "net",
+            "guideHref": "#check/net",
+            "courseHref": "./r01-course/index.html?topic=net&step=net"
+          },
+          "paperBriefs": [
+            "展開図の共有辺に印をつける",
+            "箱で接する面を選ぶ"
+          ],
+          "activity": "空き箱の面に印をつけて開く",
+          "observation": "平面上と立体上の隣接を区別するか"
+        },
+        {
+          "day": 27,
+          "title": "箱のむかいの面",
+          "goal": "折り上げたときの対面を考える",
+          "app": {
+            "topic": "net",
+            "step": "net",
+            "guideHref": "#check/net",
+            "courseHref": "./r01-course/index.html?topic=net&step=net"
+          },
+          "paperBriefs": [
+            "基準面の対面を選ぶ",
+            "別の展開図で対面を追う"
+          ],
+          "activity": "箱の向かい合う面に同じ印をつける",
+          "observation": "底とふたを対応させるか"
+        },
+        {
+          "day": 28,
+          "title": "箱になる展開図",
+          "goal": "六つの面が重ならない折り方を考える",
+          "app": {
+            "topic": "net",
+            "step": "net",
+            "guideHref": "#check/net",
+            "courseHref": "./r01-course/index.html?topic=net&step=net"
+          },
+          "paperBriefs": [
+            "候補の展開図を比較する",
+            "箱にならない理由を図示する"
+          ],
+          "activity": "切り出し済みの展開図を折る",
+          "observation": "面の重なりを一つずつ確かめるか"
+        },
+        {
+          "day": 29,
+          "title": "回転・鏡映・折りのまとめ",
+          "goal": "操作の種類を選び予想して確かめる",
+          "app": {
+            "topic": "rotate",
+            "step": "transform",
+            "guideHref": "#check/rotate",
+            "courseHref": "./r01-course/index.html?topic=rotate&step=transform"
+          },
+          "paperBriefs": [
+            "図形の変化を識別する",
+            "折り返しと回転の違いを説明する"
+          ],
+          "activity": "同じ紙片で二つの操作を試す",
+          "observation": "どの操作を選ぶか理由を言えるか"
+        },
+        {
+          "day": 30,
+          "title": "自分の考え方を見つけよう",
+          "goal": "異なる図形課題で手がかりを選ぶ",
+          "app": {
+            "topic": "blocks",
+            "step": "front",
+            "guideHref": "#check/blocks",
+            "courseHref": "./r01-course/index.html?topic=blocks&step=front"
+          },
+          "paperBriefs": [
+            "積み木の見え方を描く",
+            "形の回転または鏡映を説明する"
+          ],
+          "activity": "自分が使いやすい道具で確かめる",
+          "observation": "できたことと次に試したいことを選べるか"
+        }
+      ]
+    }
+  ],
+  "publicRepoPolicy": "Design metadata only. Do not commit sellable source PDFs, actual question bank, solutions or buyer data to public repository."
+}
