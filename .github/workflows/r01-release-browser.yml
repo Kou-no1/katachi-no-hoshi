@@ -28,6 +28,7 @@ on:
       - feature/r01-paper-cycle-v047
       - feature/r01-curriculum-review-v048
       - feature/r01-accessibility-v049
+      - feature/r01-release-candidate-v050
   workflow_dispatch:
 
 permissions:
