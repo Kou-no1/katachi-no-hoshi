@@ -72,3 +72,6 @@
 .reconstruction-scene canvas{touch-action:none}
 @media(max-width:700px){.stage-workspace.reconstruction-workspace{grid-template-columns:minmax(0,1fr)}.reconstruction-scene.canvas-host{height:clamp(240px,70vw,350px)}.reconstruction-grid{max-width:300px;grid-template-columns:repeat(3,minmax(48px,1fr))}.reconstruction-projections{grid-template-columns:repeat(3,minmax(0,1fr))}.reconstruction-projection{overflow-wrap:anywhere}}
 @media(forced-colors:active){.reconstruction-compare-buttons button,.reconstruction-compare-grid button,[data-reconstruction-compare-close]{background:ButtonFace;color:ButtonText;border-color:ButtonText}.reconstruction-compare-grid button[aria-pressed="true"],.reconstruction-compare-buttons button[aria-pressed="true"],.reconstruction-cell[data-reconstruction-ray="true"]{outline-color:Highlight}.reconstruction-cell[data-reconstruction-ray="true"]::after{color:Highlight}}
+
+.reconstruction-controller [data-reconstruction-compare-return][hidden]{display:none!important}
+.reconstruction-compare-buttons button:disabled{opacity:.65;cursor:default}
