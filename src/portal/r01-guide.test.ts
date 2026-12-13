@@ -29,6 +29,7 @@ describe('R01 guide links in the actual portal', () => {
   it('adds the projection observation link only to the blocks guide',()=>{
     for(const topic of R01_TOPICS){
       expect(guidePage(topic.id).includes('data-r01-projection-entry href="#projection-lab"')).toBe(topic.id==='blocks');
+      expect(guidePage(topic.id).includes('data-r01-reconstruction-entry href="#reconstruction"')).toBe(topic.id==='blocks');
     }
   });
   it('offers the optional workshop only for relevant topics', () => {
