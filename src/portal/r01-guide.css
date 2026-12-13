@@ -206,3 +206,9 @@
 .r01g :is([data-r01-guide-jump-heading],[data-r01-mini]>summary,[data-r01-quiz]>summary,[data-r01-mix]>summary,[data-r01-options]>summary,.r01-paper-cycle>h2){scroll-margin-block:1rem}
 @media(max-width:26rem){html[data-text-size='large'] .r01g-jump-grid{grid-template-columns:minmax(0,1fr)}}
 @media(forced-colors:active){.r01g-jump{background:Canvas;color:CanvasText;border-color:CanvasText}.r01g .r01g-jump button,.r01g .r01g-jump-back{background:ButtonFace;color:ButtonText;border-color:ButtonText}.r01g [data-r01-guide-jump]:focus-visible,.r01g [data-r01-guide-jump-heading]:focus-visible,.r01g .r01-paper-cycle>h2:focus-visible{outline-color:Highlight}}
+
+/* Adult-only product information, present only after publication approval. */
+.r01g-workbook{margin-block:1rem;padding:1rem;border:1px solid var(--r01-rule);border-radius:12px;min-width:0;background:var(--r01-surface);overflow-wrap:anywhere}
+.r01g-workbook h2{font-size:1.1rem;line-height:1.6;margin:0 0 .65rem}
+.r01g-workbook a{min-height:48px;white-space:normal;overflow-wrap:anywhere}
+@media(forced-colors:active){.r01g-workbook{background:Canvas;color:CanvasText;border-color:CanvasText}}
