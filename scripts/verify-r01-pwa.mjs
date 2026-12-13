@@ -349,6 +349,19 @@ async function suite(mount,width,label){
     assert.equal(await page.locator('[data-ray-stage] svg').count(),1);
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeProjection);
     report(label+' offline projection observation and isolation without record writes');
+    const beforeNetTrace=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
+    await visit(page,site,'#net-atlas','[data-net-render-mode][data-mode="2d"]');
+    await page.locator('[data-net-predict]').click();
+    await page.locator('[data-net-choice="6"]').click();await page.locator('[data-net-check]').click();
+    assert.equal(await page.locator('[data-net-feedback]').getAttribute('data-correct'),'true');
+    await page.locator('[data-net-fold-step="100"]').click();
+    // Force the no-WebGL path after offline lazy module loading.
+    await page.evaluate(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return String(type).includes('webgl')?null:get.call(this,type,...args);};});
+    await page.locator('[data-net-3d]').click();await page.locator('[data-net-render-mode][data-mode="2d"]').waitFor();
+    assert.equal(await page.locator('[data-fold]').inputValue(),'100');
+    assert.equal(await page.locator('[data-net-feedback]').getAttribute('data-correct'),'true');
+    assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeNetTrace);
+    report(label+' offline net trace, lazy 3D fallback and preserved answer');
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     await page.locator('[data-number]').fill('４');
     await page.reload();await page.locator('[data-number]').waitFor();
