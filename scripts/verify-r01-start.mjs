@@ -1230,6 +1230,38 @@ async function reconstructionCompareSuite(mount,width,size,hardware){
  }finally{await context.close();}
 }
 
+async function spatialForcedColorsSuite(mount){
+ const {context,page}=await makePage(mount,320,'large');
+ try{
+  await page.emulateMedia({forcedColors:'active',reducedMotion:'reduce'});
+  await page.goto(origin+mount+'#projection-lab');
+  await page.locator('[data-ray-mode][data-mode="2d"]').waitFor();
+  await page.locator('[data-ray-prediction="2"]').focus();await page.keyboard.press('Enter');
+  await page.locator('[data-ray-reveal]').click();
+  assert.equal(await page.locator('[data-ray-feedback]').getAttribute('data-count'),'2');
+  await page.goto(origin+mount+'#net-atlas');
+  await page.locator('[data-net-render-mode][data-mode="2d"]').waitFor();
+  await page.locator('[data-net-predict]').click();
+  await page.locator('[data-net-choice="6"]').focus();await page.keyboard.press('Enter');
+  await page.locator('[data-net-check]').click();
+  assert.equal(await page.locator('[data-net-feedback]').getAttribute('data-correct'),'true');
+  await page.goto(origin+mount+'#section-lab');
+  await page.locator('[data-cut-render-mode][data-mode="2d"]').waitFor();
+  await page.locator('[data-cut-choice="3"]').focus();await page.keyboard.press('Enter');
+  await page.locator('[data-cut-check]').click();
+  assert.equal(await page.locator('[data-cut-result-text]').getAttribute('data-vertices'),'3');
+  await page.goto(origin+mount+'#reconstruction');
+  await page.locator('[data-reconstruction-column="0"]').waitFor();
+  await page.locator('[data-reconstruction-2d]').click();
+  await page.locator('[data-reconstruction-compare]').click();
+  assert.equal(await page.locator('[data-reconstruction-compare-cell="6"]').getAttribute('data-status'),'missing');
+  await page.locator('[data-reconstruction-compare-cell="6"]').focus();await page.keyboard.press('Enter');
+  assert.equal(await page.locator('[data-reconstruction-column][data-reconstruction-ray="true"]').count(),3);
+  await fits(page,'[data-reconstruction-compare-cell],[data-reconstruction-column]',320);
+  report(labelOf(mount)+' forced colors spatial learning keyboard and non-color state');
+ }finally{await context.close();}
+}
+
 async function spatialEntranceSuite(mount,width,size){
  const {context,page}=await makePage(mount,width,size);
  try{
@@ -1567,6 +1599,7 @@ try {
     for (const width of [320, 390, 768, 1280]) await layoutSuite(mount, width, 'standard');
     await layoutSuite(mount, 320, 'large');
     await spatialEntranceSuite(mount,320,'large');
+    await spatialForcedColorsSuite(mount);
     await spatialEntranceSuite(mount,1280,'standard');
     await navigationSuite(mount);
     await focusedLayoutSuite(mount);
