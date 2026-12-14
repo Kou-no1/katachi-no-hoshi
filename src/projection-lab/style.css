@@ -20,3 +20,7 @@
 .projection-lab summary{cursor:pointer;font-weight:700;min-height:48px;box-sizing:border-box;padding:.5rem 0}
 @media(max-width:700px){.projection-layout{grid-template-columns:minmax(0,1fr)}}
 @media(forced-colors:active){.projection-panel,.projection-lab button,.projection-lab nav a{background:Canvas;color:CanvasText;border-color:CanvasText}.projection-lab button[aria-pressed="true"]{border:3px solid Highlight;box-shadow:none}.projection-lab button:focus-visible{outline-color:Highlight}.projection-lab [data-ray-stage]{forced-color-adjust:none}}
+
+.projection-lab [data-ray-mode],.projection-lab [data-ray-cell-label],.projection-lab [data-ray-feedback]{font-size:1rem;line-height:1.8;overflow-wrap:anywhere}
+.projection-lab table{font-size:1rem}
+.projection-lab [data-ray-reveal],.projection-lab [data-ray-retry]{min-height:52px}
