@@ -75,3 +75,8 @@
 
 .reconstruction-controller [data-reconstruction-compare-return][hidden]{display:none!important}
 .reconstruction-compare-buttons button:disabled{opacity:.65;cursor:default}
+
+.reconstruction-comparison p,.reconstruction-world [data-reconstruction-render-mode]{font-size:1rem;line-height:1.8;overflow-wrap:anywhere}
+.reconstruction-controller .button{font-size:1rem;min-height:48px;overflow-wrap:anywhere}
+.reconstruction-projection .small-text{font-size:.9rem;line-height:1.65}
+@media(max-width:460px){.reconstruction-missions .button{font-size:.9rem;overflow-wrap:anywhere;white-space:normal}}
