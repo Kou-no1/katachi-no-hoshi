@@ -117,3 +117,6 @@
 .net-trace-native summary{font-size:.9rem;min-height:48px;cursor:pointer;padding:.4rem 0;box-sizing:border-box}
 @media(max-width:700px){.net-atlas .net-work{grid-template-columns:minmax(0,1fr)}}
 @media(forced-colors:active){.net-trace-buttons button,.net-trace-buttons a,.net-trace-prediction button{background:ButtonFace;color:ButtonText;border-color:ButtonText}.net-atlas [aria-pressed="true"]{border-color:Highlight;outline-color:Highlight}.net-atlas [data-net-feedback]:not(:empty){background:Canvas;color:CanvasText;border-color:CanvasText}.net-atlas button:focus-visible,.net-atlas a:focus-visible,.net-atlas summary:focus-visible{outline-color:Highlight}.net-atlas [data-net-folded],.net-atlas [data-net-flat],.net-atlas [data-net-3d-host]{forced-color-adjust:none}}
+
+.net-atlas [data-net-render-mode],.net-atlas [data-net-source],.net-atlas [data-relation],.net-atlas [data-net-feedback]{font-size:1rem;line-height:1.8;overflow-wrap:anywhere}
+.net-atlas [data-net-check],.net-atlas [data-net-retry]{min-height:52px}
