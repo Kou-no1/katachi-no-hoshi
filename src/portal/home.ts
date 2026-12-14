@@ -34,6 +34,7 @@ import { SUBSKILL_LABELS, SUBSKILL_TASKS, type Subskill } from './subskills';
 import { movieCards, movieLibrary, moviesForUnit } from './movies';
 import { curriculumIndex, directoryGroup } from './directory';
 import { freeLabCards } from './workshop-directory';
+import {spatialLabLinks} from './spatial-lab-links';
 import { listMode, viewSwitch } from './material-cards';
 import { readProgress } from '../storage';
 
@@ -270,7 +271,7 @@ function lessons(filter: string) {
     '<details class="portal-list"><summary>動かして学ぶ９テーマ</summary>' + themeLinks() + '</details>');
 }
 function labs() {
-  const heading = '<h1>自由実験室</h1>' + viewSwitch();
+  const heading = '<h1>自由実験室</h1>' + viewSwitch() + spatialLabLinks();
   if (!listMode()) return heading + freeLabCards();
   return (
     heading + '<a class="portal-item" href="#net-atlas">箱になる11の展開図をしらべる　→</a>' +
