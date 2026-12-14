@@ -21,3 +21,7 @@
 .section-lab summary{min-height:48px;cursor:pointer;font-weight:700;padding:.5rem 0;box-sizing:border-box}
 @media(max-width:700px){.section-layout{grid-template-columns:minmax(0,1fr)}}
 @media(forced-colors:active){.section-panel,.section-lab button,.section-lab nav a{background:Canvas;color:CanvasText;border-color:CanvasText}.section-lab button[aria-pressed="true"]{border-color:Highlight;outline:2px solid Highlight;box-shadow:none}.section-lab button:focus-visible{outline-color:Highlight}.section-stage,.section-lab [data-cut-flat]{forced-color-adjust:none}}
+
+.section-lab [data-cut-render-mode],.section-lab [data-cut-feedback],.section-lab [data-cut-result-text]{font-size:1rem;line-height:1.8;overflow-wrap:anywhere}
+.section-lab [data-cut-check],.section-lab [data-cut-retry]{min-height:52px}
+.section-lab label[for="section-position"]{font-weight:700;line-height:1.8}
