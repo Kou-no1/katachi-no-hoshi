@@ -212,3 +212,9 @@
 .r01g-workbook h2{font-size:1.1rem;line-height:1.6;margin:0 0 .65rem}
 .r01g-workbook a{min-height:48px;white-space:normal;overflow-wrap:anywhere}
 @media(forced-colors:active){.r01g-workbook{background:Canvas;color:CanvasText;border-color:CanvasText}}
+
+.spatial-lab-links{margin-block:1rem;padding:1rem;border:1px solid var(--r01-rule);border-radius:12px;min-width:0}
+.spatial-lab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.65rem}
+.spatial-lab-grid .r01g-link{display:flex;flex-direction:column;align-items:flex-start;min-height:48px;overflow-wrap:anywhere}
+.spatial-lab-grid span{font-weight:400;line-height:1.6}
+.spatial-lab-grid a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
