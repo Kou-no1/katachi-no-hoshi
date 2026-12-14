@@ -1230,6 +1230,20 @@ async function reconstructionCompareSuite(mount,width,size,hardware){
  }finally{await context.close();}
 }
 
+async function spatialEntranceSuite(mount,width,size){
+ const {context,page}=await makePage(mount,width,size);
+ try{
+  await page.goto(origin+mount+'#labs');
+  const links=page.locator('[data-spatial-lab-links] a');
+  await links.first().waitFor();
+  assert.deepEqual(await links.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),['#projection-lab','#net-atlas','#section-lab','#reconstruction']);
+  await fits(page,'[data-spatial-lab-links] a',width);
+  await links.first().focus();await page.keyboard.press('Enter');
+  await page.locator('[data-projection-lab]').waitFor();
+  report(labelOf(mount)+' '+width+' spatial lab entrance keyboard and layout');
+ }finally{await context.close();}
+}
+
 async function guidedQuizSuite(mount,width,size){
  const {context,page}=await makePage(mount,width,size);
  // Manually checked first-condition, first-question micro answers and main answer.
@@ -1552,6 +1566,8 @@ try {
   for (const mount of ['/', nested]) {
     for (const width of [320, 390, 768, 1280]) await layoutSuite(mount, width, 'standard');
     await layoutSuite(mount, 320, 'large');
+    await spatialEntranceSuite(mount,320,'large');
+    await spatialEntranceSuite(mount,1280,'standard');
     await navigationSuite(mount);
     await focusedLayoutSuite(mount);
     await stepChoiceSuite(mount);
