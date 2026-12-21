@@ -1,4 +1,5 @@
 export const SPATIAL_LABS=[
+ {href:'#block-secrets',title:'つみきのひみつ',description:'まわして 数えよう。ぜんぶで 何こ？'},
  {href:'#projection-lab',title:'つみきの かさなり',description:'1マスに なんこ かさなるか しらべよう。'},
  {href:'#net-atlas',title:'11の てんかいず',description:'おると めんや かどは どこに あつまるかな？'},
  {href:'#section-lab',title:'立体の 切り口',description:'切る ばしょを かえて 形を くらべよう。'},

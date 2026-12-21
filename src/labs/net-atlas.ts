@@ -96,10 +96,11 @@ export function mountNetAtlas(host: HTMLElement) {
     rendererMode=next;gpuHost.hidden=next!=='3d'&&next!=='loading';svg.style.display=next==='3d'?'none':'';
     if(next==='loading')gpuHost.style.visibility='hidden';else gpuHost.style.visibility='';
     const status=el('[data-net-render-mode]');status.dataset.mode=next;
-    status.textContent=next==='loading'?'3Dを じゅんびしています。':next==='3d'?'3Dの 模型です。指や マウスでも まわせるよ。':failed?'3Dを ひらけないので、2Dで つづけよう。':'2Dの ずで みています。';
+    status.textContent=next==='loading'?'3Dを じゅんびしています。':next==='3d'?'ドラッグで 回そう。タップで 面を えらべるよ。':failed?'3Dを ひらけないので、2Dで つづけよう。':'2Dの ずで みています。';
     el('[data-net-2d]').setAttribute('aria-pressed',String(next==='2d'));
     el('[data-net-3d]').setAttribute('aria-pressed',String(next==='3d'));
     el<HTMLButtonElement>('[data-net-3d]').disabled=next==='loading';
+    syncTapHint();
   }
   function fallback(failed=false){
     loadVersion++;scene?.dispose();scene=null;gpuHost.replaceChildren();setRendererMode('2d',failed);
@@ -110,7 +111,7 @@ export function mountNetAtlas(host: HTMLElement) {
     try{
       const {createNetTraceScene}=await import('../net-trace/scene');
       if(abort.signal.aborted||version!==loadVersion||!shape.valid)return;
-      scene=createNetTraceScene(gpuHost,()=>{if(!abort.signal.aborted&&version===loadVersion){fallback(true);draw();}});
+      scene=createNetTraceScene(gpuHost,()=>{if(!abort.signal.aborted&&version===loadVersion){fallback(true);draw();}},pickFace);
       setRendererMode('3d');draw();scene?.zoomBy(zoom);
     }catch{if(!abort.signal.aborted&&version===loadVersion){fallback(true);draw();}}
   }
@@ -150,6 +151,7 @@ export function mountNetAtlas(host: HTMLElement) {
     });
     el<HTMLButtonElement>('[data-net-check]').disabled=!predicting||revealed||chosen.length!==(mark==='corner'?2:1);
     el('[data-net-retry]').hidden=!revealed;
+    syncTapHint();
   }
   function selectShape() {
     shape = custom
@@ -180,7 +182,33 @@ export function mountNetAtlas(host: HTMLElement) {
       .forEach((input) => (input.disabled = !shape.valid));
     resetPrediction();syncSelection();draw();
   }
-  function draw() {
+  function syncTapHint() {
+    if(rendererMode!=='3d')return;
+    const hint=el('[data-net-render-mode]');
+    if(!predicting)hint.textContent='ドラッグで 回そう。タップで 面を えらべるよ。';
+    else if(revealed)hint.textContent='回して たしかめよう。';
+    else hint.textContent=chosen.length?'よそう：'+chosen.join('・')+' の 面':'よそうする 面を タップしよう。';
+  }
+  function pickFace(id: FaceId) {
+    if (!shape.valid || rendererMode!=='3d') return;
+    if (predicting) {
+      if (!revealed) choosePrediction(id);
+      return;
+    }
+    face=id;
+    resetPrediction();
+    syncSelection();
+    draw(true);
+  }
+  function choosePrediction(n: FaceId) {
+    if(!predicting||revealed||!FACE_IDS.includes(n)||n===face)return;
+    if(mark==='corner'){
+      if(chosen.includes(n))chosen=chosen.filter(id=>id!==n);
+      else chosen=[...chosen.slice(-1),n];
+    }else chosen=[n];
+    syncSelection();
+  }
+  function draw(preserveCamera=false) {
     el('[data-percent]').textContent = amount + '%';
     press('[data-net-fold-step]','data-net-fold-step',amount);
     if (!shape.valid) {
@@ -210,7 +238,7 @@ export function mountNetAtlas(host: HTMLElement) {
       mark==='face'?describeMark(source)+' と '+marks.filter(t=>!t.source).map(describeMark).join('・')+' が むかいあうよ。':
       marks.map(describeMark).join('、')+' が はこに すると おなじ '+(mark==='edge'?'へん':'ちょうてん')+' に なるよ。';
     if(scene){
-      try{scene.draw({faces:shape.faces,amount:fold,marks,yaw,pitch});}
+      try{scene.draw({faces:shape.faces,amount:fold,marks,yaw,pitch,preserveCamera});}
       catch{fallback(true);}
     }
   }
@@ -246,15 +274,8 @@ export function mountNetAtlas(host: HTMLElement) {
         predicting=!predicting;resetPrediction();syncSelection();draw();return;
       }
       if(b.dataset.netChoice!==undefined){
-        if(!predicting||revealed)return;
-        const n=Number(b.dataset.netChoice) as FaceId;
-        if(!FACE_IDS.includes(n)||n===face)return;
-        if(mark==='corner'){
-          if(chosen.includes(n))chosen=chosen.filter(id=>id!==n);
-          else if(chosen.length<2)chosen=[...chosen,n];
-          else chosen=[chosen[1],n];
-        }else chosen=[n];
-        syncSelection();return;
+        choosePrediction(Number(b.dataset.netChoice) as FaceId);
+        return;
       }
       if(b.hasAttribute('data-net-check')){
         if(!shape.valid||!predicting||revealed)return;

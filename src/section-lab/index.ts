@@ -13,7 +13,8 @@ export function mountSectionLab(host:HTMLElement):()=>void{
  '<section class="section-panel"><h2>1　切る 向きを えらぶ</h2><div class="section-buttons" role="group" aria-label="切断平面の向き">'+CUTS.map(c=>'<button type="button" data-cut-direction="'+c.id+'" aria-pressed="'+(c.id===cut)+'">'+c.label+'</button>').join('')+'</div><p data-cut-hint></p>'+
  '<h2>2　切る 位置を うごかす</h2><label for="section-position">切断位置 <output data-cut-position-label></output></label><input id="section-position" data-cut-position type="range" min="0" max="100" step="1" value="20" aria-label="切断位置">'+
  '<div class="section-buttons" role="group" aria-label="切断位置の例">'+POSITIONS.map(p=>'<button type="button" data-cut-step="'+p+'" aria-pressed="'+(p===position)+'">'+p+'%</button>').join('')+'</div><p>0%と100%は 立方体の 端。50%は 中心を 通るよ。</p></section>'+
- '<div class="section-layout"><section class="section-panel"><h2>立方体と 切る面</h2><div class="section-stage"><div data-cut-2d-host></div><div data-cut-3d-host hidden role="img" aria-label="立方体と切断平面の3D模型"></div></div><p role="status" data-cut-render-mode data-mode="2d">2Dの 図で みています。</p>'+
+ '<div class="section-layout"><section class="section-panel"><h2>立方体と 切る面</h2><div class="section-stage"><div data-cut-2d-host></div><div data-cut-3d-host hidden role="img" aria-label="立方体と切断平面の3D模型"></div>'+
+ '<label class="section-rail"><span>切る面</span><input data-cut-drag type="range" min="0" max="100" step="1" value="20" aria-label="切る面を上下に動かす" aria-orientation="vertical"><span data-cut-drag-label aria-hidden="true"></span></label></div><p role="status" data-cut-render-mode data-mode="2d">2Dの 図で みています。</p>'+
  '<div class="section-buttons" role="group" aria-label="模型の表示方式"><button type="button" data-cut-3d aria-pressed="false">3Dで みる</button><button type="button" data-cut-2d aria-pressed="true">2Dで みる</button></div>'+
  '<div class="section-buttons" role="group" aria-label="模型の見る向き">'+VIEWS.map(v=>'<button type="button" data-cut-view="'+v.id+'" aria-pressed="'+(v.id===view)+'">'+v.label+'</button>').join('')+'<button type="button" data-cut-turn="-30">左へ</button><button type="button" data-cut-turn="30">右へ</button></div>'+
  '<div class="section-buttons" role="group" aria-label="模型の拡大縮小"><button type="button" data-cut-zoom="in">大きく</button><button type="button" data-cut-zoom="out">小さく</button><button type="button" data-cut-reset-view>はじめの むき</button></div><p data-cut-view-label></p></section>'+
@@ -44,7 +45,11 @@ export function mountSectionLab(host:HTMLElement):()=>void{
   else{delete info.dataset.vertices;delete info.dataset.area;}
   get('[data-cut-boundary]').hidden=!show||!f.boundary;
   get('[data-cut-position-label]').textContent=position+'%';
-  get<HTMLInputElement>('[data-cut-position]').value=String(position);
+  get('[data-cut-drag-label]').textContent=position+'%';
+  for(const control of host.querySelectorAll<HTMLInputElement>('[data-cut-position],[data-cut-drag]')){
+   if(control.valueAsNumber!==position)control.valueAsNumber=position;
+   control.setAttribute('aria-valuetext',position+'%');
+  }
   get('[data-cut-hint]').textContent=CUTS.find(c=>c.id===cut)!.hint;
   get('[data-cut-view-label]').textContent='えらんだ むき：'+VIEWS.find(v=>v.id===view)!.label+'（3Dでは 自由にも 回せるよ）';
   press('[data-cut-direction]','data-cut-direction',cut);press('[data-cut-step]','data-cut-step',position);press('[data-cut-view]','data-cut-view',view);
@@ -69,7 +74,7 @@ export function mountSectionLab(host:HTMLElement):()=>void{
   if(position!==p){position=p;clearPrediction();}draw();
  }
  host.addEventListener('input',e=>{
-  if(e.target instanceof HTMLInputElement&&e.target.hasAttribute('data-cut-position'))changePosition(e.target.valueAsNumber);
+  if(e.target instanceof HTMLInputElement&&e.target.matches('[data-cut-position],[data-cut-drag]'))changePosition(e.target.valueAsNumber);
  },{signal:abort.signal});
  host.addEventListener('click',e=>{
   if(!(e.target instanceof Element))return;

@@ -1043,6 +1043,28 @@ async function netTraceSuite(mount,width,size,hardware){
    await page.locator('[data-net-render-mode][data-mode="3d"]').waitFor();
    const canvas=page.locator('[data-net-3d-host] canvas');await canvas.waitFor();
    assert.ok(await canvas.evaluate(c=>c.width<=Math.ceil(c.clientWidth*1.5)+2&&c.height<=Math.ceil(c.clientHeight*1.5)+2));
+   // First net, completely flat: 1 is just below center, 2 to the
+   // right and 6 at the top. A drag over the model must not pick a face.
+   await page.locator('[data-net-fold-step="0"]').click();
+   await page.locator('[data-net-predict]').click();
+   await page.locator('[data-trace-kind="face"]').click();
+   await canvas.scrollIntoViewIfNeeded();
+   const box=await canvas.boundingBox();
+   const cx=box.width/2,cy=box.height/2,unit=Math.min(box.width,box.height)/5.25;
+   await page.mouse.move(box.x+cx,box.y+cy);
+   await page.mouse.down();
+   await page.mouse.move(box.x+cx+unit,box.y+cy+unit/3,{steps:5});
+   await page.mouse.up();
+   assert.equal(await page.locator('[data-trace-face="1"]').getAttribute('aria-pressed'),'true');
+   await page.locator('[data-net-reset-view]').click();
+   await canvas.tap({position:{x:cx+unit,y:cy+unit/3}});
+   assert.equal(await page.locator('[data-trace-face="2"]').getAttribute('aria-pressed'),'true');
+   await canvas.tap({position:{x:cx,y:cy+unit/3}});
+   await page.locator('[data-net-predict]').click();
+   await canvas.tap({position:{x:cx,y:cy-5*unit/3}});
+   assert.equal(await page.locator('[data-net-choice="6"]').getAttribute('aria-pressed'),'true');
+   await page.locator('[data-net-check]').click();
+   assert.equal(await page.locator('[data-net-feedback]').getAttribute('data-correct'),'true');
    await page.locator('[data-net-fold-step="100"]').click();
    await page.locator('[data-net-view="right"]').click();
    await page.locator('[data-net-zoom="in"]').click();await page.locator('[data-net-reset-view]').click();
@@ -1125,6 +1147,33 @@ async function sectionLabSuite(mount,width,size,hardware){
     HTMLCanvasElement.prototype.getContext=function(type,...args){return String(type).includes('webgl')?null:original.call(this,type,...args);};
   });
   await page.locator('[data-cut-3d]').click();
+  // Drag the plane on the stage in WebGL or in the 2D fallback. Restore the
+  // exact predicted condition before the existing camera/context loss checks.
+  await page.locator('[data-cut-render-mode][data-mode="'+(hardware?'3d':'2d')+'"]').waitFor();
+  const rail=page.locator('[data-cut-drag]');
+  assert.equal(await rail.inputValue(),'65');
+  await rail.press('ArrowUp');
+  assert.equal(await page.locator('[data-cut-position]').inputValue(),'66');
+  assert.equal(await page.locator('[data-cut-result]').isVisible(),false);
+  await page.locator('[data-cut-mode="observe"]').click();
+  await page.locator('[data-cut-direction="diagonal"]').click();
+  await page.locator('[data-cut-step="50"]').click();
+  assert.equal(await rail.inputValue(),'50');
+  await rail.scrollIntoViewIfNeeded();
+  const railBox=await rail.boundingBox();
+  assert.ok(railBox&&railBox.width>=48&&railBox.height>=100);
+  const x=railBox.x+railBox.width/2,y=railBox.y+railBox.height/2;
+  await page.mouse.move(x,y);await page.mouse.down();
+  await page.mouse.move(x,y+railBox.height*.31,{steps:4});await page.mouse.up();
+  const dragged=Number(await rail.inputValue());
+  assert.ok(dragged>0&&dragged<30);
+  assert.equal(await page.locator('[data-cut-position]').inputValue(),String(dragged));
+  assert.equal(await info.getAttribute('data-vertices'),'3');
+  await page.locator('[data-cut-direction="asymmetric"]').click();
+  await page.locator('[data-cut-step="65"]').click();
+  await page.locator('[data-cut-view="plane"]').click();
+  await page.locator('[data-cut-mode="predict"]').click();
+  await page.locator('[data-cut-choice="5"]').click();await page.locator('[data-cut-check]').click();
   if(hardware){
    await page.locator('[data-cut-render-mode][data-mode="3d"]').waitFor();
    const canvas=page.locator('[data-cut-3d-host] canvas');await canvas.waitFor();
@@ -1230,6 +1279,71 @@ async function reconstructionCompareSuite(mount,width,size,hardware){
  }finally{await context.close();}
 }
 
+async function blockSecretsSuite(mount,width,size,hardware) {
+  const {context,page}=await makePage(mount,width,size);
+  try {
+    const before=await savedState(page);
+    if (!hardware) {
+      await page.evaluate(()=>{
+        const original=HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext=function(type,...args){
+          return String(type).includes('webgl')?null:original.call(this,type,...args);
+        };
+      });
+      await page.emulateMedia({forcedColors:'active',reducedMotion:'reduce'});
+    }
+    await fits(page,'[data-secret-entry]',width);
+    await page.locator('[data-secret-entry]').press('Enter');
+    const root=page.locator('[data-block-secrets]');
+    await page.locator('[data-block-secrets][data-mode="'+(hardware?'3d':'2d')+'"]').waitFor();
+    const board=root.locator('canvas'), confirm=root.locator('[data-secret-confirm]');
+    await fits(page,'[data-secret-view],[data-secret-predict],[data-secret-confirm]',width);
+    await board.press('ArrowLeft');
+    for(const view of ['above','front','right','reset'])await root.locator('[data-secret-view="'+view+'"]').click();
+    // Independent counts, including the back row obscured from the front.
+    for(const [choice,total,counts] of [[8,8,[6,2]],[10,11,[7,3,1]],[14,14,[9,4,1]]]) {
+      assert.ok(await confirm.isDisabled());
+      assert.ok(await root.locator('[data-secret-equation]').isHidden());
+      const btn=root.locator('[data-secret-predict="'+choice+'"]');
+      await btn.tap();
+      if(hardware && total===8) {
+        await root.locator('[data-secret-mode]').click();
+        assert.equal(await root.getAttribute('data-mode'),'2d');
+        await root.locator('[data-secret-mode]').click();
+        assert.equal(await root.getAttribute('data-mode'),'3d');
+        assert.equal(await btn.getAttribute('aria-pressed'),'true');
+      }
+      await confirm.press('Enter');
+      const eq=root.locator('[data-secret-equation]');
+      assert.deepEqual(await eq.locator('span').evaluateAll(nodes=>nodes.map(n=>Number(n.lastChild.textContent))),counts);
+      assert.ok((await eq.textContent()).endsWith('= '+total+'こ'));
+      assert.equal((await root.locator('[data-secret-feedback]').textContent()).includes('ぴったり'),choice===total);
+      const gap=root.locator('[data-secret-gap]');
+      assert.equal(await gap.inputValue(),'100');
+      await gap.fill('40');
+      if(hardware && total===14) {
+        await page.screenshot({path:join(output,labelOf(mount)+'-block-secrets.png'),fullPage:true});
+        await board.evaluate(c=>c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+        await page.locator('[data-block-secrets][data-mode="2d"]').waitFor();
+        assert.equal(await gap.inputValue(),'40');
+        assert.ok(await eq.isVisible());
+      }
+      await root.locator('[data-secret-split]').click();
+      assert.equal(await gap.inputValue(),'0');
+      await confirm.click();
+    }
+    await page.goto(origin+mount+'#labs');
+    await page.locator('[data-spatial-lab-links] a[href="#block-secrets"]').click();
+    await root.waitFor();
+    assert.equal(await root.locator('[data-secret-predict="8"]').getAttribute('aria-pressed'),'false');
+    await guide(page,mount,'blocks');
+    assert.equal(await page.locator('[data-secret-entry]').getAttribute('href'),'#block-secrets');
+    assert.equal(await root.count(),0);
+    assert.deepEqual(await savedState(page),before);
+    report(labelOf(mount)+' block secrets three rounds, layer counts, gap, camera, reentry, no writes, '+(hardware?'WebGL loss':'forced colors and 2D'));
+  } finally { await context.close(); }
+}
+
 async function cutPlaySuite(mount) {
   const {context,page} = await makePage(mount,320,'large');
   try {
@@ -1289,9 +1403,9 @@ async function spatialEntranceSuite(mount,width,size){
   await page.goto(origin+mount+'#labs');
   const links=page.locator('[data-spatial-lab-links] a');
   await links.first().waitFor();
-  assert.deepEqual(await links.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),['#projection-lab','#net-atlas','#section-lab','#reconstruction']);
+  assert.deepEqual(await links.evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),['#block-secrets','#projection-lab','#net-atlas','#section-lab','#reconstruction']);
   await fits(page,'[data-spatial-lab-links] a',width);
-  await links.first().focus();await page.keyboard.press('Enter');
+  await page.locator('[data-spatial-lab-links] a[href="#projection-lab"]').focus();await page.keyboard.press('Enter');
   await page.locator('[data-projection-lab]').waitFor();
   report(labelOf(mount)+' '+width+' spatial lab entrance keyboard and layout');
  }finally{await context.close();}
@@ -1621,6 +1735,7 @@ try {
     await layoutSuite(mount, 320, 'large');
     await spatialEntranceSuite(mount,320,'large');
     await cutPlaySuite(mount);
+    await blockSecretsSuite(mount,320,'large',false);
     await spatialForcedColorsSuite(mount);
     await spatialEntranceSuite(mount,1280,'standard');
     await navigationSuite(mount);
@@ -1670,6 +1785,7 @@ try {
   await browser.close();
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   for(const mount of ['/',nested]){
+    await blockSecretsSuite(mount,768,'standard',true);
     await projectionLabSuite(mount,768,'standard',true);
     await netTraceSuite(mount,768,'standard',true);
     await sectionLabSuite(mount,768,'standard',true);

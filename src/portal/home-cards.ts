@@ -228,6 +228,14 @@ export function cardHome(prefs: Preferences) {
     resumeLink(plan, lastId, last) +
     '</section>' : '') +
     cutPlay() +
+    `<a class="secret-entry" href="#block-secrets" data-secret-entry>
+      <svg viewBox="0 0 66 56" width="66" height="56" aria-hidden="true" stroke="#183752" stroke-width="1.5" stroke-linejoin="round">
+        <path d="M3 31l15-8 15 8v16l-15 8-15-8zM33 31l15-8 15 8v16l-15 8-15-8z" fill="#69d4ce"/>
+        <path d="M3 31l15 8 15-8 15 8 15-8M18 39v16m30-16v16" fill="none"/>
+        <path d="M18 9l15-8 15 8v16l-15 8-15-8z" fill="#ffcd62"/>
+        <path d="M18 9l15 8 15-8M33 17v16" fill="none"/>
+      </svg><span>つみきのひみつ</span><span aria-hidden="true">→</span>
+    </a>` +
     homeHero() +
     homeTopics() +
     '<div class="home-learning">' +

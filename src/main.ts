@@ -171,7 +171,7 @@ async function route() {
   if (key === 'print' || key === 'mixed') section = 'problems';
   if (key === 'routes') section = 'courses';
   if (
-    ['net-atlas', 'auxiliary', 'proof', 'compass', 'space-lab', 'observatory','projection-lab','section-lab'].includes(key) ||
+    ['net-atlas', 'auxiliary', 'proof', 'compass', 'space-lab', 'observatory','projection-lab','section-lab','block-secrets'].includes(key) ||
     Object.hasOwn(modules, key)
   )
     section = 'labs';
@@ -189,6 +189,7 @@ async function route() {
         : '<a href="#problems">問題集</a>';
   if (key === 'movie' && !inDaily) header.innerHTML += '<a href="#lessons">動く図形図鑑</a>';
   if (key === 'dashboard') header.innerHTML += '<a href="#records">学習記録</a>';
+  if (key === 'block-secrets') header.innerHTML += '<a href="#labs">自由実験室</a>';
   if (key === 'net-atlas') header.innerHTML += '<a href="#box">はこづくり研究所</a>';
   if (key === 'print' && TASK_BY_ID.get(value)?.lab === 'elementary')
     header.innerHTML += '<a href="' + elementaryHref(value, params.get('seed') ?? 0, params.get('daily') === '1') + '">問題へ</a>';
@@ -220,7 +221,7 @@ async function route() {
   const lab = task?.lab ?? (Object.hasOwn(modules, key) ? (key as LabId) : undefined);
   if (
     !lab &&
-    !['daily', 'dashboard', 'movie', 'print', 'net-atlas', 'observatory', 'space-lab','routes','mixed','projection-lab','section-lab'].includes(key)
+    !['daily', 'dashboard', 'movie', 'print', 'net-atlas', 'observatory', 'space-lab','routes','mixed','projection-lab','section-lab','block-secrets'].includes(key)
   ) {
     host.innerHTML = '<p>この教材は見つかりません。</p>' + goHomeLink();
     return;
@@ -318,6 +319,10 @@ async function route() {
           heading: 'クリア！', detail: 'おてほんと 同じ むきに できたよ。', next: 'つぎの かたちへ', advance
         });
       }, resetChallenge, params.get('seed') ?? undefined);
+    } else if (key === 'block-secrets') {
+      const { mountBlockSecrets } = await import('./block-secrets');
+      if (request !== sequence) return;
+      cleanup = mountBlockSecrets(host);
     } else if (key === 'section-lab') {
       const { mountSectionLab } = await import('./section-lab');
       if (request !== sequence) return;

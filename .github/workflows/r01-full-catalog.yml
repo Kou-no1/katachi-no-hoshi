@@ -8,6 +8,7 @@ on:
       - feature/r01-3d-section-v058
       - feature/r01-3d-reconstruction-v059
       - feature/r01-3d-release-prep-v060
+      - feature/r01-three-play-v065
   workflow_dispatch:
 
 permissions:

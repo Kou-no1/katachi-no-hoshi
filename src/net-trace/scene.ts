@@ -10,6 +10,7 @@ export interface NetTraceFrame{
  marks:readonly TraceMark[];
  yaw:number;
  pitch:number;
+ preserveCamera?:boolean;
 }
 export interface NetTraceScene{
  draw(frame:NetTraceFrame):void;
@@ -20,7 +21,7 @@ export interface NetTraceScene{
 type FaceParts={mesh:THREE.Mesh;label:THREE.Sprite;edges:THREE.Mesh[];corners:THREE.Mesh[]};
 /** Renderer owns only GPU resources. Learning state, selection, answer and fallback belong to caller.
  * All geometry derives from the same hinge matrices as the existing SVG atlas. */
-export function createNetTraceScene(host:HTMLElement,onFailure:()=>void):NetTraceScene{
+export function createNetTraceScene(host:HTMLElement,onFailure:()=>void,onFace:(face:FaceId)=>void):NetTraceScene{
  let stage:ReturnType<typeof createThreeStage>|null=null;
  let disposed=false,zoom=1;
  const parts=new Map<FaceId,FaceParts>();
@@ -28,10 +29,29 @@ export function createNetTraceScene(host:HTMLElement,onFailure:()=>void):NetTrac
  const spriteMaterials:THREE.SpriteMaterial[]=[];
  const geometries:THREE.BufferGeometry[]=[];
  const materials:THREE.Material[]=[];
- let raycaster=new THREE.Raycaster();
+ const raycaster=new THREE.Raycaster();
+ const taps=new AbortController();
+ // OrbitControls owns rotation and pinch. Only a stationary, single pointer
+ // may select the closest visible face; labels and highlights are not hit targets.
+ let tap:{id:number;x:number;y:number}|undefined;
+ function track(e:PointerEvent){
+  if(tap && (tap.id!==e.pointerId || Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>7))tap=undefined;
+ }
+ function pick(e:PointerEvent){
+  track(e);
+  if(!tap||!stage||disposed)return;
+  tap=undefined;
+  const box=stage.renderer.domElement.getBoundingClientRect();
+  if(!box.width||!box.height)return;
+  const point=new THREE.Vector2(2*(e.clientX-box.left)/box.width-1,1-2*(e.clientY-box.top)/box.height);
+  raycaster.setFromCamera(point,stage.camera);
+  const hit=raycaster.intersectObjects([...parts.values()].map(p=>p.mesh),false)[0];
+  if(hit)for(const [id,p] of parts)if(p.mesh===hit.object){onFace(id);break;}
+ }
  const cleanup=()=>{
   if(disposed)return;
   disposed=true;
+  taps.abort();
   if(stage){
    stage.renderer.domElement.removeEventListener('webglcontextlost',lost);
    stage.controls.removeEventListener('change',onChange);
@@ -93,7 +113,15 @@ export function createNetTraceScene(host:HTMLElement,onFailure:()=>void):NetTrac
    const label=new THREE.Sprite(sm);label.renderOrder=10;label.scale.set(.31,.31,1);
    stage.scene.add(mesh,label);parts.set(face,{mesh,label,edges,corners});
   }
-  stage.renderer.domElement.addEventListener('webglcontextlost',lost);
+  const canvas=stage.renderer.domElement;
+  const options={signal:taps.signal};
+  canvas.addEventListener('pointerdown',e=>{
+   tap=!tap&&e.button===0&&e.isPrimary?{id:e.pointerId,x:e.clientX,y:e.clientY}:undefined;
+  },options);
+  canvas.addEventListener('pointermove',track,options);
+  canvas.addEventListener('pointercancel',()=>{tap=undefined;},options);
+  canvas.addEventListener('pointerup',pick,options);
+  canvas.addEventListener('webglcontextlost',lost);
   stage.controls.addEventListener('change',onChange);
   return {
    draw(frame){
@@ -122,7 +150,8 @@ export function createNetTraceScene(host:HTMLElement,onFailure:()=>void):NetTrac
     zoom=Math.max(.8,Math.min(1.5,stage.camera.zoom));
     stage.camera.zoom=zoom;
     stage.setSpan(Math.max(3,radius*2.35));
-    stage.setCamera(center.clone().add(offset),center);labels();stage.render();
+    if(!frame.preserveCamera)stage.setCamera(center.clone().add(offset),center);
+    labels();stage.render();
    },
    zoomBy(factor){
     if(!stage||disposed||!Number.isFinite(factor)||factor<=0)return;

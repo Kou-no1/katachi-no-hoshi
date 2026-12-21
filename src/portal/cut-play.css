@@ -36,3 +36,22 @@
 .cut-actions [data-again] { background: #145280; color: white; }
 .cut-play button:focus-visible { outline: 3px solid #904600; outline-offset: 2px; }
 .cut-play button:active { box-shadow: inset 0 0 0 3px #145280; }
+
+.atlas-home .secret-entry {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  max-width: 38rem;
+  margin: 0 auto 1.25rem;
+  padding: .45rem 1rem;
+  border: 2px solid #aacbd4;
+  border-radius: 1.25rem;
+  color: #153554;
+  font-weight: 700;
+  background: #fff;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.secret-entry svg { flex: 0 0 auto; }
+.secret-entry span:last-child { margin-left: auto; }
+.atlas-home .secret-entry:is(:hover,:focus-visible) { background: #e5f6fa; border-color: currentColor; }

@@ -147,7 +147,7 @@ export function guidePage(filter = '',paper: string|null = null): string {
       (school ? 'きになる がくねんや かもくを、じゆうに えらべるよ。' : 'ヒントも つかえるよ。じぶんの ペースで ためそう。') +
       '</p>' + (!school && (TOPIC_STEPS[selected.id]?.length ?? 0) > 1 ? historyForStep(TOPIC_STEPS[selected.id][0]) : '') +
       stepChoices(selected.id) + '</section>' + jump + paperPanel +
-      (selected.id==='blocks'?'<section class="r01g-real"><h2>つみきの かさなりラボ</h2><p>1マスに なんこ かさなるかな？ 2Dや3Dの ずで たしかめよう。</p><a class="r01g-link" data-r01-projection-entry href="#projection-lab">かさなりを ためす →</a><a class="r01g-link" data-r01-reconstruction-entry href="#reconstruction">3つの ずから つくる →</a></section>':'')+
+      (selected.id==='blocks'?'<section class="r01g-real"><h2>つみきで ためそう</h2><a class="r01g-link" data-secret-entry href="#block-secrets">つみきのひみつ →</a><p>1マスに なんこ かさなるかな？ 2Dや3Dの ずで たしかめよう。</p><a class="r01g-link" data-r01-projection-entry href="#projection-lab">かさなりを ためす →</a><a class="r01g-link" data-r01-reconstruction-entry href="#reconstruction">3つの ずから つくる →</a></section>':'')+
       (selected.id==='net'?'<section class="r01g-real"><h2>11の てんかいず</h2><p>はこを おると、めん・へん・かどは どこに あつまるかな？</p><a class="r01g-link" data-r01-net-trace-entry href="#net-atlas">おって たしかめる →</a></section>':'')+
       (selected.id==='school'?'<section class="r01g-real"><h2>立体の 切り口ラボ</h2><p>切る 位置を 変えると、どんな かたちに なるかな？</p><a class="r01g-link" data-r01-section-entry href="#section-lab">切り口を しらべる →</a></section>':'')+
       (followup?'<p class="r01-paper-return-note" data-paper-return-note>紙とは ちがう ずで ためそう。ヒントも つかえるよ。紙の けっかは きろくしないよ。</p>':'')+

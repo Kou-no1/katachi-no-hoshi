@@ -340,6 +340,14 @@ async function suite(mount,width,label){
     assert.equal(await page.locator('[data-quiz-trail-count]').getAttribute('data-completed'),'1');
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeFamily);
     report(label+' offline paper-to-digital followup starts the correct drawing and does not write records');
+    const beforeSecrets=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
+    await visit(page,site,'#block-secrets','[data-secret-predict="8"]');
+    await page.locator('[data-secret-predict="8"]').click();
+    await page.locator('[data-secret-confirm]').click();
+    assert.match(await page.locator('[data-secret-equation]').textContent(),/= 8こ$/);
+    await page.locator('[data-secret-gap]').fill('30');
+    assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeSecrets);
+    report(label+' offline block secrets: predict, separate and verify without record writes');
     const beforeProjection=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
     await visit(page,site,'#projection-lab','[data-ray-mode][data-mode="2d"]');
     await page.locator('[data-ray-prediction="2"]').click();await page.locator('[data-ray-reveal]').click();
