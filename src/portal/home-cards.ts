@@ -1,3 +1,4 @@
+import { cutPlay } from './cut-play';
 import { cardGrid, HOME_CARDS, type MaterialCard } from './material-cards';
 import { homeGrowth } from './learner-growth';
 import { homeTopics } from './r01-guide';
@@ -223,14 +224,15 @@ export function cardHome(prefs: Preferences) {
   const followUp = practiceLinks(last, prefs);
   return (
     '<div class="atlas-home">' +
+    (last || (lastId.startsWith('movie:') && MOVIE_BY_ID.has(lastId.slice(6))) || lastId === OBSERVATORY_ID ? '<section class="atlas-resume"><h2>前回のつづき</h2>' +
+    resumeLink(plan, lastId, last) +
+    '</section>' : '') +
+    cutPlay() +
     homeHero() +
     homeTopics() +
     '<div class="home-learning">' +
     mission(plan) +
     homeGrowth(rows) +
-    (last || (lastId.startsWith('movie:') && MOVIE_BY_ID.has(lastId.slice(6))) || lastId === OBSERVATORY_ID ? '<section class="atlas-resume"><h2>前回のつづき</h2>' +
-    resumeLink(plan, lastId, last) +
-    '</section>' : '') +
     '</div>' +
     '<section class="atlas-section" aria-labelledby="home-choices"><div class="atlas-section-head"><h2 id="home-choices">つぎに ためす おだい</h2><button type="button" class="motion-button" data-card-motion>カードの動き</button></div>' +
     homePreferences(prefs) +

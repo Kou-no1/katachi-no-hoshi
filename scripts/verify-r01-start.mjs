@@ -1230,6 +1230,27 @@ async function reconstructionCompareSuite(mount,width,size,hardware){
  }finally{await context.close();}
 }
 
+async function cutPlaySuite(mount) {
+  const {context,page} = await makePage(mount,320,'large');
+  try {
+    const board = page.locator('[data-cut-board]');
+    const stage = page.locator('.cut-play');
+    const initial = await savedState(page);
+    assert.equal(await stage.getAttribute('data-step'),'0');
+    await board.tap();
+    assert.equal(await stage.getAttribute('data-step'),'1');
+    await board.press('Enter');
+    assert.equal(await stage.getAttribute('data-step'),'2');
+    await page.locator('[data-again]').click();
+    assert.equal(await stage.getAttribute('data-step'),'0');
+    await page.locator('[data-finish]').click();
+    assert.equal(await stage.isVisible(),false);
+    assert.equal(await page.locator('[data-hero-start]:focus').count(),1);
+    assert.deepEqual(await savedState(page),initial);
+    report(mount + ' cut, move, replay, exit and preserve progress');
+  } finally { await context.close(); }
+}
+
 async function spatialForcedColorsSuite(mount){
  const {context,page}=await makePage(mount,320,'large');
  try{
@@ -1599,6 +1620,7 @@ try {
     for (const width of [320, 390, 768, 1280]) await layoutSuite(mount, width, 'standard');
     await layoutSuite(mount, 320, 'large');
     await spatialEntranceSuite(mount,320,'large');
+    await cutPlaySuite(mount);
     await spatialForcedColorsSuite(mount);
     await spatialEntranceSuite(mount,1280,'standard');
     await navigationSuite(mount);

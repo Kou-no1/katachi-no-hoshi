@@ -38,6 +38,7 @@ on:
       - feature/r01-3d-access-v061
       - feature/r01-3d-readability-v062
       - feature/r01-3d-accessibility-v063
+      - feature/r01-cut-play-v064
   workflow_dispatch:
 
 permissions:

@@ -1,3 +1,4 @@
+import { mountCutPlay } from './cut-play';
 import { cardHome } from './home-cards';
 import { mountHomePreferences } from './home-preferences';
 import { guideEntry, guidePage, GUIDE_UNIT_TOPICS } from './r01-guide';
@@ -347,7 +348,10 @@ export function mountIndex(host: HTMLElement, section: string, filter: string, p
     }
     host.innerHTML = '<div class="portal-page">' + html + '</div>';
     refreshTopicHistory(host);
-    stopHero = mountHomeHero(host);
+    const stopVideo = mountHomeHero(host);
+    const play = new AbortController();
+    mountCutPlay(host, play.signal);
+    stopHero = () => { play.abort(); stopVideo(); };
     host.dispatchEvent(new Event('material-render'));
   }
   render();
