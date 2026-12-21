@@ -14,3 +14,11 @@
 - ローカルの対象画面で型検査と Chromium による操作を実施。幅320（大きな文字）・390・768・1280px、WebGLと2Dの全8条件で合格。側面の手前優先、拡大、連続操作、ドラッグ往復、複数指・キャンセル、正解作成と明示採点を確認。
 - `src/shared/block-picking.test.ts`、`scripts/verify-r01-start.mjs`、`scripts/verify-r01-pwa.mjs` に回帰テストを追加。開発ブランチで単体・全教材・ブラウザとオフラインを確認後に同一コミットを公開対象とする。
 - 公開後は新規プロファイルで「つみきのひみつ」からの遷移と三面図を確認。実機の指の置きやすさと児童による試用は別途確認する。特に小さい画面で奥の列を選ぶ際の「上」への気づきを観察する。
+
+## 公開と検証結果（2026-12-21 JST）
+
+- 公開先 https://manabitane.jp/katachi-no-hoshi/#reconstruction 。main は検証済みの `559282a124c1d6a56c849c6da8731205235f7014` へ早送りした。Pages のビルドと公開 [50769170740](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/50769170740)、main 再検証 50769170825 成功。
+- [単体](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/50767728312) 74ファイル549件、[回帰](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/50767728051) PWA50・一般76・ホーム26・テーマ284・動画入口16の計452シナリオ合格。[全教材](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/50767728008) はルート・サブパスとも416課題、75動画、18組のMP4関連ファイルの読み込みと厳格な依存監査に合格。動画の全編視聴は対象外。
+- 画面単体では4画面幅×2描画方式で、かどのたてもの・四角いひろば・かいだんのきちの3問すべてについて誤答→もどす→直接タップで作成→採点→次問を確認。
+- [本番URLの操作確認](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/50769390472) は `qa/r01-live-v066` から実行した。Chromium と SwiftShader で幅768pxはホームから「つみきのひみつ」経由、390pxは直リンク。第1問で積む・取る・もどす・三面図の全マス一致・2Dと3Dの切替・明示採点を確認。採点前の保存差分、ページ例外、アプリ配下のHTTPエラーはゼロ。利用者の保存領域は使っていない。
+- 次回は main の公開SHAとこの記録を起点にする。公開後の記録追記は開発ブランチのみ。旧表示の端末では当アプリのタブをすべて閉じて開き直す。学習データの削除は不要。iPad・Android等の物理端末と児童の試用は未実施。
