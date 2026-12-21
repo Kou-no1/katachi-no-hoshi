@@ -1212,6 +1212,44 @@ async function reconstructionCompareSuite(mount,width,size,hardware){
   await page.locator('[data-reconstruction-column="0"]').waitFor();
   await page.locator('[data-reconstruction-render-mode][data-mode="'+(hardware?'3d':'2d')+'"]').waitFor();
   const before=await savedState(page);
+  // Both actual WebGL and the offline SVG must edit the existing draft.
+  const surface=page.locator('#reconstruction-mine '+(hardware?'canvas':'svg'));
+  const heightOf=i=>page.locator('[data-reconstruction-column="'+i+'"] strong').innerText();
+  const tapCell=async (i,zoom=1)=>{
+   const b=await surface.boundingBox();
+   const unit=Math.min(b.width,b.height)*zoom/4.5;
+   const position={x:b.width/2+(i%3-1)*unit,y:b.height/2+(Math.floor(i/3)-1)*unit};
+   if(width<1024)await surface.tap({position}); else await surface.click({position});
+  };
+  await page.locator('[data-reconstruction-view="top"]').click();
+  await fits(page,'[data-reconstruction-action],#reconstruction-undo,[data-reconstruction-view],#reconstruction-check',width);
+  await surface.scrollIntoViewIfNeeded();
+  const rect=await surface.boundingBox(),cx=rect.x+rect.width/2,cy=rect.y+rect.height/2;
+  await page.mouse.move(cx,cy);await page.mouse.down();await page.mouse.move(cx+40,cy,{steps:4});
+  await page.mouse.move(cx,cy);await page.mouse.up();
+  await page.locator('[data-reconstruction-view="top"]').click();
+  await surface.click({position:{x:6,y:6}});
+  assert.equal(await page.locator('#reconstruction-undo').isDisabled(),true,'drag, return and off-board taps are inert');
+  await page.locator('[data-reconstruction-zoom="in"]').click();
+  for(let i=0;i<4;i++)await tapCell(8,1.2);
+  assert.equal(await heightOf(8),'3');
+  await page.locator('[data-reconstruction-action="remove"]').click();
+  await tapCell(8,1.2);
+  assert.equal(await heightOf(8),'2');
+  await page.locator('#reconstruction-undo').click();
+  assert.equal(await heightOf(8),'3');
+  await page.locator('#reconstruction-clear').click();
+  await page.locator('[data-reconstruction-action="add"]').click();
+  await page.locator('[data-reconstruction-zoom="out"]').click();
+  for(const i of [0,0,1,3])await tapCell(i);
+  for(const v of ['front','side','top']){
+   const pattern=kind=>page.locator('[data-reconstruction-projection="'+v+'"] [role="img"]').nth(kind).locator('rect').evaluateAll(nodes=>nodes.map(n=>n.dataset.filled));
+   assert.deepEqual(await pattern(1),await pattern(0),'live projection '+v);
+  }
+  assert.equal(await page.locator('[data-reconstruction-projection].is-match').count(),0,'no automatic grading');
+  await page.locator('#reconstruction-clear').click();
+  await page.locator('[data-reconstruction-reset-view]').click();
+  assert.deepEqual(await savedState(page),before,'taps only edit the in-memory draft');
   assert.equal(await page.locator('[data-reconstruction-comparison]').isVisible(),false);
   await page.locator('[data-reconstruction-compare]').focus();await page.keyboard.press('Enter');
   const panel=page.locator('[data-reconstruction-comparison]');

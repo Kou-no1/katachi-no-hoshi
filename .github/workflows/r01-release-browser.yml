@@ -40,6 +40,7 @@ on:
       - feature/r01-3d-accessibility-v063
       - feature/r01-cut-play-v064
       - feature/r01-three-play-v065
+      - feature/r01-reconstruction-v066
   workflow_dispatch:
 
 permissions:

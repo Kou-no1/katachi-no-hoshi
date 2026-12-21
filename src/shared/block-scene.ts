@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { listenForBlockTap, pickBlockColumn } from './block-picking';
 import type { Block, BlockView } from '../geometry/blocks';
 import { COLORS, createThreeStage } from './three-stage';
 
@@ -98,6 +99,7 @@ export interface BlockSceneOptions {
   interactive?: boolean;
   maxDpr?: number;
   antialias?: boolean;
+  onColumn?: (index: number) => void;
   onMode?: (mode:'3d'|'2d')=>void;
 }
 export function createBlockScene(host: HTMLElement,options:BlockSceneOptions={}): {
@@ -122,10 +124,36 @@ export function createBlockScene(host: HTMLElement,options:BlockSceneOptions={})
   let lineMaterial: THREE.LineBasicMaterial;
   let originMarker: THREE.Mesh | null = null;
 
+  // In the top view make the nine touch targets large enough on a phone.
+  const span = () => options.onColumn && view === 'top' ? 4.5 : SPAN;
+  const taps = options.onColumn && listenForBlockTap(host, event => {
+    const surface = stage?.renderer.domElement ?? host.querySelector('svg');
+    const rect = surface?.getBoundingClientRect();
+    if (!rect?.width || !rect.height || disposed) return null;
+    const ndc = new THREE.Vector2(
+      (event.clientX - rect.left) * 2 / rect.width - 1,
+      1 - (event.clientY - rect.top) * 2 / rect.height
+    );
+    if (stage) {
+      const caster = new THREE.Raycaster();
+      caster.setFromCamera(ndc, stage.camera);
+      return pickBlockColumn(caster.ray, blocks);
+    }
+    // SVG uses xMidYMid meet and the same fixed camera axes as blockPreviewSvg.
+    const normal = OFFSETS[view].clone().normalize();
+    const up = view === 'top' ? new THREE.Vector3(0,0,-1) : new THREE.Vector3(0,1,0);
+    const right = up.clone().cross(normal).normalize();
+    up.crossVectors(normal,right);
+    const scale = span() / (2 * zoom * Math.min(rect.width,rect.height));
+    const origin = TARGET.clone().add(OFFSETS[view])
+      .addScaledVector(right,ndc.x * rect.width * scale)
+      .addScaledVector(up,ndc.y * rect.height * scale);
+    return pickBlockColumn(new THREE.Ray(origin,normal.negate()),blocks);
+  }, options.onColumn);
   const renderFallback = () => {
     if (!disposed) {
       host.innerHTML = blockPreviewSvg(blocks, view);
-      const half=SPAN/(2*zoom);
+      const half=span()/(2*zoom);
       host.querySelector('svg')?.setAttribute('viewBox',[-half,-half,half*2,half*2].join(' '));
     }
   };
@@ -146,6 +174,7 @@ export function createBlockScene(host: HTMLElement,options:BlockSceneOptions={})
       stage.dispose();
       stage = null;
     }
+    taps?.cancel();
     releaseObjects();
     renderFallback();
     options.onMode?.('2d');
@@ -159,6 +188,7 @@ export function createBlockScene(host: HTMLElement,options:BlockSceneOptions={})
     if (!Object.hasOwn(OFFSETS, nextView)) throw new RangeError('Unknown construction view.');
     view = nextView;
     if (!stage) { renderFallback(); return; }
+    if (options.onColumn) stage.setSpan(span());
     const position = TARGET.clone().add(OFFSETS[view]);
     stage.setCamera(position, TARGET);
     // OrbitControls clamps its poles. Apply the final camera directly so top
@@ -189,6 +219,7 @@ export function createBlockScene(host: HTMLElement,options:BlockSceneOptions={})
     stage = createThreeStage(host, { span: SPAN, position: TARGET.clone().add(OFFSETS.diagonal), target: TARGET,maxDpr:options.maxDpr,antialias:options.antialias });
     stage.controls.enabled = options.interactive===true;
     if(options.interactive){
+      if (options.onColumn) stage.controls.maxPolarAngle = Math.PI / 2;
       stage.controls.enableZoom=true;
       stage.controls.minZoom=.8;
       stage.controls.maxZoom=1.7;
@@ -261,6 +292,7 @@ export function createBlockScene(host: HTMLElement,options:BlockSceneOptions={})
     dispose() {
       if (disposed) return;
       disposed = true;
+      taps?.dispose();
       if (stage) {
         stage.renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
         stage.scene.remove(group, board);

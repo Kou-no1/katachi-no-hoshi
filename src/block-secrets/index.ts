@@ -40,6 +40,7 @@ export function mountBlockSecrets(host: HTMLElement): () => void {
           <button type="button" data-secret-confirm disabled>たしかめる</button>
         </div>
       </div>
+      <a class="secret-build" href="#reconstruction">３つの 図を 見て つくろう →</a>
     </section>`;
   const root = host.querySelector<HTMLElement>('[data-block-secrets]')!;
   const find = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;

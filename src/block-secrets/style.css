@@ -108,3 +108,16 @@
   [data-block-secrets] [data-secret-confirm] { border: 2px solid ButtonText; }
   [data-block-secrets] .secret-choices button[aria-pressed=true] { border-color: Highlight; border-style: double; }
 }
+[data-block-secrets] .secret-build {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:48px;
+  margin:0 12px 12px;
+  padding:4px 10px;
+  text-align:center;
+  color:#173f62;
+  background:#e6f5f1;
+  border:1px solid #64968e;
+  border-radius:12px;
+}

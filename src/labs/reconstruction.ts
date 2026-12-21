@@ -1,5 +1,5 @@
 import type { GameContext } from '../types';
-import type { Block, BlockView, ProjectedCell } from '../geometry/blocks';
+import { projectBlocks, type Block, type BlockView, type ProjectedCell } from '../geometry/blocks';
 import { columnHeight, editColumn, type ColumnAction } from '../geometry/construction';
 import { RECONSTRUCTION_TASKS, RECONSTRUCTION_VIEWS, validateReconstruction } from '../geometry/reconstruction';
 import { createBlockScene, type ConstructionView } from '../shared/block-scene';
@@ -11,17 +11,19 @@ const drafts = new Map<string, Block[]>();
 const clone = (blocks: readonly Block[]): Block[] => blocks.map((block) => ({ ...block }));
 
 /** Static 3 × 3 frame. Keep the origin instead of centering each silhouette. */
-function projectionSvg(cells: readonly ProjectedCell[], view: BlockView): string {
+function projectionSvg(cells: readonly ProjectedCell[], view: BlockView, compact?: 'goal'|'live'): string {
   const keys = new Set(cells.map(({ u, v }) => `${u},${v}`));
   const minU = view === 'side' ? -2 : 0;
   const maxV = view === 'top' ? 0 : 2;
   const squares = Array.from({ length: 9 }, (_, index) => {
     const col = index % 3, row = Math.floor(index / 3);
     const selected = keys.has(`${minU + col},${maxV - row}`);
-    return `<rect x="${18 + col * 26}" y="${12 + row * 26}" width="26" height="26" fill="${selected ? '#8cb8d4' : '#fffdf8'}" stroke="${selected ? '#20314e' : '#c4c9cd'}" stroke-width="${selected ? 1.4 : .9}"/>`;
+    const color = compact === 'live' ? '#65c8b4' : '#8cb8d4';
+    return `<rect data-filled="${selected}" x="${18 + col * 26}" y="${12 + row * 26}" width="26" height="26" fill="${selected ? color : '#fffdf8'}" stroke="${selected ? '#20314e' : '#c4c9cd'}" stroke-width="${selected ? 1.4 : .9}"/>`;
   }).join('');
   const captions = view === 'top' ? '↓ テマエ' : view === 'side' ? '← テマエ' : 'マエ';
   const marker = view === 'top' ? '<text x="24" y="25" fill="#74571f" font-size="11">★</text>' : '';
+  if (compact) return `<svg viewBox="14 8 86 86" aria-hidden="true">${squares}${marker}</svg>`;
   const numbers = [0, 1, 2].map((col) => `<text x="${31 + col * 26}" y="${view === 'top' ? 105 : 106}" text-anchor="middle" fill="#4e6076" font-size="10">${view === 'side' ? 2 - col : col}</text>`).join('');
   return `<svg viewBox="0 0 114 127" aria-hidden="true">${squares}${marker}${numbers}<text x="57" y="122" text-anchor="middle" fill="#4e6076" font-size="9">${captions}</text></svg>`;
 }
@@ -47,39 +49,56 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
   const current = () => RECONSTRUCTION_TASKS[taskIndex];
 
   container.innerHTML = `<div class="reconstruction-missions" aria-label="図の問題をえらぶ"></div>
-    <section class="panel reconstruction-intro">
-      <p class="task-kicker">みる → つくる → たしかめる</p><h2 class="task-title"></h2><p class="task-description"></p>
-      <p class="small-text">上の図と場所のボタンは、同じ向き。★のマスは左上だよ。ぬられたマスの形を見くらべよう。</p>
-      <div class="reconstruction-projections"></div>
-      <p><button type="button" class="button button-soft" data-reconstruction-compare aria-expanded="false">図の ちがいを みる（ヒント）</button></p>
-      <p class="small-text">手前のブロックに重なって、見えないところもあるよ。同じ３つの図になる建物が、いくつもあることがあるよ。</p>
-    </section>
     <section class="lab-stage reconstruction-stage">
       <div class="stage-workspace reconstruction-workspace">
-        <div class="reconstruction-world"><h3>あなたの建物 <span id="reconstruction-count"></span></h3><div class="canvas-host reconstruction-scene" id="reconstruction-mine" role="img" aria-label="あなたが作っている建物"></div><p class="small-text reconstruction-front"><span>●</span> 手前の線</p><p data-reconstruction-render-mode data-mode="2d" role="status">2Dの 図で みています。</p><div class="reconstruction-compare-buttons"><button type="button" data-reconstruction-3d aria-pressed="false">3Dで みる</button><button type="button" data-reconstruction-2d aria-pressed="true">2Dで みる</button><button type="button" data-reconstruction-zoom="in">大きく</button><button type="button" data-reconstruction-zoom="out">小さく</button><button type="button" data-reconstruction-reset-view>はじめの むき</button></div></div>
+        <div class="reconstruction-world">
+          <div class="reconstruction-title"><h2 class="task-title"></h2><span id="reconstruction-count"></span></div>
+          <div class="reconstruction-plans">
+            <div class="reconstruction-keys"><span></span><span>見本</span><span>いま</span></div>
+            <div class="reconstruction-projections"></div>
+          </div>
+          <div class="reconstruction-tools" role="group" aria-label="つみきの操作">
+            <button type="button" class="button button-soft" data-reconstruction-action="add" aria-pressed="true">＋ つむ</button><button type="button" class="button button-soft" data-reconstruction-action="remove" aria-pressed="false">− とる</button><button type="button" class="button button-soft" id="reconstruction-undo">もどす</button>
+          </div>
+          <p data-reconstruction-instruction></p>
+          <div class="canvas-host reconstruction-scene" id="reconstruction-mine" role="img" aria-label="あなたが作っている建物"></div>
+          <div class="reconstruction-result">
+            <p class="feedback" id="reconstruction-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+            <button type="button" class="button button-primary" id="reconstruction-check">図とくらべる</button>
+            <button type="button" class="button button-soft" id="reconstruction-next" hidden>つぎの図へ</button>
+          </div>
+          <div class="reconstruction-views">${(Object.keys(VIEW_NAMES) as ConstructionView[]).map((name) => `<button type="button" class="button button-soft" data-reconstruction-view="${name}" aria-pressed="${name === view}">${VIEW_NAMES[name]}</button>`).join('')}</div>
+          <p data-reconstruction-render-mode data-mode="2d" role="status"></p>
+          <div class="reconstruction-compare-buttons"><button type="button" data-reconstruction-3d aria-pressed="false">3Dで みる</button><button type="button" data-reconstruction-2d aria-pressed="true">2Dで みる</button><button type="button" data-reconstruction-zoom="in">大きく</button><button type="button" data-reconstruction-zoom="out">小さく</button><button type="button" data-reconstruction-reset-view>はじめの むき</button></div>
+        </div>
         <aside class="stage-controller reconstruction-controller" aria-label="図から建物を作る操作">
-          <h3>見る向き</h3><div class="reconstruction-views">${(Object.keys(VIEW_NAMES) as ConstructionView[]).map((name) => `<button type="button" class="button button-soft" data-reconstruction-view="${name}" aria-pressed="${name === view}">${VIEW_NAMES[name]}</button>`).join('')}</div>
-          <h3>どうする？</h3><div class="reconstruction-actions"><button type="button" class="button button-soft" data-reconstruction-action="add" aria-pressed="true">＋ つむ</button><button type="button" class="button button-soft" data-reconstruction-action="remove" aria-pressed="false">− とる</button></div>
-          <p class="small-text">場所をえらぼう。数字は、そのマスの高さだよ。</p><div class="reconstruction-grid" aria-label="上から見た９つの場所"></div><p class="small-text reconstruction-grid-front">↓ 手前</p><button type="button" class="button button-soft" data-reconstruction-compare-return hidden>図の くらべ方へ もどる</button>
-          <div class="reconstruction-actions"><button type="button" class="button button-soft" id="reconstruction-undo">もどす</button><button type="button" class="button button-soft" id="reconstruction-clear">やりなおす</button></div>
-          <button type="button" class="button button-primary" id="reconstruction-check">図とくらべる</button>
+          <h3>マスでも つくれるよ</h3>
+          <p class="small-text">数字は つみきの 高さだよ。</p>
+          <div class="reconstruction-grid" aria-label="上から見た９つの場所"></div><p class="small-text reconstruction-grid-front">↓ 手前</p><button type="button" class="button button-soft" data-reconstruction-compare-return hidden>図の くらべ方へ もどる</button>
+          <button type="button" class="button button-soft" id="reconstruction-clear">やりなおす</button>
+          <button type="button" class="button button-soft" data-reconstruction-compare aria-expanded="false">図の ちがいを みる（ヒント）</button>
           <button type="button" class="button button-soft" id="reconstruction-hint" aria-expanded="false">ヒント</button><p class="small-text reconstruction-hint" id="reconstruction-hint-copy" hidden></p>
-          <button type="button" class="button button-soft" id="reconstruction-next" hidden>つぎの図へ</button>
+          <details><summary>あそびかた</summary>
+            <p class="task-description"></p>
+            <p>図の ★と ゆかの 黄色い丸が 左おく。オレンジの 線が 手前だよ。右よこの 図は 左が 手前だよ。</p>
+            <p>＋は いちばん上に つむよ。−は いちばん上を とるよ。見えない マスは「上」で 見てみよう。</p>
+            <p>同じ３つの図になる建物が、いくつもあることがあるよ。</p>
+            <p>作りかけは、このタブの中で覚えているよ。再読み込みすると消えるよ。</p>
+          </details>
         </aside>
       </div>
       <section class="reconstruction-comparison" data-reconstruction-comparison hidden><h3>同じ むきの 図を くらべよう</h3><p>見本の図と、いま作っている建物の図を くらべる ヒントだよ。マスを えらぶと、どの ばしょを しらべるか わかるよ。</p><div class="reconstruction-compare-buttons" role="group" aria-label="比較する方向">${RECONSTRUCTION_VIEWS.map(v=>`<button type="button" data-reconstruction-compare-view="${v}" aria-pressed="${v==='front'}">${VIEW_NAMES[v]}</button>`).join('')}</div><div class="reconstruction-compare-pair"><div><h4>見本</h4><div data-reconstruction-compare-target role="img"></div></div><div><h4>いまの 図</h4><div data-reconstruction-compare-actual role="img"></div></div></div><p data-reconstruction-compare-count role="status" aria-live="polite"></p><p>✓ おなじ　＋ たりない　× はみだし　・ どちらも なし</p><div class="reconstruction-compare-grid" role="group" aria-label="図のちがいを選ぶ">${Array.from({length:9},(_,i)=>`<button type="button" data-reconstruction-compare-cell="${i}" aria-pressed="false"><span aria-hidden="true">・</span></button>`).join('')}</div><p data-reconstruction-ray-note>しらべたい マスを えらぼう。</p><div class="reconstruction-compare-buttons"><button type="button" data-reconstruction-align>模型も 同じ むきで みる</button><button type="button" data-reconstruction-ray-go disabled>しるしの ばしょへ</button><button type="button" data-reconstruction-ray-clear>マスの しるしを 消す</button><a href="#projection-lab">つみきの かさなりラボへ</a></div><p>しるしの ある 床の ばしょを 見よう。いくつかの 場所が 同じ マスに かさなるよ。しるしは 正解の置き場所を 決めるものでは ないよ。</p><button type="button" data-reconstruction-compare-close>ヒントを とじる</button></section>
-      <div class="reconstruction-result"><p class="feedback" id="reconstruction-feedback" role="status" aria-live="polite" aria-atomic="true"></p><p class="small-text">作りかけは、このタブの中で覚えているよ。再読み込みすると消えるよ。</p></div>
     </section>`;
 
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => container.querySelector<T>(selector)!;
   function showMode(mode:'2d'|'3d'){
     rendererMode=mode;
     const status=get('[data-reconstruction-render-mode]');status.dataset.mode=mode;
-    status.textContent=mode==='3d'?'3Dの 模型です。指や マウスでも まわせるよ。':'2Dの 図で みています。';
+    status.textContent=mode==='3d'?'3D ・ ドラッグで まわせるよ。':'2D ・ ボタンで むきを かえよう。';
     get('[data-reconstruction-3d]').setAttribute('aria-pressed',String(mode==='3d'));
     get('[data-reconstruction-2d]').setAttribute('aria-pressed',String(mode==='2d'));
   }
-  const makeScene=(force2d:boolean)=>createBlockScene(get('#reconstruction-mine'),{force2d,interactive:true,maxDpr:1.5,antialias:false,onMode:showMode});
+  const makeScene=(force2d:boolean)=>createBlockScene(get('#reconstruction-mine'),{force2d,interactive:true,maxDpr:1.5,antialias:false,onMode:showMode,onColumn:index=>edit(index)});
   let scene=makeScene(false);
   function switchScene(next:'2d'|'3d'){
     scene.dispose();scene=makeScene(next==='2d');scene.setBlocks(blocks);scene.setView(view);
@@ -127,13 +146,22 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
   const clearProjectionStatus = () => {
     container.querySelectorAll<HTMLElement>('[data-reconstruction-projection]').forEach((card) => {
       card.classList.remove('is-match', 'is-mismatch');
-      card.querySelector<HTMLElement>('[data-projection-status]')!.textContent = 'この形にしよう';
+      card.querySelector<HTMLElement>('[data-projection-status]')!.textContent = '';
     });
     get('#reconstruction-next').hidden = true;
   };
   const renderModel = () => {
     scene.setBlocks(blocks);
-    get('#reconstruction-count').textContent = `／ ${blocks.length}こ`;
+    get('#reconstruction-count').textContent = `${blocks.length}こ`;
+    get('[data-reconstruction-instruction]').textContent = action==='remove'
+      ? 'タップで いちばん上を とろう'
+      : view==='front'||view==='side' ? 'あいたマスは「上」から つもう' : 'ゆかや つみきを タップしよう';
+    for (const direction of RECONSTRUCTION_VIEWS) {
+      const cells = projectBlocks(blocks, direction);
+      const live = get(`[data-reconstruction-live="${direction}"]`);
+      live.innerHTML = projectionSvg(cells, direction, 'live');
+      live.setAttribute('aria-label', 'いま。' + describeProjection(cells,direction));
+    }
     get('#reconstruction-mine').setAttribute('aria-label', `あなたの建物。${blocks.length}このブロック。えらんだ向きは${VIEW_NAMES[view]}です。`);
     get<HTMLButtonElement>('#reconstruction-undo').disabled = history.length === 0;
     get<HTMLButtonElement>('#reconstruction-clear').disabled = blocks.length === 0;
@@ -164,12 +192,21 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
     get('#reconstruction-hint-copy').textContent = current().hint;
     get('#reconstruction-hint-copy').hidden = true;
     get('#reconstruction-hint').setAttribute('aria-expanded', 'false');
-    get('.reconstruction-projections').innerHTML = RECONSTRUCTION_VIEWS.map((direction) => `<section class="reconstruction-projection" data-reconstruction-projection="${direction}"><h3>${VIEW_NAMES[direction]}から</h3><div role="img" aria-label="${describeProjection(current().projections[direction], direction)}">${projectionSvg(current().projections[direction], direction)}</div><p class="small-text" data-projection-status>この形にしよう</p></section>`).join('');
+    get('.reconstruction-projections').innerHTML = RECONSTRUCTION_VIEWS.map(direction => {
+      const goal = current().projections[direction];
+      return `<section class="reconstruction-projection" data-reconstruction-projection="${direction}">
+        <h3>${VIEW_NAMES[direction]}</h3>
+        <div role="img" aria-label="見本。${describeProjection(goal,direction)}">${projectionSvg(goal,direction,'goal')}</div>
+        <div role="img" data-reconstruction-live="${direction}"></div>
+        <span data-projection-status></span>
+      </section>`;
+    }).join('');
     container.querySelectorAll<HTMLElement>('[data-reconstruction-action]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.reconstructionAction === action)));
     container.querySelectorAll<HTMLElement>('[data-reconstruction-view]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.reconstructionView === view)));
     scene.setView(view);
     renderPicker(); renderModel(); clearProjectionStatus();
-    say(`${current().label}。${current().description}`);
+    get('#reconstruction-feedback').textContent='';
+    context.onNarrate?.(`${current().label}。${current().description}`);
   };
   const edit = (index: number) => {
     const next = editColumn(blocks, index % 3, Math.floor(index / 3), action);
@@ -177,7 +214,9 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
     history.push(clone(blocks)); if (history.length > 60) history.shift();
     blocks = next;
     renderModel(); remember(); clearProjectionStatus();
-    say(action === 'add' ? 'ひとつ積んだよ。３つの図を見くらべよう。' : 'いちばん上を取ったよ。３つの図を見くらべよう。');
+    const x=index%3, z=Math.floor(index/3);
+    const place = index === 4 ? 'まんなか' : `${['おく','中央','手前'][z]}の${['左','まんなか','右'][x]}`;
+    say(`${place}、${columnHeight(blocks,x,z)}だん`);
   };
   const check = () => {
     const result = validateReconstruction(blocks, current());
@@ -186,7 +225,7 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
       const matches = result.views[direction].matches;
       card.classList.toggle('is-match', matches);
       card.classList.toggle('is-mismatch', !matches);
-      card.querySelector<HTMLElement>('[data-projection-status]')!.textContent = matches ? '形が合った！' : 'もうすこし！';
+      card.querySelector<HTMLElement>('[data-projection-status]')!.textContent = matches ? '✓ 同じ' : '△ あと少し';
     }
     if (!result.valid) { say('まずは、場所をえらんでブロックを積もう。下からつくると、しっかりした建物になるよ。'); return; }
     if (!result.matches) {
@@ -223,7 +262,7 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
     else if (button.dataset.reconstructionAction) {
       action = button.dataset.reconstructionAction as ColumnAction;
       container.querySelectorAll<HTMLElement>('[data-reconstruction-action]').forEach((item) => item.setAttribute('aria-pressed', String(item.dataset.reconstructionAction === action)));
-      renderModel(); say(action === 'add' ? '場所をえらぶと、ひとつ積むよ。' : '場所をえらぶと、いちばん上を取るよ。');
+      renderModel(); say(action === 'add' ? '＋ つむ' : '− とる');
     } else if (button.dataset.reconstructionView) {
       view = button.dataset.reconstructionView as ConstructionView;
       scene.setView(view); renderModel();

@@ -392,7 +392,12 @@ async function suite(mount,width,label){
     await page.locator('[data-reconstruction-compare]').click();
     await page.locator('[data-reconstruction-compare-cell="6"]').click();
     assert.equal(await page.locator('[data-reconstruction-column][data-reconstruction-ray="true"]').count(),3);
-    await page.locator('[data-reconstruction-column="0"]').click();
+    await page.locator('[data-reconstruction-view="top"]').click();
+    const buildSurface=page.locator('#reconstruction-mine svg');
+    const buildRect=await buildSurface.boundingBox();
+    const step=Math.min(buildRect.width,buildRect.height)/4.5;
+    await buildSurface.click({position:{x:buildRect.width/2-step,y:buildRect.height/2-step}});
+    assert.equal(await page.locator('[data-reconstruction-column="0"] strong').innerText(),'1');
     assert.equal(await page.locator('[data-reconstruction-compare-count]').getAttribute('data-missing'),'2');
     assert.equal(await page.locator('#reconstruction-mine svg').count(),1);
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage))),beforeReconstruction);
