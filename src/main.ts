@@ -445,6 +445,19 @@ async function route() {
       if (request !== sequence) return;
       const context: GameContext = {
         initialTaskId: task?.id,
+        startAtCheck: key === 'task' && lab === 'reconstruction' && directCheck,
+        initialSeed: params.getAll('seed').length === 1 ? params.get('seed')! : '0',
+        practice: lab === 'reconstruction' ? {
+          open(id,seed,level) {
+            if (request === sequence) portalProgress.open(id,{seed,eligible:true,level});
+          },
+          support(id,level) {
+            if (request === sequence) portalProgress.support(id,level);
+          },
+          answer(id,correct,supported,answer) {
+            if (request === sequence) portalProgress.answer(id,correct,supported,answer);
+          },
+        } : undefined,
         daily: params.get('daily') === '1',
         reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
         onNarrate: speak,

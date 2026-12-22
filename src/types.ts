@@ -2,6 +2,13 @@ export type LabId = 'preschool' | 'puzzle' | 'blocks' | 'box' | 'transform' | 'r
 
 export interface GameContext {
   initialTaskId?: string;
+  startAtCheck?: boolean;
+  initialSeed?: string;
+  practice?: {
+    open(id:string, seed:string, level:'basic'|'applied'|'transfer'):void;
+    support(id:string, level:number):void;
+    answer(id:string, correct:boolean, supported:false, answer:string):void;
+  };
   daily?: boolean;
   onTaskOpen?: (id: string) => void;
   onTaskSupport?: (id: string, hintLevel?: number) => void;
