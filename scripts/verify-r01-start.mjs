@@ -1209,9 +1209,9 @@ async function sectionLabSuite(mount,width,size,hardware){
 // Independent fixtures. The last number is the transfer answer, not the
 // number of blocks used in the model. Exercise the built app with no hints.
 const practiceFixtures=[
- ['210100000',1,4],['100210000',1,4],['020110000',1,5],['121010000',1,5],
- ['210120000',2,6],['121211000',1,10],['201112000',1,6],['211121112',2,9],
- ['123001000',2,7],['130012000',2,9],['310120101',2,9],['123112001',2,15],
+ ['210100000',2,4],['100210000',1,4],['020110000',1,5],['121010000',2,5],
+ ['210120000',2,6],['121211000',1,10],['201112000',2,6],['211121112',2,9],
+ ['123001000',3,7],['130012000',1,9],['310120101',2,9],['123112001',1,15],
 ];
 async function practiceWalk(width,hardware) {
   const height=width===390?844:width===820?1180:width===1366?768:900;
@@ -1312,6 +1312,36 @@ async function practiceWalk(width,hardware) {
     assert.deepEqual(issues,[]);
   } finally {await page.close();}
 }
+async function practiceReview(){
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const href='#task/reconstruction-corner?view=check&seed=paper:2';
+  const issues=[];
+  page.on('pageerror',e=>issues.push(e.message));
+  page.on('console',m=>{if(m.type()==='error')issues.push(m.text());});
+  page.setDefaultTimeout(10000);
+  try {
+    await page.clock.setFixedTime(new Date('2026-12-21T03:00:00Z'));
+    await page.goto(origin+nested+href);
+    const paper=page.locator('.rp[data-step=paper]');
+    const answer=async value=>{
+      await paper.locator('[data-value="'+value+'"]').click();
+      await paper.locator('[data-do=confirm]').click();
+      await page.locator('.rp [data-do=finish]').waitFor();
+    };
+    await answer(4);
+    await page.clock.setFixedTime(new Date('2026-12-22T03:00:00Z'));
+    await page.goto(origin+nested+'#home');
+    const retry=page.locator('.atlas-more a[href="'+href+'"]');
+    await retry.click();
+    assert.equal(new URL(page.url()).hash,href);
+    await answer(5);
+    await page.goto(origin+nested+'#home');
+    await page.locator('[data-r01-home-topic]').first().waitFor();
+    assert.equal(await retry.count(),0);
+    assert.deepEqual(issues,[]);
+    report('practice paper mistake, next-day review link and independent completion');
+  } finally {await page.close();}
+}
 async function practiceRecovery(){
   const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce',locale:'ja-JP'});
   const root=page.locator('.rp'), by=action=>root.locator('[data-do="'+action+'"]');
@@ -1338,13 +1368,13 @@ async function practiceRecovery(){
     assert.equal(await root.locator('[data-i="0"]').innerText(),'1');
     assert.equal(await root.locator('[data-mark]').count(),9);
     for(const n of [0,1,3])await root.locator('[data-i="'+n+'"]').click();
-    await by('check').click();await by('explain').click();await by('reason').first().click();await by('paper').click();
+    await by('check').click();await by('explain').click();await by('reason').nth(1).click();await by('paper').click();
     await root.locator('[data-value="null"]').click();await by('confirm').click();await by('finish').click();
     const entries=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('katachi-planet:portal:v2:')).map(k=>JSON.parse(localStorage[k])).filter(e=>e.taskId==='reconstruction-corner'));
     const first=entries.find(e=>e.seed==='0'),last=entries.find(e=>e.seed==='paper:0');
     assert.equal(first.hintLevel,3);assert.equal(first.firstCorrect,false);assert.equal(first.correct,true);
     assert.equal(JSON.parse(first.firstAnswer).predict,4);
-    assert.deepEqual(JSON.parse(last.firstAnswer),{v:1,reason:1,reasonCorrect:true,choice:null});
+    assert.deepEqual(JSON.parse(last.firstAnswer),{v:1,reason:2,reasonCorrect:true,choice:null});
     await page.goto(address+'paper:1');await page.locator('.rp[data-step=paper]').waitFor();
     await page.goBack();await page.locator('.rp[data-step=predict]').waitFor();
     await page.reload();await by('confirm').waitFor();assert.ok(await by('confirm').isDisabled());
@@ -1955,6 +1985,7 @@ async function evidenceSuite(mount) {
 
 try {
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  await practiceReview();
   await practiceRecovery();
   await practiceKeyboard();
   for(const hardware of [true,false]){

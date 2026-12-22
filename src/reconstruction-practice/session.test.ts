@@ -30,13 +30,13 @@ for(const hint of [0,1,2,3])it('first answer, retry, hints '+hint+' and transfer
   for(let i=0;i<hint;i++)s.support();
   s.edit('add',0);s.check();
   for(const i of [0,1,3])s.edit('add',i);
-  s.check();s.explain();s.respond(1);s.openPaper();s.answer(null);s.finish();s.back();s.answer(4);
+  s.check();s.explain();s.respond(2);s.openPaper();s.answer(null);s.finish();s.back();s.answer(4);
   const episodes=log.history();
   const a=episodes.find(e=>e.seed==='0')!,b=episodes.find(e=>e.seed==='paper:0')!;
   expect(a).toMatchObject({checks:2,firstCorrect:false,correct:true,hintLevel:hint,supported:hint>0});
   expect(JSON.parse(a.firstAnswer!)).toEqual({v:1,predict:5,heights:[[1,0,0],[0,0,0],[0,0,0]]});
   expect(b).toMatchObject({checks:1,level:'transfer',correct:false,supported:false});
-  expect(JSON.parse(b.firstAnswer!)).toEqual({v:1,reason:1,reasonCorrect:true,choice:null});
+  expect(JSON.parse(b.firstAnswer!)).toEqual({v:1,reason:2,reasonCorrect:true,choice:null});
   expect(episodes.every(validEpisode)).toBe(true);
   const progress=parseBackup(log.exportJSON());
   expect(progress.episodes).toHaveLength(2);
