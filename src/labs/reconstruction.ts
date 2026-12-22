@@ -239,7 +239,8 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
       renderPicker();
     }
     get('#reconstruction-next').hidden = taskIndex === RECONSTRUCTION_TASKS.length - 1;
-    say('できた！ ３つの図と同じ見え方だね。こたえは、ひとつとはかぎらないよ。', true);
+    const note = current().id === 'square' ? 'こたえは、ひとつとはかぎらないよ。' : '';
+    say('できた！ ３つの図と同じ見え方だね。' + note, true);
   };
 
   container.addEventListener('click', (event) => {

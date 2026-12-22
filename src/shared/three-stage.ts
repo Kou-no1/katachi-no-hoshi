@@ -56,6 +56,10 @@ export function createThreeStage(host: HTMLElement, options: { span?: number; po
   };
   const observer = new ResizeObserver(resize);
   observer.observe(host);
+  // Overhead presets use -Z for screen-up. Orbit around world Y again
+  // without updating the camera pose on a pointer-down that may just be a tap.
+  const beginOrbit = () => { camera.up.set(0, 1, 0); };
+  controls.addEventListener('start', beginOrbit);
   controls.addEventListener('change', render);
   controls.update();
   resize();
@@ -73,6 +77,8 @@ export function createThreeStage(host: HTMLElement, options: { span?: number; po
     },
     dispose() {
       observer.disconnect();
+      controls.removeEventListener('start', beginOrbit);
+      controls.removeEventListener('change', render);
       controls.dispose();
       const geometries = new Set<THREE.BufferGeometry>();
       const materials = new Set<THREE.Material>();
@@ -86,6 +92,8 @@ export function createThreeStage(host: HTMLElement, options: { span?: number; po
       geometries.forEach(geometry => geometry.dispose());
       materials.forEach(material => material.dispose());
       renderer.dispose();
+      // Owners detach their context-loss fallback before disposing the stage.
+      if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
       renderer.domElement.remove();
     },
   };

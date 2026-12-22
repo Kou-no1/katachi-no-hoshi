@@ -1,6 +1,7 @@
 // Topic-start integration gate. Serves the real local build at root and project mounts.
 // Existing PWA/reset gates remain responsible for service-worker and reset-epoch behavior.
 import assert from 'node:assert/strict';
+import {verifyCamera} from './verify-r01-camera.mjs';
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { mkdir, stat, writeFile, readFile } from 'node:fs/promises';
@@ -1823,6 +1824,7 @@ try {
   await browser.close();
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   for(const mount of ['/',nested]){
+    await verifyCamera(browser,origin+mount,report);
     await blockSecretsSuite(mount,768,'standard',true);
     await projectionLabSuite(mount,768,'standard',true);
     await netTraceSuite(mount,768,'standard',true);
