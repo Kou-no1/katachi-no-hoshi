@@ -2,7 +2,7 @@ import {cubeSection,planeBasis,sectionCoordinates,type Point3,type Point2,type S
 export const CUTS=[
  {id:'horizontal',label:'水平に 切る',normal:[0,1,0],hint:'底の面と 平行な 平面だよ。'},
  {id:'vertical',label:'たてに ななめ',normal:[1,0,1],hint:'高さの 向きは 変わらないよ。'},
- {id:'diagonal',label:'角から ななめ',normal:[1,1,1],hint:'角の 近くから 中心へ 動かそう。'},
+ {id:'diagonal',label:'角から ななめ',normal:[1,1,1],hint:'かどの 近くから 中心へ 動かそう。'},
  {id:'asymmetric',label:'もっと ななめ',normal:[2,3,4],hint:'3つの 向きで 異なる 傾きだよ。'},
 ] as const satisfies readonly {id:string;label:string;normal:Point3;hint:string}[];
 export type CutId=typeof CUTS[number]['id'];

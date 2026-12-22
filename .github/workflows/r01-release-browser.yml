@@ -2,45 +2,8 @@ name: R01 release browser checks
 on:
   push:
     branches:
-      - feature/r01-integrated-v022
-      - feature/r01-pwa-v025
-      - feature/r01-home-v026
-      - feature/r01-start-v027
-      - feature/r01-hero-v028
-      - feature/r01-topic-history-v029
-      - feature/r01-step-choice-v030
-      - feature/r01-mini-lab-v031
-      - feature/r01-mini-quiz-v032
-      - feature/r01-all-quiz-v033
-      - feature/r01-quiz-variants-v034
-      - feature/r01-guided-quiz-v035
-      - feature/r01-visual-hints-v036
-      - feature/r01-spatial-hints-v037
-      - feature/r01-vite-patch-v038
-      - feature/r01-all-visual-hints-v039
-      - feature/r01-practice-trail-v040
-      - feature/r01-focused-review-v041
-      - feature/r01-study-steps-v042
-      - feature/r01-transform-mix-v043
-      - feature/r01-learning-recommendations-v044
-      - feature/r01-parent-dashboard-v045
-      - feature/r01-family-paper-v046
-      - feature/r01-paper-cycle-v047
-      - feature/r01-curriculum-review-v048
-      - feature/r01-accessibility-v049
-      - feature/r01-release-candidate-v050
-      - feature/r01-note-launch-prep-v055
-      - feature/r01-3d-projection-v056
-      - feature/r01-3d-net-trace-v057
-      - feature/r01-3d-section-v058
-      - feature/r01-3d-reconstruction-v059
-      - feature/r01-3d-release-prep-v060
-      - feature/r01-3d-access-v061
-      - feature/r01-3d-readability-v062
-      - feature/r01-3d-accessibility-v063
-      - feature/r01-cut-play-v064
-      - feature/r01-three-play-v065
-      - feature/r01-reconstruction-v066
+      - 'feature/r01-*'
+      - 'fix/r01-*'
   workflow_dispatch:
 
 permissions:
