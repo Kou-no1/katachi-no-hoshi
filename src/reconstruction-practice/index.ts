@@ -19,6 +19,18 @@ const btn=(action:string,text:string,attrs='')=>`<button type="button" data-do="
 const primary='class="rp-primary"';
 const pressed=(on:boolean)=>`aria-pressed="${on}"`;
 const place=(i:number)=>`おくから${Math.floor(i/3)+1}、左から${i%3+1}`;
+// Avoid a renderer creation error on devices that only support the SVG path.
+// Probe once per tab and immediately give the temporary context back.
+let available:boolean|undefined;
+function supports3D(retry=false){
+  if(!retry && available!==undefined)return available;
+  try{
+    const gl=document.createElement('canvas').getContext('webgl2',{antialias:false});
+    available=!!gl;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  }catch{available=false}
+  return available;
+}
 export function mountPractice(host:HTMLElement,context:GameContext,records:NonNullable<GameContext['practice']>,diagrams:Diagrams){
   const family=families.find(f=>context.initialTaskId==='reconstruction-'+f)??'corner';
   const s=new PracticeSession(family,context.initialSeed??'0',records);
@@ -119,9 +131,9 @@ export function mountPractice(host:HTMLElement,context:GameContext,records:NonNu
     const ok=s.edit(undo?'undo':action,i);
     refresh(ok?'':action==='add'?'３だんまでだよ。':'ここは からっぽだよ。');
   }
-  function setup(force2d:boolean){
+  function setup(force2d:boolean,retry=false){
     scene?.dispose();
-    scene=createBlockScene(get('.rp-model'),{interactive:true,force2d,maxDpr:1.5,antialias:false,
+    scene=createBlockScene(get('.rp-model'),{interactive:true,force2d:force2d||!supports3D(retry),maxDpr:1.5,antialias:false,
       onColumn:i=>edit(i),onMode:m=>{
         mode=m;
         root.dataset.mode=m;
@@ -189,7 +201,7 @@ export function mountPractice(host:HTMLElement,context:GameContext,records:NonNu
       case 'cell':edit(Number(d.i));return;
       case 'undo':edit(0,true);return;
       case 'add':case 'remove':action=d.do;refresh();return;
-      case 'mode':setup(mode==='3d');return;
+      case 'mode':setup(mode==='3d',true);return;
       case 'in':case 'out':scene?.zoomBy(d.do==='in'?1.2:1/1.2);return;
       case 'view':
         view=d.view as ConstructionView;

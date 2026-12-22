@@ -101,6 +101,19 @@ async function suite(mount,width,label){
   let page=await context.newPage();
   const track=p=>p.on('pageerror',error=>failures.push(label+' '+error.message));
   track(page);
+  // Seed this disposable browser once, using the v0.66 star and episode schema.
+  const legacy={
+    'katachi-planet:prototype:v1':JSON.stringify({version:1,completed:{'reconstruction-square':'四角いひろば'}}),
+    'katachi-planet:portal:v2':JSON.stringify({version:2,migratedV1:true,epoch:'before67',episodes:[{
+      key:'old-square',taskId:'reconstruction-square',version:1,seed:'',source:'portal',eligible:true,
+      openedAt:1000,updatedAt:1001,checks:1,firstAnswer:'6',lastAnswer:'6',firstCorrect:true,correct:true,supported:false,hintLevel:0
+    }]})
+  };
+  await page.addInitScript(data=>{
+    if(window===top && performance.getEntriesByType('navigation')[0]?.type!=='reload' && !localStorage.getItem('katachi-planet:qa-preserve')){
+      for(const [key,value] of Object.entries(data))if(localStorage.getItem(key)===null)localStorage.setItem(key,value);
+    }
+  },legacy);
   try{
     await visit(page,site,'#home','.r01g-entry');
     await page.waitForFunction(async(url)=>{
@@ -410,7 +423,21 @@ async function suite(mount,width,label){
       try{await fetch(url);return false;}catch{return true;}
     },site+'unrelated.html');
     assert.equal(untouched,true,'unknown routes must not be replaced by cached app shell');
+    await visit(page,site,'#task/reconstruction-corner?view=check&seed=0','.rp[data-step=predict]');
+    const practice=page.locator('.rp');
+    const press=async a=>practice.locator('[data-do="'+a+'"]').first().click();
+    await press('pick');await press('confirm');
+    await practice.locator('.rp-tools').evaluate(el=>{el.open=true;});
+    for(const i of [0,0,1,3])await practice.locator('[data-i="'+i+'"]').click();
+    for(const a of ['check','explain','reason','paper'])await press(a);
+    await practice.locator('[data-value="4"]').click();await press('confirm');await press('finish');
+    await page.locator('.rp[data-step=end]').waitFor();
+    const practiceKeys=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('katachi-planet:portal:v2:')&&JSON.parse(localStorage[k]).taskId==='reconstruction-corner'));
+    assert.ok(practiceKeys.length>=2);
+    report(label+' offline build, reasoning and paper completed');
     report(label+' offline original answer-draft reload and unknown route isolation');
+    await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
+    assert.equal(await page.locator('[data-number]').inputValue(),'４');
     const evicted=site+'r01-motion/index.html';
     assert.equal(await page.evaluate(async({cacheName,evicted})=>(await caches.open(cacheName)).delete(evicted),{cacheName,evicted}),true);
     const incomplete=await workerStatus(page);
@@ -464,6 +491,8 @@ async function suite(mount,width,label){
     await visit(page,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');
     assert.equal(await page.locator('[data-number]').inputValue(),'４');
     const after=await page.evaluate(()=>Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)])));
+    for(const [key,value] of Object.entries(legacy))assert.equal(after[key],value,'keep v0.66 '+key);
+    for(const key of practiceKeys)assert.equal(after[key],snapshot[key],'preserve practice record '+key);
     for(const [key,value] of Object.entries(snapshot)){
       // Opening a task may legitimately refresh resume/opened timestamps. No learning data is erased.
       assert.ok(Object.hasOwn(after,key),'missing saved key '+key);

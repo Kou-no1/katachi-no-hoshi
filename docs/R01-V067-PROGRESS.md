@@ -27,3 +27,47 @@ PR-Aの下書き作成で停止。公開確認までPR-Bの実装・24問の検�
 ローカルの幅390・820・1366pxで、ヒントと三面図の既存3問の正解文を確認した。回帰検査では2D代替・WebGL消失時の切替も確認。動画の全編視聴、実機試用、児童による学習効果の確認はしていない。公開環境は未変更。
 
 下書き作成時に停止するため、GitHubで作成時に決まる番号と記録コミットのSHAは、上記のPRリンクで参照し、再開時に本書へ転記する。
+
+## PR-A 公開済み　2026-12-22 10時23分 JST
+
+[PR #19](https://github.com/Kou-no1/katachi-no-hoshi/pull/19) の承認先端 67000cad80a153a924d6d911f4b569b24e9251b8 をマージ。公開SHA c41093061f7a0bd788a1d128172c6b63f4c52c6b。先端検査 50934414250 / 50934414213 / 50934414261、main再検査50943991725と[配信50943991890](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/50943991890)が成功。新規ブラウザでの[公開URL検査50944205435](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/50944205435)も成功。3教材のカメラと20往復後のコンテキスト数を確認。実機・児童試用は未実施。戻す場合は公開コミットを親1基準でrevertする別PRを作り、旧版の横倒しの再発に注意して検査・承認後に配信する。
+
+## PR-B　v0.67 よそうして つくる
+
+基点は公開済みの c41093061f7a0bd788a1d128172c6b63f4c52c6b。開発ブランチ [feature/r01-predict-build-v067](https://github.com/Kou-no1/katachi-no-hoshi/tree/feature/r01-predict-build-v067)。[PR番号と先端](https://github.com/Kou-no1/katachi-no-hoshi/pulls?q=is%3Apr+head%3Afeature%2Fr01-predict-build-v067) は下書き作成直後に停止するためGitHubのPR画面を参照。
+
+- src/reconstruction-practice/ の problems.ts、solver.ts、session.ts、index.ts、style.css、solver.test.ts、session.test.ts を追加。正本の高さから見本を投影し、列挙を出題時に実行。採点は既存の三方向照合を使う。先に予想し、作った形を確かめ、上限を考え、別の図を模型なしで解く。
+- src/labs/reconstruction.ts、src/main.ts、src/types.ts、src/daily/planner.ts で画面と記録・住所を接続。既存画面で正解した後だけ入口を表示。紙の問題を開いた後は同じIDの記録が紙に切り替わるため、戻ったときの作品は閲覧用。紙だけの直リンクでは理由とその正否はnull。途中保存キーや新規の星は作らない。
+- src/labs/net-atlas.ts は予想中だけ折り操作をロック。src/labs/solids.ts の題・ヒントと src/portal/catalog.ts の題は「かどの 近く」に修正。派生問題のヒントは元の問題固有の高さを教えない。理由の場所は真上の模型の枠と、回答後の前・右よこの枠で対応づける。
+- scripts/verify-r01-start.mjs と scripts/verify-r01-pwa.mjs は検査追加のみ。画像はActionsの証跡に保存し、リポジトリには含めない。変更記録は本書。deploy.yml、保存処理、幾何計算、登録課題数は変更しない。
+- 最初の実装 dbf5d74 で単体 [50945686175](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/50945686175) が583件合格。全教材 [50945686177](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/50945686177) が両パス416課題・75動画・MP4関連18セット合格。WebGLを使えない場合の初期化エラーを検出したので事前判定を追加し、検査用の描画領域は直後に解放する。
+- 検算は24組すべて別の投影で、理由12問も一致。列は順に解の数・最少・最大・理由の上限。解の数が複数のとき、作る問題は最少、紙の形は偶数が最少、奇数が最大。
+
+| 形式 | 問題 | 解 | 最少 | 最大 | 理由 | 照合 |
+|---|---|---:|---:|---:|---:|---|
+| build | corner 0 | 1 | 4 | 4 | 1 | 一致  |
+| build | corner 1 | 1 | 4 | 4 | 1 | 一致  |
+| build | corner 2 | 1 | 4 | 4 | 1 | 一致  |
+| build | corner 3 | 1 | 5 | 5 | 1 | 一致  |
+| build | square 0 | 7 | 6 | 8 | 2 | 一致  |
+| build | square 1 | 7 | 8 | 10 | 1 | 一致  |
+| build | square 2 | 7 | 7 | 9 | 1 | 一致  |
+| build | square 3 | 265 | 12 | 18 | 2 | 一致  |
+| build | stairs 0 | 1 | 7 | 7 | 2 | 一致  |
+| build | stairs 1 | 2 | 7 | 8 | 2 | 一致  |
+| build | stairs 2 | 5 | 9 | 11 | 2 | 一致  |
+| build | stairs 3 | 5 | 10 | 12 | 2 | 一致  |
+| paper | corner 0 | 1 | 4 | 4 | — | 一致  |
+| paper | corner 1 | 1 | 4 | 4 | — | 一致  |
+| paper | corner 2 | 1 | 5 | 5 | — | 一致  |
+| paper | corner 3 | 1 | 5 | 5 | — | 一致  |
+| paper | square 0 | 7 | 6 | 8 | — | 一致  |
+| paper | square 1 | 7 | 8 | 10 | — | 一致  |
+| paper | square 2 | 2 | 6 | 7 | — | 一致  |
+| paper | square 3 | 2 | 8 | 9 | — | 一致  |
+| paper | stairs 0 | 1 | 7 | 7 | — | 一致  |
+| paper | stairs 1 | 2 | 8 | 9 | — | 一致  |
+| paper | stairs 2 | 5 | 9 | 11 | — | 一致  |
+| paper | stairs 3 | 17 | 12 | 15 | — | 一致  |
+
+ローカルではChromiumの320・390・768・1366px×WebGLと強制2Dで各12問、820pxのWebGLで代表1問、計97経路を完走。390pxで必要な操作が同一画面に入ること、読みが「うえ」「みぎよこ」「なんだん」となることを確認。統合検査・スクリーンショットへのリンクは下書きPRに記載する。実機と児童の確認は未実施。PR-Bは承認までマージ・公開しない。

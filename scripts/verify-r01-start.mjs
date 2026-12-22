@@ -1006,13 +1006,18 @@ async function netTraceSuite(mount,width,size,hardware){
    }
   }
   await page.locator('[data-net="0"]').click();
+  await page.locator('[data-net-fold-step="75"]').click();
   await page.locator('[data-net-predict]').focus();await page.keyboard.press('Enter');
+  assert.equal(await page.locator('[data-fold]').inputValue(),'0');
+  assert.equal(await page.locator('[data-fold]:disabled,[data-net-fold-step]:disabled').count(),6);
   assert.ok(await page.locator('[data-net-prediction-panel]').isVisible());
   assert.equal(await page.locator('[data-net-flat] [stroke="#235a88"]').count(),0);
   assert.equal(await page.locator('[data-net-choice="1"]').isDisabled(),true);
   await page.locator('[data-net-choice="6"]').click();
   await page.locator('[data-net-check]').click();
   assert.equal(await page.locator('[data-net-feedback]').getAttribute('data-correct'),'true');
+  assert.equal(await page.locator('[data-fold]:enabled,[data-net-fold-step]:enabled').count(),6);
+  assert.match(await page.locator('[data-net-feedback]').textContent(),/おって たしかめよう/);
   assert.equal(await page.locator('[data-net-flat] [stroke="#235a88"]').count(),1);
   await page.locator('[data-net-retry]').click();
   assert.equal(await page.locator('[data-net-flat] [stroke="#235a88"]').count(),0);
@@ -1201,6 +1206,186 @@ async function sectionLabSuite(mount,width,size,hardware){
  }finally{await context.close();}
 }
 
+// Independent fixtures. The last number is the transfer answer, not the
+// number of blocks used in the model. Exercise the built app with no hints.
+const practiceFixtures=[
+ ['210100000',1,4],['100210000',1,4],['020110000',1,5],['121010000',1,5],
+ ['210120000',2,6],['121211000',1,10],['201112000',1,6],['211121112',2,9],
+ ['123001000',2,7],['130012000',2,9],['310120101',2,9],['123112001',2,15],
+];
+async function practiceWalk(width,hardware) {
+  const height=width===390?844:width===820?1180:width===1366?768:900;
+  const page=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce',locale:'ja-JP'});
+  const issues=[];
+  page.setDefaultTimeout(10000);
+  page.on('pageerror',e=>issues.push(e.message));
+  page.on('console',m=>{if(m.type()==='error'||/too many active WebGL contexts/i.test(m.text()))issues.push(m.text());});
+  const root=page.locator('.rp');
+  const at=step=>page.locator('.rp[data-step="'+step+'"]').waitFor();
+  const go=async route=>{await page.goto(origin+nested+route);};
+  const act=key=>root.locator('[data-do="'+key+'"]');
+  const snap=async(name,save)=>{
+    if(save||width===390){
+      await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))));});
+      if(save)await root.screenshot({path:join(output,'v067-'+width+'-'+name+'.png')});
+    }
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+' overflow '+name);
+    if(width===390&&['predict','build','paper'].includes(name)){
+      const selector=name==='build'?'.rp-plans,.rp-model,[data-do=check]':'.rp-plans,.rp-ask,.rp-options,[data-do=confirm]';
+      const boxes=await root.locator(selector).evaluateAll(nodes=>nodes.map(el=>{
+        const b=el.getBoundingClientRect();return [b.top,b.bottom];
+      }));
+      assert.ok(boxes.every(([t,b])=>t>=-1&&b<=845),name+' '+JSON.stringify(boxes));
+      if(name==='build')assert.ok(boxes[1][1]-boxes[1][0]>=255);
+    }
+  };
+  try {
+    if(!hardware)await page.addInitScript(()=>{
+      const get=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(type,...args){return String(type).includes('webgl')?null:get.call(this,type,...args);};
+    });
+    for(const [i,[heights,reason,answer]] of practiceFixtures.entries()){
+      if(width===820&&i!==0)continue;
+      const id='reconstruction-'+['corner','square','stairs'][Math.floor(i/4)];
+      const seed=i%4;
+      const save=hardware&&i===0&&[390,820,1366].includes(width);
+      await go('#task/'+id+'?view=check&seed='+seed);
+      await at('predict');
+      assert.equal(await root.locator('canvas,.rp-model,[data-plans=live]').count(),0);
+      await snap('predict',save);
+      await act('pick').first().click();await act('confirm').click();
+      await at('build');
+      assert.equal(await root.getAttribute('data-mode'),hardware?'3d':'2d');
+      assert.equal(await root.locator('[data-plans=live],[aria-label^="いま。"]').count(),0);
+      if(!hardware)assert.ok(await root.locator('[data-i="0"]').isVisible());
+      await snap('build',save);
+      if(i===0){
+        await act('check').click();
+        assert.ok(await act('undo').isDisabled());
+        const board=root.locator('.rp-model').locator(hardware?'canvas':'svg');
+        await board.scrollIntoViewIfNeeded();
+        const b=await board.boundingBox();
+        const x=b.x+b.width/2,y=b.y+b.height/2;
+        await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+40,y,{steps:4});await page.mouse.up();
+        await act('view').last().click();
+        await board.evaluate(el=>{
+          const b=el.getBoundingClientRect();
+          function send(type,id){
+            el.dispatchEvent(new PointerEvent(type,{pointerType:'touch',pointerId:id,isPrimary:id===1,button:0,bubbles:true,clientX:b.x+b.width/2,clientY:b.y+b.height/2}));
+          }
+          send('pointerdown',1);send('pointerdown',2);send('pointerup',2);send('pointerup',1);
+          send('pointerdown',1);send('pointercancel',1);send('pointerup',1);
+        });
+        assert.ok(await act('undo').isDisabled());
+        await board.tap();await act('check').click();
+        assert.ok((await root.locator('[role=status]').textContent()).includes('△'));
+        await snap('compare',save);
+        await act('undo').click();
+      }
+      await root.locator('.rp-tools').evaluate(el=>{el.open=true;});
+      await root.evaluate((r,plan)=>{
+        for(const [n,h] of Array.from(plan,Number).entries()){
+          for(let k=0;k<h;k++)r.querySelector('[data-i="'+n+'"]').click();
+        }
+        if(r.querySelector('[data-plans=live],[aria-label^="いま。"]'))throw Error('unrequested comparison');
+        r.querySelector('[data-do=check]').click();
+      },heights);
+      await at('success');await snap('success',save);
+      await act('explain').click();await at('reason');await snap('reason',save);
+      await act('reason').nth(reason-1).click();
+      assert.equal(await root.locator('.rp-plans .rp-mark').count(),2);
+      await snap('explanation',save);
+      await act('paper').click();await at('paper');
+      assert.equal(await root.locator('.rp-model,canvas,[data-help]').count(),0);
+      await snap('paper',save);
+      await root.locator('[data-value="'+answer+'"]').click();await act('confirm').click();
+      await act('finish').waitFor();
+      assert.ok((await root.locator('.rp-ask').textContent()).includes('✓'));
+      await snap('answer',save);
+      await act('finish').click();await at('end');await snap('end',save);
+      if(i===0){
+        await act('back').click();await at('paper');assert.equal(await act('pick').count(),0);
+        await act('finish').click();await act('write').click();await snap('write',save);
+      }
+      report('practice '+width+' '+(hardware?'3D':'2D')+' '+id+' '+seed);
+    }
+    assert.deepEqual(issues,[]);
+  } finally {await page.close();}
+}
+async function practiceRecovery(){
+  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce',locale:'ja-JP'});
+  const root=page.locator('.rp'), by=action=>root.locator('[data-do="'+action+'"]');
+  const address=origin+nested+'#task/reconstruction-corner?view=check&seed=';
+  const issues=[];
+  page.on('pageerror',e=>issues.push(e.message));
+  page.on('console',m=>{if(m.type()==='error')issues.push(m.text());});
+  page.setDefaultTimeout(10000);
+  try{
+    await page.goto(address+'bad');
+    await by('pick').first().click();await by('confirm').click();
+    const canvas=root.locator('canvas');
+    await canvas.waitFor();
+    await by('support').click();
+    assert.equal(await root.locator('[data-plans=live]').count(),0);
+    await by('support').click();await root.locator('[data-plans=live]').waitFor();
+    await by('support').click();await root.locator('[data-mark="6"]').click();
+    await by('jump').click();
+    assert.equal(await root.locator('[data-i].rp-lit').count(),3);
+    await root.locator('[data-i="0"]').click();
+    await by('check').click();
+    await canvas.evaluate(c=>c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+    await page.locator('.rp[data-mode="2d"] .rp-model svg').waitFor();
+    assert.equal(await root.locator('[data-i="0"]').innerText(),'1');
+    assert.equal(await root.locator('[data-mark]').count(),9);
+    for(const n of [0,1,3])await root.locator('[data-i="'+n+'"]').click();
+    await by('check').click();await by('explain').click();await by('reason').first().click();await by('paper').click();
+    await root.locator('[data-value="null"]').click();await by('confirm').click();await by('finish').click();
+    const entries=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('katachi-planet:portal:v2:')).map(k=>JSON.parse(localStorage[k])).filter(e=>e.taskId==='reconstruction-corner'));
+    const first=entries.find(e=>e.seed==='0'),last=entries.find(e=>e.seed==='paper:0');
+    assert.equal(first.hintLevel,3);assert.equal(first.firstCorrect,false);assert.equal(first.correct,true);
+    assert.equal(JSON.parse(first.firstAnswer).predict,4);
+    assert.deepEqual(JSON.parse(last.firstAnswer),{v:1,reason:1,reasonCorrect:true,choice:null});
+    await page.goto(address+'paper:1');await page.locator('.rp[data-step=paper]').waitFor();
+    await page.goBack();await page.locator('.rp[data-step=predict]').waitFor();
+    await page.reload();await by('confirm').waitFor();assert.ok(await by('confirm').isDisabled());
+    await page.goto(origin+nested+'#task/reconstruction-square');
+    await page.locator('#reconstruction-mine').waitFor();assert.equal(await root.count(),0);
+    assert.deepEqual(issues,[]);
+    report('practice hint levels, first trial, transfer, renderer loss, history and free route');
+  } finally {await page.close();}
+}
+async function practiceKeyboard(){
+  const page=await browser.newPage({viewport:{width:320,height:720},reducedMotion:'reduce',forcedColors:'active'});
+  page.setDefaultTimeout(8000);
+  const issues=[];
+  page.on('pageerror',e=>issues.push(e.message));
+  try{
+    await page.addInitScript(()=>{
+      localStorage.setItem('katachi-planet:text-size','large');
+      Storage.prototype.setItem=()=>{throw new DOMException('full','QuotaExceededError')};
+      const get=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(t,...args){return String(t).includes('webgl')?null:get.call(this,t,...args);};
+    });
+    await page.goto(origin+'/#task/reconstruction-corner?view=check&seed=0');
+    await page.locator('.rp h1').waitFor();
+    async function enter(sel){
+      for(let i=0;i<60;i++){
+        if(await page.evaluate(q=>document.activeElement.matches(q),sel)){
+          await page.keyboard.press('Enter');return;
+        }
+        await page.keyboard.press('Tab');
+      }
+      assert.fail('unreachable '+sel);
+    }
+    for(const action of ['pick','confirm'])await enter('[data-do="'+action+'"]');
+    for(const n of [0,0,1,3])await enter('[data-i="'+n+'"]');
+    for(const action of ['check','explain','reason','paper','pick','confirm','finish'])await enter('[data-do="'+action+'"]');
+    await page.locator('.rp[data-step=end]').waitFor();
+    assert.deepEqual(issues,[]);
+    report('practice keyboard-only completion, enlarged text, forced colors, full storage');
+  }finally{await page.close();}
+}
+
 async function reconstructionCompareSuite(mount,width,size,hardware){
  const {context,page}=await makePage(mount,width,size);
  try{
@@ -1314,6 +1499,7 @@ async function reconstructionCompareSuite(mount,width,size,hardware){
   // Use the pre-existing grading action; verify that the solved model is accepted.
   await page.locator('#reconstruction-check').click();
   assert.equal(await page.locator('[data-reconstruction-projection].is-match').count(),3);
+  assert.equal(await page.locator('[data-practice-entry]').getAttribute('href'),'#task/reconstruction-corner?view=check&seed=0');
   report(labelOf(mount)+' '+width+' three-view live comparison, ray focus, unchanged edits, existing grading and '+(hardware?'WebGL loss':'unavailable WebGL'));
  }finally{await context.close();}
 }
@@ -1768,6 +1954,14 @@ async function evidenceSuite(mount) {
 }
 
 try {
+  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  await practiceRecovery();
+  await practiceKeyboard();
+  for(const hardware of [true,false]){
+    for(const width of [390,320,768,1366])await practiceWalk(width,hardware);
+  }
+  await practiceWalk(820,true);
+  await browser.close();
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
   for (const mount of ['/', nested]) {
     for (const width of [320, 390, 768, 1280]) await layoutSuite(mount, width, 'standard');
