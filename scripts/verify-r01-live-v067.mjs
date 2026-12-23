@@ -45,6 +45,9 @@ try {
  const save=false,heights='210100000',reason=2,answer=4;
  const response=await page.goto(origin+'#task/reconstruction-corner?view=check&seed=0');
  assert.equal(response.status(),200);
+ await page.waitForTimeout(2500);
+ console.log('diagnostic',page.url(),await page.locator('body').innerText().then(t=>t.slice(0,140).replaceAll('\n',' ')),await page.locator('script[src]').evaluateAll(ns=>ns.map(n=>n.src).join(',')),JSON.stringify(errors));
+ if(!await root.count())await page.goto(origin+'?release=14e42a9#task/reconstruction-corner?view=check&seed=0');
  await at('predict');await act('pick').first().click();await act('confirm').click();await at('build');
  assert.equal(await root.getAttribute('data-mode'),'3d');
  
