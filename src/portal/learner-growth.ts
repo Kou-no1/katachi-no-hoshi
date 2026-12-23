@@ -7,6 +7,17 @@ import { TASK_BY_ID } from './catalog';
 import { growthArt } from './growth-art';
 import { OBSERVATORY_ID } from './observatory';
 import './learner-growth.css';
+import {readCourseAchievements,courseHref,STEP_NAMES,type Achievement} from './r01-topic-history';
+import {R01_TOPICS} from './r01-guide';
+type GrowthRow=Episode|{course:Achievement;key:string;taskId:string;updatedAt:number};
+export function growthTitle(row:GrowthRow){
+  return 'course' in row?STEP_NAMES[row.course.step]:row.taskId===OBSERVATORY_ID?'星図の観測台':TASK_BY_ID.get(row.taskId)!.title;
+}
+function picture(row:GrowthRow){
+  if(!('course' in row))return growthArt(row);
+  const topic=R01_TOPICS.find(t=>t.id===row.course.topic);
+  return '<svg viewBox="0 0 100 88" aria-hidden="true">'+(topic?.art??'')+'</svg>';
+}
 
 function finished(row: Episode) {
   return (
@@ -15,16 +26,23 @@ function finished(row: Episode) {
   );
 }
 
-export function growthSummary(history: readonly Episode[]) {
+export function growthSummary(history: readonly Episode[], courses=readCourseAchievements()) {
   const stamps = earnedStamps(history);
-  const latest = new Map<string, Episode>();
+  const latest = new Map<string, GrowthRow>();
   for (const row of history) {
     if ((!TASK_BY_ID.has(row.taskId) && row.taskId !== OBSERVATORY_ID) || !finished(row)) continue;
     const old = latest.get(row.taskId);
     // The star is a companion to the actual attempt. The attempt retains its seed and help level.
+    if (old && 'course' in old) continue;
     if (old && old.source !== 'completion' && row.source === 'completion') continue;
     if (!old || old.source === 'completion' || old.updatedAt < row.updatedAt)
       latest.set(row.taskId, row);
+  }
+  for(const course of courses.values()){
+    if(!course.count)continue;
+    const taskId='course:'+course.step;
+    latest.set(taskId,{course,key:taskId,taskId,updatedAt:course.last});
+    stamps.set(taskId,Math.min(3,course.count) as 1|2|3);
   }
   const completed = [...latest.values()].sort(
     (a, b) => b.updatedAt - a.updatedAt || a.taskId.localeCompare(b.taskId)
@@ -32,7 +50,8 @@ export function growthSummary(history: readonly Episode[]) {
   return { completed, stamps, repeated: completed.filter((row) => stamps.get(row.taskId)! >= 2).length };
 }
 
-export function revisitHref(row: Episode) {
+export function revisitHref(row: GrowthRow) {
+  if('course' in row)return courseHref(row.course);
   if (row.taskId === OBSERVATORY_ID) {
     return row.source !== 'completion' && /^[0-5]$/.test(row.seed)
       ? '#observatory?seed=' + row.seed
@@ -46,7 +65,8 @@ export function revisitHref(row: Episode) {
   return href;
 }
 
-function recentLabel(row: Episode) {
+function recentLabel(row: GrowthRow) {
+  if('course' in row)return row.course.result==='direct'?'ヒントなしでできた':'ヒントでできた';
   if (row.correct) return row.supported || row.hintLevel ? 'ヒントでできた' : 'ヒントなしでできた';
   return row.geometry?.self ? 'じぶんでたしかめた' : 'クリア';
 }
@@ -75,10 +95,10 @@ function icon(kind: keyof typeof iconPaths) {
   return '<svg class="growth-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + iconPaths[kind] + '</svg>';
 }
 
-function recentItem(row: Episode, level: number) {
-  const title = row.taskId === OBSERVATORY_ID ? '星図の観測台' : TASK_BY_ID.get(row.taskId)!.title;
+function recentItem(row: GrowthRow, level: number) {
+  const title = growthTitle(row);
   return `<li><a class="growth-card" href="${svgEscape(revisitHref(row))}">
-    <span class="growth-picture" aria-hidden="true">${growthArt(row)}</span>
+    <span class="growth-picture" aria-hidden="true">${picture(row)}</span>
     <span class="growth-card-body">
       <strong class="growth-title">${svgEscape(title)}</strong>
       <span class="growth-outcome">${recentLabel(row)}</span>
@@ -113,10 +133,10 @@ export function homeGrowth(history: readonly Episode[]) {
   const level = latest ? stamps.get(latest.taskId)! : 0;
   const title = latest?.taskId === OBSERVATORY_ID
     ? '星図の観測台'
-    : latest ? TASK_BY_ID.get(latest.taskId)!.title : '';
+    : latest ? growthTitle(latest) : '';
   return '<section class="home-growth" aria-labelledby="home-growth-title">' +
     '<div class="home-growth-heading"><h2 id="home-growth-title">わたしの あしあと</h2>' +
-    '<span class="home-growth-scope">問題・ラボの記録</span></div>' +
+    '<span class="home-growth-scope" title="問題・ラボの記録と、きほんの れんしゅうの記録を 合わせた 数です。">問題・ラボ・きほんの記録</span></div>' +
     (latest
       ? '<dl class="home-growth-counts"><div><dt>できた おだい</dt><dd>' + completed.length +
         '<small>こ</small></dd></div><div><dt>2かい いじょう できた おだい</dt><dd>' + repeated +

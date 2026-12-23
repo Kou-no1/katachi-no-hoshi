@@ -216,3 +216,28 @@ body .atlas-header .portal-nav a[aria-current='page'] {
   .home-hero-start { border: 2px solid ButtonText; background: ButtonFace; color: ButtonText; }
   .home-hero-start:focus-visible { outline-color: Highlight; }
 }
+
+/* Keep the new course resume row compact without changing the home order. */
+@media (min-width: 48rem) {
+  .atlas-home > .atlas-resume:has(a[href*="r01-course/"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .8rem;
+    margin-block: 0;
+    padding-block: .25rem;
+  }
+  .atlas-home > .atlas-resume:has(a[href*="r01-course/"]) h2 { margin: 0; }
+  .atlas-home > .atlas-resume a[href*="r01-course/"] {
+    flex: 1 1 16rem;
+    min-height: 48px;
+    padding-block: .35rem;
+    margin: 0;
+  }
+}
+@media (min-width: 48rem) {
+  /* Reserve space for the course link without moving or overlaying the activities. */
+  .atlas-home > .atlas-resume:has(a[href*="r01-course/"]) + .cut-play {
+    max-width: min(32rem, 68vw);
+  }
+}

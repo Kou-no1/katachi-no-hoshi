@@ -1,3 +1,4 @@
+import {courseHref,readCourseAchievements,STEP_NAMES} from './r01-topic-history';
 import { cutPlay } from './cut-play';
 import { cardGrid, HOME_CARDS, type MaterialCard } from './material-cards';
 import { homeGrowth } from './learner-growth';
@@ -191,11 +192,22 @@ function practiceLinks(last: PortalTask | undefined, prefs: Preferences) {
   }
   return links.join('');
 }
+export function courseResume(rows:readonly Episode[],views:readonly {at:number}[],plan:DailyPlan,courses=readCourseAchievements()){
+  const a=[...courses.values()].sort((x,y)=>y.updated-x.updated)[0];
+  if(!a||rows.some(r=>r.updatedAt>=a.updated)||views.some(v=>v.at>=a.updated))return '';
+  const current=currentDailyStep(plan);
+  if(current&&plan.steps.some(s=>s.status==='opened'||s.status==='done')){
+    return entry(stepHref(current),'きょうの おだい　'+stepTitle(current));
+  }
+  const href=courseHref(a,true);
+  return entry(href,STEP_NAMES[href.split('&step=')[1]]);
+}
 export function cardHome(prefs: Preferences) {
   const rows = portalProgress.history(),
     lastId = resumeActivity() ?? portalProgress.lastTaskId() ?? '',
     last = TASK_BY_ID.get(lastId);
   const plan = homePlan(rows, prefs);
+  const course=courseResume(rows,movieViews(),plan);
   const picked = recommendations(prefs),
     used = new Set(picked.map((c) => c.id));
   const remaining = (group: string[]) =>
@@ -224,8 +236,8 @@ export function cardHome(prefs: Preferences) {
   const followUp = practiceLinks(last, prefs);
   return (
     '<div class="atlas-home">' +
-    (last || (lastId.startsWith('movie:') && MOVIE_BY_ID.has(lastId.slice(6))) || lastId === OBSERVATORY_ID ? '<section class="atlas-resume"><h2>前回のつづき</h2>' +
-    resumeLink(plan, lastId, last) +
+    (course || last || (lastId.startsWith('movie:') && MOVIE_BY_ID.has(lastId.slice(6))) || lastId === OBSERVATORY_ID ? '<section class="atlas-resume"><h2>前回のつづき</h2>' +
+    (course || resumeLink(plan, lastId, last)) +
     '</section>' : '') +
     cutPlay() +
     `<a class="secret-entry" href="#block-secrets" data-secret-entry>
