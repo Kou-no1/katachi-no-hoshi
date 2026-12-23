@@ -1,0 +1,34 @@
+name: R01 preflight extra checks
+on:
+  push:
+    branches: [feature/r01-v069-baseline]
+permissions:
+  contents: read
+jobs:
+  extra:
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [daily-cards, learner-journey]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm run build
+      - name: Prepare Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/r01-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+          node "$RUNNER_TEMP/r01-browser/node_modules/playwright/cli.js" install --only-shell chromium
+      - name: Run extra baseline
+        env:
+          PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/r01-browser/package.json
+          CHECK_URL: http://127.0.0.1:5271/
+        run: |
+          python3 -m http.server 5271 --bind 127.0.0.1 --directory dist >/tmp/server.log 2>&1 &
+          sleep 1
+          node scripts/verify-${{ matrix.check }}.mjs
