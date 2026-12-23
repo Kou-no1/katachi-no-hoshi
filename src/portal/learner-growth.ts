@@ -9,7 +9,7 @@ import { OBSERVATORY_ID } from './observatory';
 import './learner-growth.css';
 import {readCourseAchievements,courseHref,STEP_NAMES,type Achievement} from './r01-topic-history';
 import {R01_TOPICS} from './r01-guide';
-type GrowthRow=Episode|{course:Achievement;taskId:string;updatedAt:number};
+type GrowthRow=Episode|{course:Achievement;key:string;taskId:string;updatedAt:number};
 export function growthTitle(row:GrowthRow){
   return 'course' in row?STEP_NAMES[row.course.step]:row.taskId===OBSERVATORY_ID?'星図の観測台':TASK_BY_ID.get(row.taskId)!.title;
 }
@@ -41,7 +41,7 @@ export function growthSummary(history: readonly Episode[], courses=readCourseAch
   for(const course of courses.values()){
     if(!course.count)continue;
     const taskId='course:'+course.step;
-    latest.set(taskId,{course,taskId,updatedAt:course.last});
+    latest.set(taskId,{course,key:taskId,taskId,updatedAt:course.last});
     stamps.set(taskId,Math.min(3,course.count) as 1|2|3);
   }
   const completed = [...latest.values()].sort(

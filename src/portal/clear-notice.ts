@@ -13,11 +13,12 @@ export interface ClearNotice {
 
 const preference = 'katachi-planet:auto-advance:v1';
 const readingSeconds = 8;
+export const autoEnabled=(value:string|null)=>value==='on';
 
 export function mountClearNotice(app: HTMLElement, settings: HTMLElement) {
-  let automatic = false;
+  let automatic = autoEnabled(null);
   try {
-    automatic = localStorage.getItem(preference) === 'on';
+    automatic = autoEnabled(localStorage.getItem(preference));
   } catch {
     /* Session preference. */
   }
