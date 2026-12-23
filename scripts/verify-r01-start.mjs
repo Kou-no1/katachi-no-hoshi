@@ -1987,6 +1987,7 @@ try {
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   for(const width of [390,320,768,820,1366])await connected(width,true);
   await connected(390,false);
+  await blockedSchool();
   await practiceReview();
   await practiceRecovery();
   await practiceKeyboard();
@@ -2071,7 +2072,8 @@ try {
 }
 
 async function connected(width,hardware){
-  const page=await browser.newPage({viewport:{width,height:width===820?1180:width>=1366?768:844},locale:'ja-JP',reducedMotion:'reduce'});
+  const context=await browser.newContext({viewport:{width,height:width===820?1180:width>=1366?768:844},locale:'ja-JP',reducedMotion:'reduce'});
+  const page=await context.newPage();
   page.setDefaultTimeout(8000);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -2162,5 +2164,25 @@ async function connected(width,hardware){
     await page.waitForFunction(()=>document.querySelector('.growth-counts dd')?.textContent==='1こ');
     assert.deepEqual(errors,[]);
     report('connected course, two figures, keyboard, reset, restore '+width+' '+hardware);
-  }finally{await page.close()}
+  }finally{await context.close()}
+}
+
+async function blockedSchool(){
+ const page=await browser.newPage({viewport:{width:390,height:844}});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ try{
+   await page.addInitScript(()=>{Storage.prototype.setItem=function(){throw new DOMException('full','QuotaExceededError')}});
+   await page.goto(origin+nested+'#task/el-split-shape?seed=0&view=check');
+   for(const letter of ['C','D']){
+     await page.locator('.el-controls [data-choice="'+letter+'"]').click();
+     await page.locator('.el-controls [data-act=submit]').click();
+     await page.locator('[data-clear-next]').waitFor();
+     await page.keyboard.press('Enter');
+   }
+   await page.waitForURL(/el-missing-tiles/);
+   assert.deepEqual(errors,[]);
+   report('connected school without writable storage');
+ }finally{await page.close()}
 }
