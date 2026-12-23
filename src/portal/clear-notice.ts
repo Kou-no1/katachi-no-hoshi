@@ -143,6 +143,11 @@ export function mountClearNotice(app: HTMLElement, settings: HTMLElement) {
       panel.hidden = false;
       sync();
       next.focus({ preventScroll: true });
+      const board=app.querySelector<HTMLElement>(".el-board");
+      if(board&&item.progress){
+        const box=board.getBoundingClientRect(), limit=panel.getBoundingClientRect().top;
+        if(box.top<0||box.bottom>limit)window.scrollBy({top:box.top-Math.max(8,(limit-box.height)/2),behavior:"instant"});
+      }
     },
   };
 }

@@ -136,7 +136,7 @@ export function homeGrowth(history: readonly Episode[]) {
     : latest ? growthTitle(latest) : '';
   return '<section class="home-growth" aria-labelledby="home-growth-title">' +
     '<div class="home-growth-heading"><h2 id="home-growth-title">わたしの あしあと</h2>' +
-    '<span class="home-growth-scope">問題・ラボ・きほんの記録</span></div>' +
+    '<span class="home-growth-scope" title="問題・ラボの記録と、きほんの れんしゅうの記録を 合わせた 数です。">問題・ラボ・きほんの記録</span></div>' +
     (latest
       ? '<dl class="home-growth-counts"><div><dt>できた おだい</dt><dd>' + completed.length +
         '<small>こ</small></dd></div><div><dt>2かい いじょう できた おだい</dt><dd>' + repeated +

@@ -1985,6 +1985,8 @@ async function evidenceSuite(mount) {
 
 try {
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  for(const width of [390,320,768,820,1366])await connected(width,true);
+  await connected(390,false);
   await practiceReview();
   await practiceRecovery();
   await practiceKeyboard();
@@ -2066,4 +2068,99 @@ try {
   await browser?.close();
   server.closeAllConnections();
   await new Promise(ok => server.close(ok));
+}
+
+async function connected(width,hardware){
+  const page=await browser.newPage({viewport:{width,height:width===820?1180:width>=1366?768:844},locale:'ja-JP',reducedMotion:'reduce'});
+  page.setDefaultTimeout(8000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  const site=origin+nested;
+  const q=s=>page.locator(s);
+  async function snap(name){
+    await page.evaluate(()=>document.fonts.ready);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+name+' '+width);
+    if(width>=390&&hardware)await page.screenshot({path:join(output,'v068-'+width+'-'+name+'.png'),fullPage:name!=='success'});
+  }
+  try{
+    if(!hardware)await page.addInitScript(()=>{
+      const get=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(type,...args){return type.startsWith('webgl')?null:get.call(this,type,...args)};
+    });
+    await page.goto(site+'#home');
+    await q('.home-growth-empty').waitFor();
+    const course=await page.context().newPage();
+    course.on('pageerror',e=>errors.push(e.message));
+    await course.goto(site+'r01-course/index.html?topic=left-right');
+    const frame=course.frameLocator('iframe.lesson-frame');
+    for(let i=0;i<2;i++){
+      if(i)await frame.locator('[data-act=compare]').click();
+      const prompt=await frame.locator('#question').innerText();
+      const condition=await frame.locator('.condition strong').innerText();
+      const correct=(condition.includes('上')===prompt.includes('右手'))?'B':'A';
+      await frame.locator('[data-choice="'+correct+'"]').click();
+      await frame.locator('[data-act=check]').click();
+      await frame.locator('[data-choice="'+correct+'"].correct').waitFor();
+    }
+    await course.locator('#advice-buttons a[href="../#records"]').waitFor();
+    await course.close();
+    await q('.atlas-resume a[href*="step=left-right"]').waitFor();
+    assert.equal(await q('.home-growth-counts dd').first().textContent(),'1こ');
+    await page.goto(site+'#task/el-split-shape?seed=0&view=check');
+    const panel=q('.clear-notice:not([hidden])');
+    for(const [i,letter] of ['C','D'].entries()){
+      await q('.el-controls [data-choice="'+letter+'"]').click();
+      await q('.el-controls [data-act=submit]').click();
+      await panel.waitFor();
+      assert.ok(await q('[data-clear-next]').evaluate(el=>document.activeElement===el));
+      assert.equal(await q('[data-clear-pause]').isVisible(),false);
+      if(!i){
+        await page.keyboard.press('Enter');
+        await page.waitForURL(/seed=1/);
+        await panel.waitFor({state:'hidden'});
+      }
+    }
+    assert.match(await panel.textContent(),/タイル/);
+    if(width===390){
+      assert.ok((await panel.boundingBox()).height<=422);
+      const box=await q('.el-board').boundingBox();
+      assert.ok(box.y+box.height>0&&box.y<(await panel.boundingBox()).y);
+      const url=page.url();
+      await page.waitForTimeout(10100);
+      assert.equal(page.url(),url);
+    }
+    await snap('success');
+    for(const button of await panel.locator('button:visible').all()){
+      const b=await button.boundingBox();assert.ok(b.width>=48&&b.height>=48);
+    }
+    await page.keyboard.press('Tab');
+    assert.match(await page.evaluate(()=>document.activeElement.textContent),/べつの/);
+    await page.keyboard.press('Tab');
+    assert.match(await page.evaluate(()=>document.activeElement.textContent),/ここまで/);
+    const evidence=()=>page.evaluate(()=>Object.entries(localStorage).filter(([k])=>k.includes('portal:v2')||k.includes('r01-course:')).sort());
+    const before=await evidence();
+    await page.keyboard.press('Enter');
+    await q('.home-growth-counts').waitFor();
+    assert.deepEqual(await evidence(),before);
+    assert.equal(await q('.home-growth-counts dd').first().textContent(),'2こ');
+    await snap('home');
+    await page.goto(site+'#records');
+    await q('.growth-counts').waitFor();
+    assert.equal(await q('.growth-counts dd').first().textContent(),'2こ');
+    await snap('records');
+    for(const value of ['cancel','reset']){
+      await q('.adult-notes').evaluate(el=>el.open=true);
+      await q('#reset-progress').click();
+      await q('.reset-dialog button[value="'+value+'"]').click();
+      await q('.reset-dialog').waitFor({state:'hidden'});
+      if(value==='cancel')assert.deepEqual(await evidence(),before);
+    }
+    await page.waitForFunction(()=>document.querySelector('.growth-counts dd')?.textContent==='0こ');
+    const backup={version:2,migratedV1:true,episodes:[{key:'prior67',taskId:'el-split-shape',version:1,seed:'0',source:'portal',eligible:true,level:'basic',openedAt:1000,updatedAt:1001,checks:1,firstAnswer:'C',lastAnswer:'C',firstCorrect:true,correct:true,supported:false,hintLevel:0}]};
+    await q('[data-import]').setInputFiles({name:'v067.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+    await page.waitForFunction(()=>document.querySelector('.growth-counts dd')?.textContent==='1こ');
+    assert.deepEqual(errors,[]);
+    report('connected course, two figures, keyboard, reset, restore '+width+' '+hardware);
+  }finally{await page.close()}
 }
