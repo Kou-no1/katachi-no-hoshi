@@ -5,6 +5,7 @@ import { RECONSTRUCTION_TASKS, RECONSTRUCTION_VIEWS, validateReconstruction } fr
 import { createBlockScene, type ConstructionView } from '../shared/block-scene';
 import {compareReconstructionCells,comparisonCounts,CELL_SYMBOLS,CELL_LABELS} from '../geometry/reconstruction-compare';
 import './reconstruction.css';
+import {mountPractice} from '../reconstruction-practice';
 
 const VIEW_NAMES: Record<ConstructionView, string> = { diagonal: 'ななめ', front: '前', side: '右よこ', top: '上' };
 const drafts = new Map<string, Block[]>();
@@ -36,6 +37,8 @@ function describeProjection(cells: readonly ProjectedCell[], view: BlockView): s
 }
 
 export function mountReconstruction(container: HTMLElement, context: GameContext): () => void {
+  if (context.startAtCheck && context.practice)
+    return mountPractice(container,context,context.practice,{projectionSvg,describeProjection});
   let taskIndex = 0;
   let blocks: Block[] = [];
   let history: Block[][] = [];
@@ -67,6 +70,7 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
             <button type="button" class="button button-primary" id="reconstruction-check">図とくらべる</button>
             <button type="button" class="button button-soft" id="reconstruction-next" hidden>つぎの図へ</button>
           </div>
+          <a class="button button-primary" data-practice-entry hidden>よそうして つくる →</a>
           <div class="reconstruction-views">${(Object.keys(VIEW_NAMES) as ConstructionView[]).map((name) => `<button type="button" class="button button-soft" data-reconstruction-view="${name}" aria-pressed="${name === view}">${VIEW_NAMES[name]}</button>`).join('')}</div>
           <p data-reconstruction-render-mode data-mode="2d" role="status"></p>
           <div class="reconstruction-compare-buttons"><button type="button" data-reconstruction-3d aria-pressed="false">3Dで みる</button><button type="button" data-reconstruction-2d aria-pressed="true">2Dで みる</button><button type="button" data-reconstruction-zoom="in">大きく</button><button type="button" data-reconstruction-zoom="out">小さく</button><button type="button" data-reconstruction-reset-view>はじめの むき</button></div>
@@ -149,6 +153,7 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
       card.querySelector<HTMLElement>('[data-projection-status]')!.textContent = '';
     });
     get('#reconstruction-next').hidden = true;
+    get('[data-practice-entry]').hidden = true;
   };
   const renderModel = () => {
     scene.setBlocks(blocks);
@@ -239,6 +244,9 @@ export function mountReconstruction(container: HTMLElement, context: GameContext
       renderPicker();
     }
     get('#reconstruction-next').hidden = taskIndex === RECONSTRUCTION_TASKS.length - 1;
+    const entry=get<HTMLAnchorElement>('[data-practice-entry]');
+    entry.href='#task/reconstruction-'+current().id+'?view=check&seed=0';
+    entry.hidden=false;
     const note = current().id === 'square' ? 'こたえは、ひとつとはかぎらないよ。' : '';
     say('できた！ ３つの図と同じ見え方だね。' + note, true);
   };

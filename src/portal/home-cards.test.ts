@@ -95,3 +95,24 @@ describe('home material cards', () => {
     }
   });
 });
+
+it.each(['0','1','2','3','paper:0','paper:1','paper:2','paper:3'])(
+  'keeps reconstruction seed %s in tomorrow’s review until solved independently', seed => {
+    const id = 'reconstruction-corner';
+    let now = new Date(2026, 11, 21, 12).getTime();
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const records = new PortalProgress(undefined, Date.now, () => []);
+    vi.spyOn(portalProgress, 'history').mockImplementation(() => records.history());
+    const review = () => cardHome({ grade: '', skill: '' }).split('もう一度たしかめる</h3>')[1]?.split('</nav>')[0] ?? '';
+    const options = { seed, eligible: true, level: seed.startsWith('paper:') ? 'transfer' as const : 'basic' as const };
+    const href = taskHref(id) + '?view=check&amp;seed=' + seed;
+    records.open(id, options);
+    records.answer(id, false, false, 'wrong');
+    expect(review()).not.toContain(href);
+    now += 86400000;
+    expect(review()).toContain(href);
+    records.open(id, options);
+    records.answer(id, true, false, 'correct');
+    expect(review()).not.toContain(href);
+  }
+);

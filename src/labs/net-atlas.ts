@@ -123,6 +123,11 @@ export function mountNetAtlas(host: HTMLElement) {
     const feedback=el('[data-net-feedback]');feedback.textContent='';delete feedback.dataset.correct;
   }
   function syncSelection(){
+    const locked=predicting&&!revealed;
+    const fold=el<HTMLInputElement>('[data-fold]');
+    if(locked){amount=0;fold.value='0';}
+    fold.disabled=!shape.valid||locked;
+    host.querySelectorAll<HTMLButtonElement>('[data-net-fold-step]').forEach(b=>b.disabled=locked);
     press('[data-trace-face]','data-trace-face',face);
     press('[data-trace-kind]','data-trace-kind',mark);
     el<HTMLSelectElement>('[data-face]').value=String(face);
@@ -265,6 +270,7 @@ export function mountNetAtlas(host: HTMLElement) {
         el<HTMLInputElement>('[data-turn]').value=String(turn);el<HTMLInputElement>('[data-tilt]').value=String(inclination);draw();return;
       }
       if(b.dataset.netFoldStep!==undefined){
+        if(predicting&&!revealed)return;
         amount=Number(b.dataset.netFoldStep);el<HTMLInputElement>('[data-fold]').value=String(amount);draw();return;
       }
       if(b.dataset.traceFace!==undefined){face=Number(b.dataset.traceFace) as FaceId;resetPrediction();syncSelection();draw();return;}
@@ -282,7 +288,7 @@ export function mountNetAtlas(host: HTMLElement) {
         const result=checkTracePrediction(shape.faces,face,mark,part,chosen);
         revealed=true;
         const feedback=el('[data-net-feedback]');feedback.dataset.correct=String(result.correct);
-        feedback.textContent=(result.correct?'できたね！':'おって たしかめよう。')+' こたえは '+result.expected.join('・')+' の めんだよ。';
+        feedback.textContent=(result.correct?'できたね！ ':'')+'こたえは '+result.expected.join('・')+' の めんだよ。おって たしかめよう。';
         syncSelection();draw();focus('[data-net-retry]');return;
       }
       if(b.hasAttribute('data-net-retry')){
@@ -317,7 +323,10 @@ export function mountNetAtlas(host: HTMLElement) {
     'input',
     (e) => {
       const input = e.target as HTMLInputElement;
-      if (input.hasAttribute('data-fold')) amount = Number(input.value);
+      if (input.hasAttribute('data-fold')) {
+        if(predicting&&!revealed){input.value='0';return;}
+        amount = Number(input.value);
+      }
       else if (input.hasAttribute('data-turn')) turn = Number(input.value);
       else if (input.hasAttribute('data-tilt')) inclination = Number(input.value);
       else if (input.hasAttribute('data-face')) {face = Number(input.value) as FaceId;resetPrediction();syncSelection();}

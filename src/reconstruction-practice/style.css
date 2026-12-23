@@ -1,0 +1,57 @@
+[data-practice-entry][hidden],.rp [hidden]{display:none!important}
+[data-practice-entry]:not([hidden]){display:flex;justify-content:center;align-items:center;margin:.6rem auto;min-height:48px;max-width:24rem}
+.rp{--ocean:#1d4268;--mint:#11635d;max-width:760px;margin:auto;background:#fffefa;border:1px solid #ccd8dd;border-radius:20px;text-align:center;padding:clamp(10px,2vw,20px);color:#1e334e;overflow-wrap:anywhere;line-height:1.7;scroll-margin-top:6px}
+.rp *{box-sizing:border-box}
+.rp header,.rp footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4rem}
+.rp header{border-bottom:1px solid #cfddd9;margin-bottom:.5rem;padding-bottom:.35rem}
+.rp header span{font-size:.89rem;color:#335777}
+.rp h1,.rp h3,.rp p{margin:.35rem 0;line-height:1.8}
+.rp h1{font-size:1.25rem;text-align:left}
+.rp .rp-ask{font-size:1.22rem;font-weight:bold;margin:.75rem 0}
+.rp button,.rp a,.rp summary{font:inherit;font-weight:650;color:var(--ocean);min-height:50px;min-width:48px;line-height:1.65;border:1px solid #809bb0;background:#f4f8fb;border-radius:11px;padding:.35rem .45rem;cursor:pointer;overflow-wrap:anywhere;white-space:normal}
+.rp a,.rp>button{display:flex;align-items:center;justify-content:center;text-decoration:none;margin:.55rem auto;width:min(100%,25rem)}
+.rp button[aria-pressed=true],.rp .rp-primary{background:var(--ocean);color:white;border-color:var(--ocean)}
+.rp [aria-pressed=true]{box-shadow:inset 0 -5px #68d9be}
+.rp [data-do=remove][aria-pressed=true]{background:#8e351c}
+.rp button:disabled{background:#edf0f2;color:#526374;border-color:#c8d1da;cursor:default}
+.rp :focus-visible{outline:3px solid #b55510;outline-offset:2px}
+.rp .rp-plans,.rp-row,.rp-grid,.rp-example,.rp-options{display:grid;gap:.4rem;grid-template-columns:repeat(3,minmax(0,1fr));margin:.55rem auto}
+.rp .rp-plans{max-width:520px}
+.rp-plans>div{border:1px solid #c5d7df;border-radius:12px;background:#edf5fa;padding:5px 3px}
+.rp-plans[data-plans=live]>div{background:#e5f6ef}
+.rp-plans svg{width:100%;display:block;max-height:150px;margin:auto}
+.rp[data-step=build] .rp-plans svg,.rp[data-step=reason] .rp-plans svg{max-height:clamp(78px,11vh,112px)}
+.rp-options,.rp-row:has([data-view]){grid-template-columns:repeat(4,minmax(0,1fr))}
+.rp-options{margin:1.2rem auto;max-width:25rem}
+.rp-options button{font-size:1.1rem;min-height:56px}
+.rp-options button:last-child:nth-child(5){grid-column:1/-1}
+.rp .rp-model{height:clamp(255px,33vh,365px);margin:0 10px;position:relative;overflow:hidden;border:1px solid #cfddd9;border-radius:16px;cursor:pointer}
+.rp .rp-model canvas,.rp .rp-model svg{display:block;width:100%;height:100%}
+.rp .rp-check{grid-template-columns:1fr auto;align-items:center}
+.rp [role=status]{font-size:.95rem;color:var(--mint);font-weight:700}
+.rp summary{padding:.65rem .5rem;background:transparent}
+.rp .rp-tools{margin:1rem 0}
+.rp .rp-grid,.rp .rp-example{max-width:245px}
+.rp .rp-example{gap:1px;background:#5d7888;border:1px solid #5d7888}
+.rp .rp-example span{display:grid;place-items:center;aspect-ratio:1;background:#f0f7fa;font-weight:bold;font-size:1.4rem}
+.rp .rp-example span:empty{background:white}
+.rp .rp-preview svg{display:block;width:min(100%,32vh,300px);margin:auto}
+.rp .rp-mark{fill:#ffc04955;stroke:#ac390a;animation:rp-pulse 1.8s ease-in-out infinite}
+.rp-plans .rp-mark{stroke-width:3}
+.rp .rp-lit{outline:3px dashed #9a500c;outline-offset:-5px}
+.rp footer{margin-top:1rem;border-top:1px solid #cfddd9;padding-top:.7rem}
+.rp footer a{width:auto;margin:0}
+.rp footer details[open]{width:100%}
+@keyframes rp-pulse{50%{fill:#ffad0099}}
+@media(max-width:460px){.rp-row button,.rp-options button{padding-inline:2px}.rp header span{font-size:.83rem}}
+@media(prefers-reduced-motion:reduce){.rp .rp-mark{animation:none;fill:none}}
+@media(forced-colors:active){
+ .rp [aria-pressed=true],.rp .rp-lit{outline:3px double Highlight;outline-offset:-5px}
+ .rp svg{forced-color-adjust:none}
+ .rp .rp-mark{animation:none;fill:none}
+}
+.rp .rp-preview{width:min(100%,32vh,300px);margin:auto}
+.rp .rp-model{width:calc(100% - 20px)}
+.rp .rp-preview svg{aspect-ratio:1}
+.rp button[aria-pressed=true]:disabled{outline:3px solid var(--ocean);outline-offset:-4px}
+.rp .rp-options button,.rp [data-do=reason]{font-variant-numeric:tabular-nums}

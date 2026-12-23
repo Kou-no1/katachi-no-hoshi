@@ -283,7 +283,10 @@ export function cardHome(prefs: Preferences) {
         due
           .map((row) => {
             const t = TASK_BY_ID.get(row.taskId)!;
-            return entry(unitHref(t, row.seed), t.title);
+            const href = t.lab === 'reconstruction' && /^(paper:)?[0-3]$/.test(row.seed)
+              ? stepHref({ id: t.id, seed: row.seed, role: 'retry', status: 'ready' }, false)
+              : unitHref(t, row.seed);
+            return entry(href, t.title);
           })
           .join('') +
         (practice ? entry('#unit/' + practice.unit, practice.label) : '') +

@@ -51,6 +51,8 @@ export function stepHref(step: DailyStep, daily = true) {
         : families.has(step.id)
           ? elementaryHref(step.id, step.seed)
           : taskHref(step.id) + '?view=check';
+  if (step.role !== 'movie' && /^reconstruction-(corner|square|stairs)$/.test(step.id) && /^(paper:)?[0-3]$/.test(step.seed))
+    href += '&seed=' + step.seed;
   if (daily) href += (href.includes('?') ? '&' : '?') + 'daily=1';
   return href;
 }
