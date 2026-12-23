@@ -190,7 +190,7 @@ export function mountDashboard(host: HTMLElement): () => void {
     evidenceTable([...SUBSKILL_TASKS].map(([code, ids]) => ({ title: SUBSKILL_LABELS[code], ids }))) +
     '</details>' +
     '<section class="daily-tools"><button type="button" class="button" data-report-print>レポートを 印刷</button>' +
-    '<h2>まるごと バックアップ</h2><p>学習記録、星、作品、基地、どうぶつの アルバムと 設定を ひとつの ファイルに 保存します。</p>' +
+    '<h2>まるごと バックアップ</h2><p>きほんの れんしゅうの記録は、このファイルに入りません。</p><p>学習記録、星、作品、基地、どうぶつの アルバムと 設定を ひとつの ファイルに 保存します。</p>' +
     '<button class="button" data-full-save>すべて 保存</button> <label class="button portal-file">ファイルから もどす<input type="file" accept=".json,application/json" data-full-load></label>' +
     '<div data-preview></div><p role="status" aria-live="polite" data-status></p><a href="#records">学習記録へ</a></section></article>';
   const status = host.querySelector<HTMLElement>('[data-status]')!;

@@ -1,6 +1,6 @@
 import { currentDailyStep, deferredDailyStep, reconcile, stepHref, stepTitle } from '../daily/planner';
 import { loadDaily, localDay, movieViews, saveDaily } from '../daily/session';
-import { elementaryHref } from '../elementary/catalog';
+import {messages,nextStep} from './next-step';
 import { portalProgress } from '../progress';
 import { baseText } from '../shared/furigana';
 import { TASK_BY_ID, TASKS, taskHref } from './catalog';
@@ -71,9 +71,9 @@ export function challengeNotice(
   heading = 'クリア！'
 ): ClearNotice {
   if (params.get('daily') === '1')
-    return dailyNotice(id, heading, baseText(host.querySelector('.pre-explanation:not([hidden])')));
+    return dailyNotice(id, heading, messages[id]?.[0]??baseText(host.querySelector('.pre-explanation:not([hidden])')));
   const task = TASK_BY_ID.get(id);
-  const detail = task?.title ?? '';
+  const detail = messages[id]?.[0]??task?.title??'';
   const next = (advance: () => void, label = 'つぎの おだいへ'): ClearNotice => ({
     heading,
     detail,
@@ -93,8 +93,12 @@ export function challengeNotice(
   };
   if (page === 'mixed') return native('[data-pass]');
   if (!task) return finish();
-  if (task.lab === 'elementary')
-    return next(jump(elementaryHref(id, Number(params.get('seed') ?? 0) + 1)), 'べつの 図で れんしゅう');
+  const plan=nextStep(id,Number(params.get('seed'))||0,page,portalProgress.history());
+  if(plan){
+    const link=plan.primary;
+    const item=link?next(jump(link.href),link.label):native('[data-ls="next"]');
+    return {...item,end:link?link.href==='#records':item.end,progress:plan.progress,reason:plan.reason,secondary:plan.secondary};
+  }
   if (page === 'proof' && host.querySelector<HTMLSelectElement>('[data-stage]')?.value === '6') {
     const writeProof = host.querySelector<HTMLButtonElement>('[data-act="next"]');
     if (writeProof) return next(() => writeProof.click(), 'じぶんの ことばで 書く');

@@ -1,4 +1,5 @@
 import './style.css';
+import {resetCourse} from './portal/r01-topic-history';
 import './pwa.css';
 import { mountOfflineSettings } from './pwa';
 import './portal/portal.css';
@@ -40,7 +41,7 @@ app.innerHTML = `
     <button class="button" id="reset-progress">星と学習記録をリセット</button></details></main>
   <footer class="wrap site-footer"><a href="#home">✦ カタチのほし</a><a href="#records">学習記録</a></footer>
   <div id="toast" class="toast" role="status" hidden></div>
-  <dialog class="reset-dialog"><h2>記録をリセットしますか？</h2><p>星と学習記録を消します。作った作品と基地は残ります。</p><form method="dialog" class="button-row"><button class="button" value="cancel">やめる</button><button class="button" value="reset">リセットする</button></form></dialog>`;
+  <dialog class="reset-dialog"><h2>記録をリセットしますか？</h2><p>星と学習記録を消します。きほんの れんしゅうの 記録も消えます。作った作品と基地は残ります。</p><form method="dialog" class="button-row"><button class="button" value="cancel">やめる</button><button class="button" value="reset">リセットする</button></form></dialog>`;
 const directory = app.querySelector<HTMLDetailsElement>('.sky-directory')!;
 const wide = matchMedia('(min-width: 64rem)');
 const syncMenu = () => {
@@ -563,6 +564,7 @@ dialog.onclose = () => {
   saveProgress(progress);
   portalProgress.reset();
   resetDailyRecords();
+  resetCourse();
   clearAnswerDrafts();
   rememberActivity(null);
   void route();

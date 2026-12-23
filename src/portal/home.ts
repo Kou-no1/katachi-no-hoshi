@@ -12,7 +12,7 @@ import { mountGuideJump } from './r01-guide-jump';
 import { paidWorkbookPanel } from './r01-paid-workbook';
 import { COURSE_PREFIX, COURSE_RESET, refreshTopicHistory, parentCoursePanel, courseRecommendationPanel } from './r01-topic-history';
 import { researchLinks, researchUnit } from './research';
-import { growthSummary, learnerGrowth, revisitHref, stampMark } from './learner-growth';
+import { growthTitle, growthSummary, learnerGrowth, revisitHref, stampMark } from './learner-growth';
 import { LEARNING_LABS, labCompletedCount } from '../curriculum';
 import { SILHOUETTES, WORDS } from '../hirosa/catalog';
 import { pictureThumbnail } from '../hirosa/thumbnail';
@@ -205,7 +205,7 @@ function records() {
       ? '<p>スタンプを おすと、その おだいを もういちど できるよ。</p><ul class="stamp-collection">' +
         completed.map(row => {
           const level = stamps.get(row.taskId) ?? 1;
-          const title = row.taskId === 'obs-quarter' ? '星図の観測台' : TASK_BY_ID.get(row.taskId)!.title;
+          const title = growthTitle(row);
           return '<li><a href="' + esc(revisitHref(row)) + '"><span class="stamp-imprint">' +
             stampMark(level) + '</span><span><strong>' + esc(title) + '</strong><small>' +
             ['','てん','せん','さんかく'][level] + 'の スタンプ</small></span></a></li>';
@@ -264,7 +264,7 @@ function records() {
     (portalProgress.persistent
       ? ''
       : '<p role="status">この端末に記録できません。ページを閉じる前にファイルに保存できます。</p>') +
-    '<h2>記録の持ち出し</h2><p>ポータルの学習記録をファイルに保存し、ほかの端末で合わせて読みこめます。作品と基地は元の端末に残ります。</p><div class="button-row"><button class="button" data-export>記録を保存</button><label class="button portal-file">記録を読みこむ<input type="file" accept=".json,application/json" data-import></label></div><p role="status" data-file-status></p>'
+    '<h2>記録の持ち出し</h2><p>きほんの れんしゅうの記録は、このファイルに入りません。</p><p>ポータルの学習記録をファイルに保存し、ほかの端末で合わせて読みこめます。作品と基地は元の端末に残ります。</p><div class="button-row"><button class="button" data-export>記録を保存</button><label class="button portal-file">記録を読みこむ<input type="file" accept=".json,application/json" data-import></label></div><p role="status" data-file-status></p>'
   );
 }
 function lessons(filter: string) {
@@ -360,7 +360,35 @@ export function mountIndex(host: HTMLElement, section: string, filter: string, p
   const stopTransformMix = mountTransformMix(host);
   const stopGuideJump = mountGuideJump(host);
   if (section === 'home' || section === 'check' || section === 'records') {
-    const refresh = () => refreshTopicHistory(host);
+    const refresh = () => {
+      refreshTopicHistory(host);
+      if(section==='check')return;
+      const template=document.createElement('template');
+      template.innerHTML=section==='home'?home():records();
+      const x=window.scrollX,y=window.scrollY;
+      for(const selector of ['.atlas-resume','.home-growth','.learner-growth','details:has(.stamp-collection)']){
+        const find=(root:ParentNode)=>selector.startsWith('details')
+          ?Array.from(root.querySelectorAll('details')).find(el=>el.querySelector('summary')?.textContent?.includes('スタンプ'))
+          :root.querySelector<HTMLElement>(selector);
+        const before=find(host), after=find(template.content);
+        if(!before){
+          if(after&&selector==='.atlas-resume')host.querySelector('.atlas-home')?.prepend(after);
+          continue;
+        }
+        if(!after){before.remove();continue}
+        const active=document.activeElement;
+        const focused=active instanceof HTMLElement&&before.contains(active);
+        const index=Array.from(before.querySelectorAll('a,button,summary')).indexOf(active!);
+        if(before.hasAttribute('open'))after.setAttribute('open','');
+        before.replaceWith(after);
+        if(focused){
+          const links=after.querySelectorAll<HTMLElement>('a,button,summary');
+          const target=Array.from(links).find(el=>el.getAttribute('href')===active.getAttribute('href'))??links[index]??links[0];
+          target?.focus({preventScroll:true});
+        }
+      }
+      window.scrollTo(x,y);
+    };
     window.addEventListener('storage', event => {
       if (event.key === null || event.key === COURSE_RESET || event.key.startsWith(COURSE_PREFIX)) refresh();
     }, { signal: abort.signal });

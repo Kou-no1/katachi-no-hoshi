@@ -216,3 +216,52 @@ export function refreshTopicHistory(host: HTMLElement) {
     }
   }
 }
+
+export type Achievement = {
+  step:string; topic:string; updated:number; count:number; figures:Set<number>;
+  direct:Set<number>; last:number; result?:'direct'|'supported';
+};
+export function readCourseAchievements(reader?:Reader) {
+  const steps=new Map<string,Achievement>();
+  try {
+    const storage=reader??localStorage;
+    const epoch=storage.getItem(COURSE_RESET)??'initial';
+    for(let i=0;i<storage.length;i++){
+      const key=storage.key(i);
+      if(!key?.startsWith(COURSE_PREFIX))continue;
+      const raw=storage.getItem(key);
+      let row:Observation|undefined;
+      try{row=decode(JSON.parse(raw??'null'),key,epoch)}catch{continue}
+      if(!row)continue;
+      const {step,updated,seed}=row;
+      const a:Achievement=steps.get(step)??{step,topic:STEP_TOPIC.get(step)!,updated,count:0,figures:new Set(),direct:new Set(),last:0};
+      steps.set(step,a);
+      a.updated=Math.max(a.updated,updated);
+      const result=outcome(row);
+      if(result!=='direct'&&result!=='supported')continue;
+      a.count++;
+      a.figures.add(seed);
+      if(result==='direct')a.direct.add(seed);
+      if(updated>=a.last){a.last=updated;a.result=result}
+    }
+    if((storage.getItem(COURSE_RESET)??'initial')!==epoch)steps.clear();
+  }catch{steps.clear()}
+  return steps;
+}
+export function courseHref(a:Achievement,resume=false){
+  const ids=TOPIC_STEPS[a.topic];
+  const next=resume&&a.direct.size>=2?ids[ids.indexOf(a.step)+1]:undefined;
+  return './r01-course/index.html?topic='+a.topic+'&step='+(next??a.step);
+}
+export function resetCourse(){
+  try{
+    const token='reset-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+    localStorage.setItem(COURSE_RESET,token);
+    for(const key of Object.keys(localStorage).filter(k=>k.startsWith(COURSE_PREFIX))){
+      if(localStorage.getItem(COURSE_RESET)!==token)break;
+      let epoch;
+      try{epoch=JSON.parse(localStorage.getItem(key)??'null')?.epoch}catch{/* invalid record */}
+      if(epoch!==token)localStorage.removeItem(key);
+    }
+  }catch{/* storage unavailable */}
+}
