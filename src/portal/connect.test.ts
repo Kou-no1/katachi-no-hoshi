@@ -116,3 +116,25 @@ it('resumes the newest activity, advancing only for two independent figures',()=
  expect(courseResume([],[],{...plan,steps:[{role:'basic',id:a.id,status:'opened',seed:'0'}]},m)).toContain('daily=1');
 });
 it('only explicit on enables automatic advance',()=>expect([null,'off','on','invalid'].map(autoEnabled)).toEqual([false,false,true,false]));
+
+import {PortalProgress} from '../progress';
+it('keeps the active seed through repeated quota errors and storage recovery',()=>{
+  const values=new Map<string,string>();
+  let full=true;
+  const storage:Storage={
+    get length(){return values.size},key:i=>[...values.keys()][i]??null,
+    getItem:k=>values.get(k)??null,setItem(k,v){if(full)throw Error('quota');values.set(k,v)},
+    removeItem:k=>{values.delete(k)},clear:()=>values.clear()
+  };
+  const records=new PortalProgress(storage,Date.now,()=>[]);
+  for(const seed of ['0','1']){
+    records.open(a.id,{seed});
+    records.history();
+    records.answer(a.id,true,false,'ok');
+  }
+  expect(go(a,records.history(),1).primary?.href).toBe(elementaryHref(b.id));
+  records.open(b.id,{seed:'3'});
+  full=false;
+  records.answer(b.id,true,false,'ok');
+  expect(records.history().filter(r=>r.correct).map(r=>r.seed)).toEqual(['0','1','3']);
+});

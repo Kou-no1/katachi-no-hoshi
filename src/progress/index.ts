@@ -147,7 +147,11 @@ export class PortalProgress {
       try {
         if (this.storage.getItem(PORTAL_KEY) === this.detachedFrom) {
           this.readable = true;
+          // A quota retry reuses exactly the same episodes. Keep in-flight
+          // attempts attached to their seed, even when persistence fails again.
+          const active = new Map(this.active);
           this.replace([...this.entries.values()]);
+          this.active = active;
         }
       } catch {
         this.readable = false;

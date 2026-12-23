@@ -2133,7 +2133,7 @@ async function connected(width,hardware){
       assert.equal(page.url(),url);
     }
     await snap('success');
-    for(const button of await panel.locator('button:visible').all()){
+    for(const button of await panel.locator('button:visible,a:visible').all()){
       const b=await button.boundingBox();assert.ok(b.width>=48&&b.height>=48);
     }
     await page.keyboard.press('Tab');

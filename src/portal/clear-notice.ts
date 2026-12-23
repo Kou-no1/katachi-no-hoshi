@@ -45,10 +45,11 @@ export function mountClearNotice(app: HTMLElement, settings: HTMLElement) {
   const progress=document.createElement('div'), reason=document.createElement('p');
   progress.className='clear-progress';
   detail.after(progress);
-  const other=document.createElement('button'), home=document.createElement('button');
+  const other=document.createElement('button'), home=document.createElement('a');
   other.className=home.className='button';
   home.textContent='きょうは ここまで';
-  home.onclick=()=>{reset();location.hash='#home'};
+  home.href='#home';
+  home.onclick=reset;
   other.onclick=()=>{
     const target=state?.secondary;
     if(target){reset();location.hash=target.href}
@@ -79,13 +80,13 @@ export function mountClearNotice(app: HTMLElement, settings: HTMLElement) {
     if (!state) return;
     pause.hidden = !!state.end||!automatic;
     timing.hidden=!automatic||!!state.end;
-    pause.textContent='すすむのを とめる';
+    pause.textContent=automatic?'すすむのを とめる':'';
 
     timing.textContent = state.end
       ? ''
       : automatic
         ? 'あと ' + seconds + ' 秒で すすむよ。'
-        : 'つづけるときは、上のボタンを おしてね。';
+        : '';
     if (!state.end && automatic && !document.hidden) timer = window.setTimeout(tick, 1000);
   }
   function tick() {
