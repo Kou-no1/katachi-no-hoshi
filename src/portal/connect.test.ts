@@ -8,10 +8,11 @@ import {LESSON_TASKS,LESSON_THEMES} from '../lessons/catalog';
 import type {Episode} from '../progress/evidence';
 import type {DailyPlan} from '../daily/session';
 import {nextStep,messages} from './next-step';
+import {TASKS,taskHref} from './catalog';
 import {courseResume} from './home-cards';
 import {growthSummary} from './learner-growth';
 import {autoEnabled} from './clear-notice';
-import {COURSE_PREFIX,COURSE_RESET,readCourseAchievements} from './r01-topic-history';
+import {COURSE_PREFIX,COURSE_RESET,readCourseAchievements,resetCourse} from './r01-topic-history';
 const row=(taskId:string,n:number,checks=1)=>({taskId,seed:String(n),checks,correct:true,firstCorrect:checks===1,version:1,source:'portal',supported:false,updatedAt:1} as Episode);
 const [a,b,c]=list;
 const go=(t:typeof a,history:Episode[],n=0)=>nextStep(t.id,n,'task',history)!;
@@ -60,13 +61,70 @@ it('ignores examples, old versions and imported completions',()=>{
  const r=row(a.id,1);
  expect(go(a,[row(a.id,0),{...r,version:2},{...r,mode:'example'},{...r,source:'completion'}]).progress.count).toBe(1);
 });
+const research=[...AUX_TASKS,...JUNIOR_TASKS,...SENIOR_TASKS];
+const grade=(s:string)=>Number(s.slice(-1))+(s.startsWith('中')?6:0);
+const following=(id:string)=>{
+ const from=research.find(t=>t.id===id)!;
+ const target=TASKS.map(t=>research.find(r=>r.id===t.id)).find(t=>t&&
+   t.prerequisiteIds.includes(id)&&!(SENIOR_TASKS.find(s=>s.id===t.id)?.assessment==='self')&&
+   (SENIOR_TASKS.some(s=>s.id===id)||[0,1].includes(grade(t.grade)-grade(from.grade))));
+ return target?taskHref(target.id)+'?view=check&seed=0':'#records';
+};
 for(const t of [AUX_TASKS[0],JUNIOR_TASKS[0],SENIOR_TASKS.find(t=>t.assessment!=='self')!])it('eight unique seeds '+t.id,()=>{
- const rows:Episode[]=[];
- for(let i=0;i<8;i++){
-   rows.push(row(t.id,i));
-   const p=nextStep(t.id,i,'task',rows)!;
-   if(i<7)expect(p.primary?.href).toContain('seed='+(i+1));
-   else expect(p.primary?.href).not.toContain('/'+t.id+'?');
+ for(const supported of [false,true]){
+   const rows:Episode[]=[], seen=new Set<number>();
+   let seed=0;
+   for(let i=0;i<8;i++){
+     expect(seen.has(seed)).toBe(false);seen.add(seed);
+     rows.push({...row(t.id,seed),supported});
+     const p=nextStep(t.id,seed,'task',rows)!;
+     expect(p.progress.count).toBe(i+1);
+     const ready=i+1>=(supported?4:2);
+     const expectedAlt=taskHref(t.id)+'?view=check&seed='+(i+1);
+     if(!ready){
+       expect(p.primary?.href).toBe(expectedAlt);
+       expect(p.secondary).toBeUndefined();
+     }else{
+       expect(p.primary?.href).toBe(following(t.id));
+       if(i<7)expect(p.secondary).toEqual({href:expectedAlt,label:'べつの 図'});
+       else expect(p.secondary).toBeUndefined();
+     }
+     if(i<7)seed=Number(new URLSearchParams((ready?p.secondary:p.primary)!.href.split('?')[1]).get('seed'));
+   }
+   expect([...seen]).toEqual([0,1,2,3,4,5,6,7]);
+ }
+});
+it('19 elementary families require exactly 38 independent or 75 supported figures',()=>{
+ for(const supported of [false,true]){
+   const rows:Episode[]=[];
+   for(const [i,t] of list.entries()){
+     const required=supported?Math.min(4,t.variantCount):2;
+     for(let seed=0;seed<required;seed++){
+       rows.push({...row(t.id,seed),supported});
+       const p=go(t,rows,seed);
+       if(seed+1<required)expect(p.primary?.href).toBe(elementaryHref(t.id,seed+1));
+       else{
+         expect(p.primary?.href).toBe(list[i+1]?elementaryHref(list[i+1].id,0):'#records');
+         expect(p.secondary?.href).toBe(required<t.variantCount?elementaryHref(t.id,required):undefined);
+       }
+     }
+   }
+   expect(rows).toHaveLength(supported?75:38);
+ }
+});
+it('skips elementary families ready with four supported figures',()=>{
+ const rows=[row(a.id,0),row(a.id,1),...Array.from({length:4},(_,i)=>({...row(b.id,i),supported:true}))];
+ expect(go(a,rows,1).primary?.href).toBe(elementaryHref(c.id,0));
+});
+it('junior advances at two independent or four supported figures and skips ready dependents',()=>{
+ const id='jr-vertical', first='jr-corresponding-angles', second='jr-triangle-angles';
+ for(const supported of [false,true]){
+   const rows=Array.from({length:supported?4:2},(_,i)=>({...row(id,i),supported}));
+   expect(nextStep(id,rows.length-1,'task',rows)?.primary?.href).toBe(taskHref(first)+'?view=check&seed=0');
+   const ready=Array.from({length:4},(_,i)=>({...row(first,i),supported:true}));
+   expect(nextStep(id,rows.length-1,'task',[...rows,...ready])?.primary?.href).toBe(taskHref(second)+'?view=check&seed=0');
+   const all=research.filter(t=>t.id!==id).flatMap(t=>[row(t.id,0),row(t.id,1)]);
+   expect(nextStep(id,rows.length-1,'task',[...rows,...all])?.primary?.href).toBe('#records');
  }
 });
 it('preserves special routes and self checks',()=>{
@@ -137,4 +195,40 @@ it('keeps the active seed through repeated quota errors and storage recovery',()
   full=false;
   records.answer(b.id,true,false,'ok');
   expect(records.history().filter(r=>r.correct).map(r=>r.seed)).toEqual(['0','1','3']);
+});
+
+it('reset tries deletion after quota failure and then stores a new generation',()=>{
+ const values=new Map<string,string>([[COURSE_RESET,'old'],[COURSE_PREFIX+'attempt_0','{"epoch":"old"}'],['unrelated','keep']]);
+ let writes=0;
+ const storage:Storage={
+   get length(){return values.size},key:i=>[...values.keys()][i]??null,
+   getItem:k=>values.get(k)??null,setItem(k,v){writes++;if(values.has(COURSE_PREFIX+'attempt_0'))throw Error('quota');values.set(k,v)},
+   removeItem:k=>{values.delete(k)},clear:()=>values.clear()
+ };
+ resetCourse(storage);
+ expect(writes).toBe(2);
+ expect(values.has(COURSE_PREFIX+'attempt_0')).toBe(false);
+ expect(values.get('unrelated')).toBe('keep');
+ expect(values.get(COURSE_RESET)).toMatch(/^reset-/);
+ values.set(COURSE_PREFIX+'attempt_0',JSON.stringify({id:'attempt_0',step:'points',version:1,started:1,updated:2,seed:7,hint:false,wrong:false,support:false,reveal:false,complete:true,epoch:'old'}));
+ expect(readCourseAchievements(storage).size).toBe(0);
+});
+it('reset attempts all deletions even when the marker remains unwritable',()=>{
+ const values=new Map<string,string>([[COURSE_PREFIX+'attempt_0','{}'],[COURSE_PREFIX+'attempt_1','{}'],['keep','yes']]);
+ const storage:Storage={
+   get length(){return values.size},key:i=>[...values.keys()][i]??null,getItem:k=>values.get(k)??null,
+   setItem(){throw Error('quota')},removeItem:k=>{values.delete(k)},clear:()=>values.clear()
+ };
+ resetCourse(storage);
+ expect([...values]).toEqual([['keep','yes']]);
+});
+it('reset leaves new-generation attempts untouched if another tab resets while deleting',()=>{
+ const values=new Map<string,string>([[COURSE_PREFIX+'old1','{}'],[COURSE_PREFIX+'old2','{}']]);
+ const storage:Storage={
+   get length(){return values.size},key:i=>[...values.keys()][i]??null,getItem:k=>values.get(k)??null,
+   setItem:(k,v)=>{values.set(k,v)},removeItem:k=>{values.delete(k);values.set(COURSE_RESET,'other');values.set(COURSE_PREFIX+'old2','{"epoch":"other"}')},clear:()=>values.clear()
+ };
+ resetCourse(storage);
+ expect(values.get(COURSE_RESET)).toBe('other');
+ expect(values.get(COURSE_PREFIX+'old2')).toBe('{"epoch":"other"}');
 });

@@ -253,15 +253,22 @@ export function courseHref(a:Achievement,resume=false){
   const next=resume&&a.direct.size>=2?ids[ids.indexOf(a.step)+1]:undefined;
   return './r01-course/index.html?topic='+a.topic+'&step='+(next??a.step);
 }
-export function resetCourse(){
+export function resetCourse(storage?: Storage){
   try{
+    const target=storage??localStorage;
     const token='reset-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-    localStorage.setItem(COURSE_RESET,token);
-    for(const key of Object.keys(localStorage).filter(k=>k.startsWith(COURSE_PREFIX))){
-      if(localStorage.getItem(COURSE_RESET)!==token)break;
+    const previous=target.getItem(COURSE_RESET);
+    let expected:string|null=token;
+    try{target.setItem(COURSE_RESET,token)}
+    catch{expected=previous; /* Full storage may allow deletion but not writing. */}
+    const keys=Array.from({length:target.length},(_,i)=>target.key(i)).filter((k):k is string=>!!k&&k.startsWith(COURSE_PREFIX));
+    for(const key of keys){
+      if(target.getItem(COURSE_RESET)!==expected)return;
       let epoch;
-      try{epoch=JSON.parse(localStorage.getItem(key)??'null')?.epoch}catch{/* invalid record */}
-      if(epoch!==token)localStorage.removeItem(key);
+      try{epoch=JSON.parse(target.getItem(key)??'null')?.epoch}catch{/* invalid record */}
+      if(epoch!==token)try{target.removeItem(key)}catch{/* keep trying remaining records */}
     }
+    // Retry after freeing storage; do not overwrite another tab's reset.
+    if(expected!==token&&target.getItem(COURSE_RESET)===expected)target.setItem(COURSE_RESET,token);
   }catch{/* storage unavailable */}
 }

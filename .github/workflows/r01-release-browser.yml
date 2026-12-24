@@ -70,6 +70,21 @@ jobs:
           PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/r01-browser/package.json
           CHECK_OUTPUT: work/r01-release-browser/hero
         run: node scripts/verify-r01-hero.mjs
+      - name: Check learner journey, daily cards and PR-A result layouts
+        env:
+          PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/r01-browser/package.json
+          CHECK_URL: http://127.0.0.1:5271/
+        run: |
+          python3 -m http.server 5271 --bind 127.0.0.1 --directory dist >/tmp/r01-local-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl --fail --silent "$CHECK_URL" >/dev/null; then break; fi
+            sleep 1
+          done
+          CHECK_OUTPUT=work/r01-release-browser/daily node scripts/verify-daily-cards.mjs
+          CHECK_OUTPUT=work/r01-release-browser/journey node scripts/verify-learner-journey.mjs
+          CHECK_OUTPUT=work/r01-release-browser/v069a node scripts/verify-r01-v069a.mjs
       - name: Store browser evidence
         if: always()
         uses: actions/upload-artifact@v4

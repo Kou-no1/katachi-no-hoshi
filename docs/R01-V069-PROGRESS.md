@@ -24,3 +24,23 @@ main の SHA は変わっていない。自動進行を on にするだけの診
 |verify-learner-journey.mjs: 中断からの復帰|期待URL/seed/daily を維持。遷移待ちの不足か実装不具合か切り分けが必要|追加承認待ち|
 
 変更ファイル：この進捗文書のみ（PR-Aブランチ）。仕様変更なし。PR-A テスト・画面写真・実機・児童・学習効果は未確認。
+
+## 12/24 再開・PR-A 実装
+- 再開承認後、基点 main は変わっていない。
+- アプリを変更せず、診断ブランチで自動進行 on と URL 遷移待ちだけを適用。Actions [51490780091 (#3)](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51490780091) は daily-cards / learner-journey とも合格。診断ブランチと診断ワークフローは本ブランチに取り込まない。
+- A1: 自力2図または min(4, 全図数) の成功で先へ。残図は第2ボタン。ready の次候補を飛ばす。
+- A2: 正解パネルと教材内の次ボタンを共通の進み先・文言へ統一。再レンダリング時にも反映。再開で解除。
+- A3: 小学校・補助線・中学・高校の図をパネルに隠れない位置へ寄せ、広い画面では右下22rem。焦点を維持。
+- A4: 直方体の発見文を指定文へ変更。3つは数字＋ひらがな、辺はへん。
+- A5: 世代印保存失敗時にも削除を試み、空きができたら世代印を再保存。別タブの世代更新があれば中止。
+- 変更ファイル: src/portal/{next-step.ts,next-challenge.ts,clear-notice.ts,clear-notice.css,r01-topic-history.ts,connect.test.ts}, src/main.ts, scripts/{verify-learner-journey.mjs,verify-r01-v069a.mjs}, .github/workflows/r01-release-browser.yml, 本進捗文書。
+
+### 承認済み検査の対応（実装版）
+|旧検査|新検査|理由|
+|---|---|---|
+|connect.test.ts: eight unique seeds（補助線・中学・高校3件）|各8図重複なし・自力2図から主ボタンで次課題/記録、第2ボタンで残図、8図で第2なし、支援付き4図までは進まない|承認された ready に合わせ、従来の検査も維持|
+|verify-learner-journey.mjs: dailyJourney, standalone|自動進行 on を検査内で明示|自動進行・停止・Back後のタイマー検査を維持。アプリ初期値は off のまま|
+|verify-learner-journey.mjs: generatedMission|日次復帰時に #daily/start を離れ daily=1 が付くまで URL を待つ。既存の完全一致 assert は変更なし|遷移前 DOM の waitFor が早期解決する可能性を除く。固定秒数なし|
+|追加|19課題38/75問、ready 飛ばし、補助線・中学・高校の実操作、5幅・図の可視性・リンク・リセット失敗検査|回帰検査を追加。通常CIで補足検査も実行|
+ 
+仕様変更: なし。世代印が永続的に保存できない場合は削除を試みるが、新しい永続世代は確立できない（端末の保存拒否による制約）。実機・児童・学習効果は未確認。テスト実行結果・証拠は合格後に追記。

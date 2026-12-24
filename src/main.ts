@@ -230,10 +230,25 @@ async function route() {
   host.textContent = '教材をひらいているよ…';
   const onRead = (text: string) => speak(text, true);
   let lastClear = '';
+  let nextNotice: ReturnType<typeof challengeNotice> | undefined;
+  const nextSelector = '.el-controls a.button-primary,[data-journey-next],[data-ls="next"]';
+  const syncNext = () => {
+    if (!nextNotice || (!nextNotice.nextHref && !nextNotice.syncNative)) return;
+    for (const control of host.querySelectorAll<HTMLElement>(nextSelector)) {
+      if (baseText(control) !== nextNotice.next) control.textContent = nextNotice.next;
+      if (nextNotice.nextHref && control instanceof HTMLAnchorElement && control.getAttribute('href') !== nextNotice.nextHref)
+        control.setAttribute('href', nextNotice.nextHref);
+    }
+  };
+  // Some solved players re-render when changing explanation wording or diagrams.
+  const nextObserver = new MutationObserver(syncNext);
+  activeJourney.signal.addEventListener('abort', () => nextObserver.disconnect(), { once: true });
   let generation = 0;
   function resetChallenge() {
     generation++;
     lastClear = '';
+    nextNotice = undefined;
+    nextObserver.disconnect();
     clearNotice.reset();
   }
   function celebrate(id: string, heading = 'クリア！') {
@@ -244,12 +259,9 @@ async function route() {
     queueMicrotask(() => {
       if (version !== generation || request !== sequence || location.hash !== address) return;
       const notice = challengeNotice(host, id, key, params, heading);
-      if (params.get('daily') === '1') {
-        for (const control of host.querySelectorAll<HTMLElement>('[data-journey-next],[data-ls="next"]')) {
-          control.textContent = notice.next;
-          if (control instanceof HTMLAnchorElement) control.setAttribute('href', notice.end ? '#daily' : '#daily/start');
-        }
-      }
+      nextNotice = notice;
+      syncNext();
+      if(notice.nextHref||notice.syncNative)nextObserver.observe(host,{childList:true,subtree:true});
       clearNotice.show(notice);
     });
   }
@@ -275,13 +287,14 @@ async function route() {
     if (id && mark?.kind === 'answer' && mark.correct === true) celebrate(id);
     if (id && mark?.kind === 'self') celebrate(id, 'ふりかえりが できた！');
   }, {signal: activeJourney.signal});
-  // An exercise's own Next button must stay in the daily plan too.
-  if (params.get('daily') === '1') host.addEventListener('click', event => {
+  // Same central choice for the panel and the exercise's own Next button.
+  host.addEventListener('click', event => {
     const target = (event.target as Element).closest('a,button');
-    if (params.get('daily') !== '1' || !lastClear || !target?.matches('[data-ls="next"],[data-play="next"],.el-controls a.button-primary,[data-journey-next]')) return;
+    if (!lastClear || !nextNotice?.nextHref || !target?.matches(nextSelector + (inDaily ? ',[data-play="next"]' : ''))) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    challengeNotice(host, lastClear, key, params).advance();
+    if(inDaily)challengeNotice(host,lastClear,key,params).advance();
+    else nextNotice.advance();
   }, { capture: true, signal: activeJourney.signal });
   const checked: typeof recordAnswer = (id, correct, supported, answer, hintLevel, confidence) => {
     if (request !== sequence) return;

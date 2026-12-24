@@ -21,7 +21,7 @@ export const messages:Record<string,[string,string]>={
 'el-trapezoid-area':['同じ 台形を ふたつ つなぐと、平行四辺形に なる','台形も、ふたつ つないで みよう'],
 'el-rhombus-area':['ひし形は、対角線を たてと よこに した 長方形の 半分','ひし形を、ぴったり 長方形で かこむと？'],
 'el-corresponding-vertex':['しるしの 同じ 辺を たどると、対応する 頂点が わかる','向きが ちがっても、ぴったり 重なる 点は どこ？'],
-'el-cuboid-volume':['直方体の 体積は、底面の 面積 × 高さ','面積の つぎは 体積。1だんに いくつ ならぶ？'],
+'el-cuboid-volume':['直方体の 体積は、3つの 辺の 長さを かけると わかる','面積の つぎは 体積。1だんに いくつ ならぶ？'],
 'el-symmetry':['うつる 点は、おりめや 中心から 同じ 長さの ところに ある','折ったり 半回転したり すると、点は どこへ いく？'],
 'el-scale-area':['長さが 2倍なら 面積は 4倍、3倍なら 9倍','長さを 2倍に すると、面積も 2倍かな？'],
 'el-circle-area':['円の 面積は、半径 × 半径 × 円周率','半径が わかると、円の 面積も わかるかな？'],
@@ -40,7 +40,7 @@ export function nextStep(id:string,seed:number,page:string,history:readonly Epis
     const done=new Set(rows.map(r=>Number(r.seed)));
     const direct=new Set(rows.filter(independentlySolved).map(r=>r.seed));
     const missing=(start=0)=>Array.from({length:total},(_,i)=>(i+start)%total).find(n=>!done.has(n));
-    return {rows,missing,progress:{total,count:done.size},ready:direct.size>=2||done.size===total};
+    return {rows,missing,progress:{total,count:done.size},ready:direct.size>=2||done.size>=Math.min(4,total)};
   }
   const list=ELEMENTARY_TASKS;
   const index=list.findIndex(t=>t.id===id);
@@ -77,16 +77,16 @@ export function nextStep(id:string,seed:number,page:string,history:readonly Epis
   }
   const task=research.find(t=>t.id===id);
   if(!task||page!=='task'||seniorById.get(id)?.assessment==='self')return;
-  const {progress,missing}=figures(id);
+  const {progress,missing,ready}=figures(id);
   const link=(key:string,n:number)=>({href:taskHref(key)+'?view=check&seed='+n,label:key===id?'べつの 図で ためす':'つぎの課題'});
   const n=missing();
-  if(n!==undefined)return {progress,primary:link(id,n),reason:invite};
+  if(!ready&&n!==undefined)return {progress,primary:link(id,n),reason:invite};
+  const secondary=n===undefined?undefined:{...link(id,n),label:'べつの 図'};
   for(const t of TASKS){
     const candidate=research.find(c=>c.id===t.id);
     if(!candidate||!candidate.prerequisiteIds.some(key=>key===id)||seniorById.get(t.id)?.assessment==='self')continue;
     if(!seniorById.has(id)&&![0,1].includes(grade(candidate.grade)-grade(task.grade)))continue;
-    const first=figures(t.id).missing();
-    if(first!==undefined)return {progress,primary:link(t.id,first)};
+    const target=figures(t.id), first=target.missing();
+    if(!target.ready&&first!==undefined)return {progress,primary:link(t.id,first),secondary};
   }
-  return {progress,primary:records};
-}
+  return {progress,primary:records,secondary};
