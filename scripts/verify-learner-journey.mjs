@@ -82,6 +82,7 @@ async function dailyJourney() {
       })
     );
   });
+  await p.addInitScript(() => localStorage.setItem('katachi-planet:auto-advance:v1', 'on'));
   await goto(p, 'home');
   await p.locator('.mission-link[href="#daily/start"]').waitFor();
   await shot(p, 'home-390');
