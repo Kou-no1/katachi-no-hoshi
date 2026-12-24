@@ -90,3 +90,4 @@ export function nextStep(id:string,seed:number,page:string,history:readonly Epis
     if(!target.ready&&first!==undefined)return {progress,primary:link(t.id,first),secondary};
   }
   return {progress,primary:records,secondary};
+}
