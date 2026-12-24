@@ -70,6 +70,29 @@ jobs:
           PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/r01-browser/package.json
           CHECK_OUTPUT: work/r01-release-browser/hero
         run: node scripts/verify-r01-hero.mjs
+      - name: Store browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r01-release-browser-evidence
+          path: work/r01-release-browser/
+          if-no-files-found: ignore
+
+  learner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run build
+      - name: Install Japanese fonts and isolated browser
+        run: |
+          sudo apt-get install --yes --no-install-recommends fonts-noto-cjk
+          npm install --prefix "$RUNNER_TEMP/r01-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+          node "$RUNNER_TEMP/r01-browser/node_modules/playwright/cli.js" install --only-shell chromium
       - name: Check learner journey, daily cards and PR-A result layouts
         env:
           PLAYWRIGHT_PACKAGE: ${{ runner.temp }}/r01-browser/package.json
@@ -82,13 +105,12 @@ jobs:
             if curl --fail --silent "$CHECK_URL" >/dev/null; then break; fi
             sleep 1
           done
-          CHECK_OUTPUT=work/r01-release-browser/daily node scripts/verify-daily-cards.mjs
-          CHECK_OUTPUT=work/r01-release-browser/journey node scripts/verify-learner-journey.mjs
-          CHECK_OUTPUT=work/r01-release-browser/v069a node scripts/verify-r01-v069a.mjs
-      - name: Store browser evidence
+          CHECK_OUTPUT=work/r01-learner/daily node scripts/verify-daily-cards.mjs
+          CHECK_OUTPUT=work/r01-learner/journey node scripts/verify-learner-journey.mjs
+          CHECK_OUTPUT=work/r01-learner/v069a node scripts/verify-r01-v069a.mjs
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: r01-release-browser-evidence
-          path: work/r01-release-browser/
+          name: r01-learner-evidence
+          path: work/r01-learner/
           if-no-files-found: ignore

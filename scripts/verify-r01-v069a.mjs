@@ -65,14 +65,14 @@ async function checkBoard(p,item,width,height){
  const layout=await p.evaluate(({board,panel,primary})=>{
    const b=document.querySelector(board).getBoundingClientRect(),n=document.querySelector(panel).getBoundingClientRect();
    const limit=b.right<=n.left||b.left>=n.right?innerHeight:n.top;
-   return {board:{top:b.top,bottom:b.bottom,height:b.height},limit, panel:{width:n.width,height:n.height,right:n.right,bottom:n.bottom},overflow:document.documentElement.scrollWidth,focus:document.activeElement===document.querySelector(primary)};
+   return {board:{top:b.top,bottom:b.bottom,height:b.height},limit, panel:{width:n.width,height:n.height,right:n.right,bottom:n.bottom},rem:parseFloat(getComputedStyle(document.documentElement).fontSize),overflow:document.documentElement.scrollWidth,focus:document.activeElement===document.querySelector(primary)};
  },{board:item.board,panel,primary});
  assert.ok(layout.overflow<=width+1,item.id+' overflow');
  assert.ok(layout.focus,item.id+' focus');
  assert.ok(layout.panel.height<=height/2+1,item.id+' panel height');
  if(width>=1024){
-   assert.ok(layout.panel.width<=22*16+1,item.id+' wide panel width');
-   assert.ok(width-layout.panel.right<=16,item.id+' wide panel right');
+   assert.ok(layout.panel.width<=22*layout.rem+1,item.id+' wide panel width '+JSON.stringify(layout));
+   assert.ok(width-layout.panel.right<=layout.rem+1,item.id+' wide panel right '+JSON.stringify(layout));
  }
  for(const el of await p.locator(panel+' button:visible,'+panel+' a:visible').all()){
    const b=await el.boundingBox();
