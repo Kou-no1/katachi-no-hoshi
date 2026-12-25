@@ -85,3 +85,14 @@ main の SHA は変わっていない。自動進行を on にするだけの診
 - コード先端 `2e33721ecd180fb0f4da01c24c25d6e6f8688ed1`: [Prototype #415](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51771672943) 合格、[全教材 #40](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51771672961) 合格（両パス416課題/75動画）。[ブラウザ #97](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51771673000) は PWA、一般、ホーム38件合格。テーマ検査で recommendationRouteSuite が旧ホームの推薦を待つため失敗。推薦表示の新位置 #check に遷移してから従来の source/target、実レッスン、履歴不変、戻り先を確認する（既存の移しかえに該当）。
 - 同 #97 の learner: daily-cards と learner-journey は合格、変更していない PR-A の verify-r01-v069a.mjs で820px el-missing-tiles の入力待ちタイムアウト。ローカルの同検査55件は合格（コンソールエラー0）。この検査は一切変更せず、移しかえ修正後の先端で再実行して切り分ける。
 - 390×844 初回 home は scrollHeight 1771px、main の可視操作14個（両パス）。390/820/1366の初回・再訪12件すべて合格。既存ホーム26件、ヒーロー16件、PWA52件、一般76件、PR-A55件はローカル合格。端末実機未確認。
+
+### PR-B 再検査
+- 修正後の検査対象 SHA: `41b162dd47ccd46270021713adcccca8e43c27a5`（直前との差分は recommendationRouteSuite の2行と本進捗記録のみ）。
+- 着手前の基準 Actions: [単体 #411](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51495602470)、[ブラウザ #95](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51495602372)、[全教材 #38](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51495602503)。
+- 再実行: [単体 #416 / 51772584352](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51772584352) 合格、[全教材 #41 / 51772584201](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51772584201) 合格。ブラウザ [#98 / 51772584284](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51772584284) で PWA、一般、ホーム、監査、補足 learner（daily-cards・learner-journey・PR-A55件）合格。前回のPR-A入力待ちタイムアウトは検査を変更せず解消。
+- 390×844 / 820×1180 / 1366×768 の初回・再訪の写真と、一覧写真は CI browser evidence に保存。390の初回の高さ1771px・操作14個。320幅、文字拡大、キーボード、ルート/サブパス、2D/3D、オフラインの回帰も実施。実機・児童・学習効果は未確認。
+- ローカルの全回帰：単体632件、ビルド、PWA52、一般76、ホーム38、テーマ397、ヒーロー16、PR-A55（ブラウザ合計634、基準622+12）、416課題・75動画を両パス、補足 daily-cards / learner-journey 合格。テーマは初回実行で移しかえ漏れまでの242件、移しかえ後の対象箇所から最後まで155件の分割検査で合計397件（両方のエラーログ0）。単一の全実行は CI #98 で検証。
+- main は基点から差分なし（2026-12-25 JST 再確認）。
+- CI #98 最終結果：全ジョブ成功。PWA52、一般76、ホーム38、テーマ397、ヒーロー16、PR-A55＝634件（基準622件）、補足2スクリプト合格。単体632、全教材416・75動画、監査も成功。既存件数を削らず、ホーム追加12件。確認した範囲で横はみ出し・コンソールエラー0。
+- 画面写真と証拠：[ブラウザ成果物](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51772584284/artifacts/17844415146) の home/*-v069b-*.png（390/820/1366px、初回・再訪・一覧）、[補足成果物](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51772584284/artifacts/17842972722)。画面写真はリポジトリ外。
+- 上記テスト済みコードからは、この進捗文書だけを追記して下書きPRを作成する。文書コミットのCIは別途再実行される。マージ・本番公開・PR-C着手は未承認のため行わない。
