@@ -80,3 +80,8 @@ main の SHA は変わっていない。自動進行を on にするだけの診
 - 画面写真：release browser 成果物の home/*-v069b-*.png（390、820、1366幅、初回・再訪・一覧、両配信パス）。リポジトリには入れない。
 - 仕様から変えた点：なし（指定の移動と承認済み検査変更のみ）。新規保存キー・データ移行なし。実機・児童・学習効果は未確認。
 - 検査状況：単体632件、ビルド、ヒーロー16件はローカルで合格。全回帰とActionsの最終結果は追記する。
+
+### PR-B 初回 CI と追加の移しかえ
+- コード先端 `2e33721ecd180fb0f4da01c24c25d6e6f8688ed1`: [Prototype #415](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51771672943) 合格、[全教材 #40](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51771672961) 合格（両パス416課題/75動画）。[ブラウザ #97](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51771673000) は PWA、一般、ホーム38件合格。テーマ検査で recommendationRouteSuite が旧ホームの推薦を待つため失敗。推薦表示の新位置 #check に遷移してから従来の source/target、実レッスン、履歴不変、戻り先を確認する（既存の移しかえに該当）。
+- 同 #97 の learner: daily-cards と learner-journey は合格、変更していない PR-A の verify-r01-v069a.mjs で820px el-missing-tiles の入力待ちタイムアウト。ローカルの同検査55件は合格（コンソールエラー0）。この検査は一切変更せず、移しかえ修正後の先端で再実行して切り分ける。
+- 390×844 初回 home は scrollHeight 1771px、main の可視操作14個（両パス）。390/820/1366の初回・再訪12件すべて合格。既存ホーム26件、ヒーロー16件、PWA52件、一般76件、PR-A55件はローカル合格。端末実機未確認。

@@ -1910,6 +1910,8 @@ async function recommendationRouteSuite(mount) {
  const {context,page}=await makePage(mount,390,'standard',[row]);
  try {
   const before=await savedState(page);
+  await page.locator('[data-home-entrance][href="#check"]').click();
+  await page.locator('[data-r01-guide="index"]').waitFor();
   const rec=page.locator('[data-r01-recommend-slot="0"]');
   await rec.waitFor({state:'visible'});
   assert.equal(await rec.getAttribute('data-source-step'),'transform');
