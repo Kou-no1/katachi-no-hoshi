@@ -37,6 +37,7 @@ function dailyNotice(id: string, heading: string, explanation: string): ClearNot
       heading,
       detail: 'きょうの おだいを えらびなおそう。',
       next: 'きょうの おだいへ',
+      nextHref: '#daily',
       advance: jump('#daily'),
       end: true,
     };
@@ -58,6 +59,7 @@ function dailyNotice(id: string, heading: string, explanation: string): ClearNot
       (current && credited ? 'つぎは「' + stepTitle(current) + '」。' : deferred
         ? deferred.role === 'movie' ? 'あとにした どうがが あるよ。' : 'あとにした おだいが あるよ。' : ''),
     next,
+    nextHref: end ? '#daily' : '#daily/start',
     advance: jump(end ? '#daily' : '#daily/start'),
     end,
   };
@@ -96,8 +98,8 @@ export function challengeNotice(
   const plan=nextStep(id,Number(params.get('seed'))||0,page,portalProgress.history());
   if(plan){
     const link=plan.primary;
-    const item=link?next(jump(link.href),link.label):native('[data-ls="next"]');
-    return {...item,end:link?link.href==='#records':item.end,progress:plan.progress,reason:plan.reason,secondary:plan.secondary};
+    const item=link?{...next(jump(link.href),link.label),nextHref:link.href}:native('[data-ls="next"]');
+    return {...item,syncNative:true,end:link?link.href==='#records':item.end,progress:plan.progress,reason:plan.reason,secondary:plan.secondary};
   }
   if (page === 'proof' && host.querySelector<HTMLSelectElement>('[data-stage]')?.value === '6') {
     const writeProof = host.querySelector<HTMLButtonElement>('[data-act="next"]');

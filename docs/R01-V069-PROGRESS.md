@@ -1,0 +1,56 @@
+# R01 v0.69 PR-A 進捗（2026-12-24 JST）
+
+状態：PR-A 実装・コード検証完了。下書きPR作成まで。マージ・公開なし、PR-B/C 未着手。
+
+- 基点 main: `98d153d0d77644a7985e962b8db7b49cf984d114`（PR #21 公開後）
+- 承認済み v0.68 head: `f78251d141f0f2196d63f64742445ecadadf32ae`。main との src/public/scripts 差分なし。
+- 着手前：単体626件、ブラウザ567件（PWA52件を含む）、416課題・75動画（両配信パス）合格。
+- Actions: [単体 51297013278](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51297013278)、[ブラウザ 51297013326](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51297013326)、[全教材 51297013301](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51297013301)、[補足 51297013629](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51297013629)（daily-cards 合格、learner-journey 不合格）。
+- 本番確認: [51296859473](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51296859473) 合格済み。デプロイ [51296713905](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51296713905)。
+
+## 12/24 再開前の切り分け
+main の SHA は変わっていない。自動進行を on にするだけの診断を、基点と同じアプリの別検査ブランチ feature/r01-v069-baseline で実施した（診断コミット `d94f8a836636211cc2fc1689e5eaa4edffae86a7`）。アプリ初期値は変更していない。
+[Actions 51472578992（run #2）](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51472578992):
+- daily-cards: 合格
+- learner-journey: 不合格。最初の自動進行検査を通過し、generatedMission(false) の中断した日次課題への復帰検査で失敗。
+- 期待: `#task/el-missing-tiles?seed=1&view=check&daily=1`、実際: `#daily/start`（line 228、job 159065194227）。
+- 遷移前の input が残っているため waitFor が早く解決した可能性があるが、原因未確定。ユーザーの「ほかにも原因があれば直さず報告」に従い、修正せず停止。
+
+## 検査移しかえ対応表（再開前の履歴）
+|既存検査|承認済みの変更予定|状態|
+|---|---|---|
+|connect.test.ts: eight unique seeds（補助線・中学・高校の3件）|自力2図後の主ボタンは次課題/記録、2つ目で8図を重複なく完了、8図で第2ボタンなし、支援付きは4図まで進まない|承認済み・未実装|
+|verify-learner-journey.mjs: 自動進行|検査だけ on にして既存確認を維持|別ブランチ診断のみ。別の失敗があり未採用|
+|verify-learner-journey.mjs: 中断からの復帰|期待URL/seed/daily を維持。遷移待ちの不足か実装不具合か切り分けが必要|追加承認待ち|
+
+再開前の変更ファイル：この進捗文書のみ（PR-Aブランチ）。仕様変更なし。PR-A テスト・画面写真・実機・児童・学習効果は未確認。
+
+## 12/24 再開・PR-A 実装
+- 再開承認後、基点 main は変わっていない。
+- アプリを変更せず、診断ブランチで自動進行 on と URL 遷移待ちだけを適用。Actions [51490780091 (#3)](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51490780091) は daily-cards / learner-journey とも合格。診断ブランチと診断ワークフローは本ブランチに取り込まない。
+- A1: 自力2図または min(4, 全図数) の成功で先へ。残図は第2ボタン。ready の次候補を飛ばす。
+- A2: 正解パネルと教材内の次ボタンを共通の進み先・文言へ統一。再レンダリング時にも反映。再開で解除。
+- A3: 小学校・補助線・中学・高校の図をパネルに隠れない位置へ寄せ、広い画面では右下22rem。焦点を維持。
+- A4: 直方体の発見文を指定文へ変更。3つは数字＋ひらがな、辺はへん。
+- A5: 世代印保存失敗時にも削除を試み、空きができたら世代印を再保存。別タブの世代更新があれば中止。
+- 変更ファイル: src/portal/{next-step.ts,next-challenge.ts,clear-notice.ts,clear-notice.css,r01-topic-history.ts,connect.test.ts}, src/main.ts, scripts/{verify-learner-journey.mjs,verify-r01-v069a.mjs}, .github/workflows/r01-release-browser.yml, 本進捗文書。
+
+### 承認済み検査の対応（実装版）
+|旧検査|新検査|理由|
+|---|---|---|
+|connect.test.ts: eight unique seeds（補助線・中学・高校3件）|各8図重複なし・自力2図から主ボタンで次課題/記録、第2ボタンで残図、8図で第2なし、支援付き4図までは進まない|承認された ready に合わせ、従来の検査も維持|
+|verify-learner-journey.mjs: dailyJourney, standalone|自動進行 on を検査内で明示|自動進行・停止・Back後のタイマー検査を維持。アプリ初期値は off のまま|
+|verify-learner-journey.mjs: generatedMission|日次復帰時に #daily/start を離れ daily=1 が付くまで URL を待つ。既存の完全一致 assert は変更なし|遷移前 DOM の waitFor が早期解決する可能性を除く。固定秒数なし|
+|追加|19課題38/75問、ready 飛ばし、補助線・中学・高校の実操作、5幅・図の可視性・リンク・リセット失敗検査|回帰検査を追加。通常CIで補足検査も実行|
+ 
+仕様変更: なし。世代印が永続的に保存できない場合は削除を試みるが、新しい永続世代は確立できない（端末の保存拒否による制約）。実機・児童・学習効果は未確認。テスト実行結果・証拠は以下のとおり。
+
+## PR-A 最終検査（2026-12-24 JST）
+- 検証済みコード先端: `331673d1482c4f6fa1b8fb6398e939fbfd3a9768`。これ以降は本進捗文書のみの追記。
+- [Prototype checks #410 / 51494095248](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51494095248): 77ファイル・632件（基準626件）、ビルド・依存監査合格。
+- [R01 release browser checks #94 / 51494095236](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51494095236): 全ジョブ成功。既存567件（PWA52・一般76・ホーム26・テーマ397・ヒーロー16）を維持、PR-A追加55件で合計622件。daily-cards と learner-journey も合格（learner job 159136733749）。診断時の成功は上記 #3。
+- [R01 full catalog #37 / 51494095259](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51494095259): root/nested とも416課題・75動画・18 MP4 セット、strict-audit 合格。
+- 初回コンパイルの閉じ括弧不足を修正（51492002546等）。次回は既存検査と補足検査成功、追加デスクトップのパネル幅だけ不合格（51492180078）。CSSの優先順位・幅上限と計測の実際のルートrem換算を修正、補足検査を同じ正式ワークフローの独立ジョブに分離。#94 ですべて成功。
+- 320×640、390×844、768×1024、820×1180、1366×768。各幅で小学校4・中学4・補助線1・高校1の図表示と進むボタンの一致、再挑戦・中学の次課題を確認。追加検査の横はみ出し0、コンソールエラー0、パネル最大22rem（広い画面）、高さ50%以下、ボタン48px以上・フォーカス・Enter/Escape 合格。390の直方体・820の小学校・1366の中学の画面写真を目視し、3つの表記、辺のふりがな「へん」、図とパネルを確認。
+- 画面写真: [追加検査成果物（390・820・1366px、33枚および計測JSON）](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51494095236/artifacts/17730711418) ／ [既存回帰の画面写真・ログ](https://github.com/Kou-no1/katachi-no-hoshi/actions/runs/51494095236/artifacts/17730169684)。写真はリポジトリに保存しない。PR本文に成果物へのリンクを付記。
+- 仕様から変えた点：なし（承認済みのテスト移しかえと待ち修正のみ）。実機・児童・学習効果は未確認。PR-Aのマージと公開、PR-B/Cは承認待ち。

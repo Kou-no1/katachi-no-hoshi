@@ -82,6 +82,7 @@ async function dailyJourney() {
       })
     );
   });
+  await p.addInitScript(() => localStorage.setItem('katachi-planet:auto-advance:v1', 'on'));
   await goto(p, 'home');
   await p.locator('.mission-link[href="#daily/start"]').waitFor();
   await shot(p, 'home-390');
@@ -145,6 +146,7 @@ async function dailyJourney() {
 
 async function standalone() {
   const p = await openPage(768);
+  await p.addInitScript(() => localStorage.setItem('katachi-planet:auto-advance:v1', 'on'));
   await goto(p, 'task/el-rectangle-area?seed=0&view=check');
   await setNumber(p, 6);
   await p.locator(notice).waitFor();
@@ -223,6 +225,7 @@ async function generatedMission(watchFilm) {
     const dailyTile = new URL(p.url()).hash;
     await goto(p, 'task/el-missing-tiles?seed=1&view=check');
     await p.locator('#backlinks a[href="#daily/start"]').click();
+    await p.waitForURL(u => u.hash !== '#daily/start' && new URLSearchParams(u.hash.split('?')[1]).get('daily') === '1');
     await p.locator('[data-number]').waitFor();
     assert.equal(new URL(p.url()).hash, dailyTile, 'the child can return to an interrupted daily tile problem');
   }

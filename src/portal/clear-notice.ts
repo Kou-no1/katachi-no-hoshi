@@ -4,6 +4,8 @@ export interface ClearNotice {
   heading: string;
   detail: string;
   next: string;
+  nextHref?: string;
+  syncNative?: boolean;
   advance: () => void;
   end?: boolean;
   progress?:{count:number;total:number;lesson?:boolean};
@@ -144,11 +146,16 @@ export function mountClearNotice(app: HTMLElement, settings: HTMLElement) {
       panel.hidden = false;
       sync();
       next.focus({ preventScroll: true });
-      const board=app.querySelector<HTMLElement>(".el-board");
-      if(board&&item.progress){
-        const box=board.getBoundingClientRect(), limit=panel.getBoundingClientRect().top;
-        if(box.top<0||box.bottom>limit)window.scrollBy({top:box.top-Math.max(8,(limit-box.height)/2),behavior:"instant"});
-      }
+      const alignBoard=()=>{
+        if(state!==item)return;
+        const board=app.querySelector<HTMLElement>(".el-board,.jr-canvas,.aux-view [data-board],.hs-diagram");
+        if(!board||!item.progress)return;
+        const box=board.getBoundingClientRect(), bounds=panel.getBoundingClientRect();
+        const limit=box.right<=bounds.left||box.left>=bounds.right?window.innerHeight:bounds.top;
+        if(box.top<0||box.bottom>limit)window.scrollBy({top:box.top-Math.max(0,(limit-box.height)/2),behavior:"instant"});
+      };
+      alignBoard();
+      requestAnimationFrame(alignBoard);
     },
   };
 }

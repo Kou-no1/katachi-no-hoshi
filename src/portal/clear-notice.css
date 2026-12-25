@@ -89,3 +89,15 @@
 
 .clear-notice .clear-actions a[hidden]{display:none}
 .clear-actions a.button{display:flex;align-items:center;justify-content:center;min-height:48px;min-width:48px;padding:.35rem;text-align:center;white-space:normal}
+
+@media (min-width: 64rem) {
+  #app .clear-notice {
+    inset-inline: auto max(0.55rem, env(safe-area-inset-right));
+    margin-inline: 0;
+    width: min(22rem, calc(100% - 1.2rem));
+    max-width: 22rem;
+  }
+}
+#app:has(.clear-notice:not([hidden])):has(#lab-content :is(.el-board,.jr-canvas,.aux-view [data-board],.hs-diagram)) {
+  padding-bottom: max(12rem, 50dvh);
+}
