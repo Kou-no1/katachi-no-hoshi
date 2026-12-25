@@ -65,8 +65,8 @@ async function navSuite(site,width,label){
   const ctx=await browser.newContext({viewport:{width,height:900},hasTouch:width<1024,reducedMotion:'reduce',locale:'ja-JP',timezoneId:'Asia/Tokyo'});
   const p=await track(await ctx.newPage());
   try{
-    await visit(p,site,'#home','.r01g-entry');
-    await clickLink(p,'.r01g-entry a[href="#check"]','[data-r01-guide="index"]');
+    await visit(p,site,'#home','.home-entrances');
+    await clickLink(p,'[data-home-entrance][href="#check"]','[data-r01-guide="index"]');
     assert.equal(await p.locator('[data-r01-topic]').count(),9);
     for(const id of topicIds){
       await clickLink(p,'[data-r01-topic="'+id+'"]','[data-r01-guide="detail"]');
@@ -110,7 +110,7 @@ async function navSuite(site,width,label){
         await p.locator('[data-act="reset"]').click();
         assert.equal(await p.locator('#progress').inputValue(),'0');
       }
-      await clickLink(p,back,kind==='paper'?'.r01g-entry':'[data-r01-guide]');
+      await clickLink(p,back,kind==='paper'?'.home-entrances':'[data-r01-guide]');
       report(label+' '+kind+' entry and return');
     }
     await visit(p,site,'#task/el-missing-tiles?seed=4&view=check','[data-number]');

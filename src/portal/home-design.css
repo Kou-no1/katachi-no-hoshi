@@ -241,3 +241,43 @@ body .atlas-header .portal-nav a[aria-current='page'] {
     max-width: min(32rem, 68vw);
   }
 }
+
+/* v0.69B: the four direct entrances replace the long home directory. */
+.atlas-home.home-compact { display: grid; gap: .9rem; }
+.home-compact > * { min-width: 0; }
+.home-compact > .cut-play { margin: 0 auto; width: min(100%, 32rem); box-sizing: border-box; }
+.home-compact > .home-learning { display: block; margin: 0; }
+.home-compact .home-learning .mission-strip { padding: .75rem .9rem; gap: .35rem; }
+.home-compact .mission-actions { display: flex; flex-wrap: wrap; align-items: center; }
+.home-compact .mission-link { flex: 1 1 auto; }
+.home-compact .home-growth { margin: 0; }
+.home-compact .home-hero-actions { margin: .35rem 0 0; justify-content: flex-end; }
+.home-compact .home-hero-motion { min-height: 48px; }
+.home-compact .atlas-resume .atlas-entry { overflow-wrap: anywhere; }
+.home-entrances { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+.portal-page .home-entrances a {
+  display: grid; grid-template-columns: minmax(0, 5rem) minmax(0,1fr); gap: .6rem;
+  align-items: center; min-height: 48px; min-width: 0; padding: .65rem;
+  background: var(--atlas-paper); border: 1px solid var(--atlas-rule); border-radius: 12px;
+  color: var(--atlas-navy); text-decoration: none; overflow-wrap: anywhere;
+}
+.home-entrances a:is(:hover,:focus-visible) { border-color: var(--atlas-blue); outline-offset: 2px; }
+.home-entrance-art { display: block; min-width: 0; }
+.home-entrance-art svg { display: block; width: 100%; height: auto; border-radius: 8px; }
+.home-entrances strong, .home-entrances small { display: block; line-height: 1.5; }
+.home-entrances strong { font-size: 1.05rem; }
+.home-entrances small { font-size: .85rem; color: var(--atlas-muted); margin-top: .2rem; }
+.portal-page .home-index-link { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-weight: 700; }
+.atlas-index > h1 { margin-block: .8rem 1rem; }
+.atlas-index > h3 { margin-top: .75rem; }
+@media (max-width: 47.99rem) {
+  .portal-page .home-entrances a { grid-template-columns: minmax(0,1fr); gap: .35rem; }
+  .home-entrance-art { max-width: 6rem; }
+}
+@media (max-width: 22rem) {
+  .home-entrances { grid-template-columns: minmax(0,1fr); }
+  .portal-page .home-entrances a { grid-template-columns: 4.5rem minmax(0,1fr); }
+}
+@media (forced-colors: active) {
+  .portal-page .home-entrances a { border: 1px solid ButtonText; }
+}

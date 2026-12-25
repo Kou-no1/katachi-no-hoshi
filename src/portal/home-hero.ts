@@ -20,8 +20,6 @@ export function homeHero(): string {
     </div>
   </section>
   <div class="home-hero-actions">
-    <button type="button" class="home-hero-start" data-hero-start aria-controls="home-foundations"><span>かたちを えらぶ</span><span aria-hidden="true">↓</span></button>
-    <a class="home-hero-school" href="#courses"><span>がくねん・かもくから</span><span aria-hidden="true">→</span></a>
     <button type="button" class="motion-button home-hero-motion" data-card-motion data-hero-motion aria-label="画面の動き">動き：オン</button>
   </div>`;
 }
@@ -129,14 +127,6 @@ export function mountHomeHero(host: HTMLElement): () => void {
   document.addEventListener('visibilitychange', sync, { signal });
   window.addEventListener('pagehide', pause, { signal });
   window.addEventListener('pageshow', sync, { signal });
-
-  host.querySelector<HTMLButtonElement>('[data-hero-start]')?.addEventListener('click', () => {
-    const heading = host.querySelector<HTMLElement>('#home-foundations');
-    if (!heading) return;
-    heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
-    heading.scrollIntoView({ block: 'start', behavior: reduced.matches || motionPaused() ? 'auto' : 'smooth' });
-  }, { signal });
 
   observer?.observe(hero);
   sync();
