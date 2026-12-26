@@ -265,7 +265,7 @@ body .atlas-header .portal-nav a[aria-current='page'] {
 .home-entrance-art { display: block; min-width: 0; }
 .home-entrance-art svg { display: block; width: 100%; height: auto; border-radius: 8px; }
 .home-entrances strong, .home-entrances small { display: block; line-height: 1.5; }
-.home-entrances strong { font-size: 1.05rem; }
+.home-entrances strong { font-size: 1.05rem; word-break: keep-all; }
 .home-entrances small { font-size: .85rem; color: var(--atlas-muted); margin-top: .2rem; }
 .portal-page .home-index-link { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-weight: 700; }
 .atlas-index > h1 { margin-block: .8rem 1rem; }

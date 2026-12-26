@@ -70,6 +70,34 @@ async function makePage(mount, width = 390, size = 'standard', episodes = [], pr
   return { context, page };
 }
 
+async function entranceWrappingSuite(mount, width) {
+  const { context, page } = await makePage(mount, width);
+  try {
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+    const headings = await page.locator('.home-entrances strong').evaluateAll(items => items.map(el => {
+      const node = el.firstChild;
+      const split = [];
+      for (const match of node.data.matchAll(/\S+/gu)) {
+        const range = document.createRange();
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        if (new Set([...range.getClientRects()].map(rect => rect.top)).size !== 1) split.push(match[0]);
+      }
+      return { title: el.textContent, split, overflow: el.scrollWidth - el.clientWidth };
+    }));
+    assert.equal(headings.length, 4);
+    for (const heading of headings) {
+      const label = width + 'px ' + heading.title;
+      assert.deepEqual(heading.split, [], label);
+      assert.equal(heading.overflow, 0, label);
+    }
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, mount + width);
+    report(mount + width + 'px entrance word wrapping', headings);
+  } finally {
+    await context.close();
+  }
+}
+
 async function fits(page, selector, width) {
   const boxes = await page.locator(selector).evaluateAll(items => items.map(e => {
     const b = e.getBoundingClientRect();
@@ -401,6 +429,7 @@ async function compactHomeSuite(mount,width,height,returning) {
 try {
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
   for (const mount of ['/', nested]) {
+    for (const width of [320, 360, 375, 390, 414]) await entranceWrappingSuite(mount, width);
     for (const width of [320, 390, 768, 1280]) await layoutSuite(mount, width, 'standard');
     await layoutSuite(mount, 320, 'large');
     for(const [w,h] of [[390,844],[820,1180],[1366,768]])for(const returning of [false,true])await compactHomeSuite(mount,w,h,returning);
