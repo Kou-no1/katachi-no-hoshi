@@ -160,6 +160,7 @@ async function route() {
     value = '';
   }
   if (!key) key = 'home';
+  const previousPage=document.body.dataset.page;
   document.body.dataset.page = key;
   const task = ['task', 'proof', 'compass'].includes(key) ? TASK_BY_ID.get(value) : undefined;
   let currentTaskId = task?.id;
@@ -217,6 +218,7 @@ async function route() {
     window.scrollTo(0, 0);
     const paperFocus=host.querySelector<HTMLElement>('[data-r01-paper-return-focus]');
     if(paperFocus){paperFocus.focus({preventScroll:true});paperFocus.scrollIntoView({block:'start',behavior:'instant'});}
+    else if(key==='check'&&!value&&previousPage==='home'){host.querySelector<HTMLElement>('#home-foundations')?.focus({preventScroll:true});}
     return;
   }
   const lab = task?.lab ?? (Object.hasOwn(modules, key) ? (key as LabId) : undefined);

@@ -3,7 +3,7 @@ import { MOVIE_BY_ID } from '../movies/catalog';
 import { PortalProgress, portalProgress } from '../progress';
 import { readingSegments } from '../shared/furigana';
 import { taskHref, TASK_BY_ID } from './catalog';
-import { cardHome } from './home-cards';
+import { cardHome, cardIndex } from './home-cards';
 import { HOME_CARDS, cardGrid } from './material-cards';
 import { OBSERVATORY_ID } from './observatory';
 
@@ -43,7 +43,7 @@ describe('home material cards', () => {
     { grade: '小6', skill: 'REFLECT' },
     { grade: '数学C', skill: 'REASON' },
   ])('keeps all twelve activities reachable exactly once with preferences $grade / $skill', (prefs) => {
-    const html = cardHome(prefs);
+    const html = cardIndex(prefs);
     const activities = [...html.matchAll(/data-material="([^"]+)"/g)]
       .map((m) => m[1])
       .filter((id) => !id.startsWith('film-'));
@@ -73,7 +73,7 @@ describe('home material cards', () => {
   });
 
   it('can annotate every visible kanji in the default home page', () => {
-    const labels = cardHome({ grade: '', skill: '' })
+    const labels = (cardHome({ grade: '', skill: '' })+cardIndex({ grade: '', skill: '' }))
       .split(/<[^>]+>/)
       .filter((text) => text.trim());
     const missing = labels.flatMap((label) =>
@@ -103,7 +103,7 @@ it.each(['0','1','2','3','paper:0','paper:1','paper:2','paper:3'])(
     vi.spyOn(Date, 'now').mockImplementation(() => now);
     const records = new PortalProgress(undefined, Date.now, () => []);
     vi.spyOn(portalProgress, 'history').mockImplementation(() => records.history());
-    const review = () => cardHome({ grade: '', skill: '' }).split('もう一度たしかめる</h3>')[1]?.split('</nav>')[0] ?? '';
+    const review = () => cardIndex({ grade: '', skill: '' }).split('もう一度たしかめる</h3>')[1]?.split('</nav>')[0] ?? '';
     const options = { seed, eligible: true, level: seed.startsWith('paper:') ? 'transfer' as const : 'basic' as const };
     const href = taskHref(id) + '?view=check&amp;seed=' + seed;
     records.open(id, options);

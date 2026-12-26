@@ -2,7 +2,7 @@ import {courseHref,readCourseAchievements,STEP_NAMES} from './r01-topic-history'
 import { cutPlay } from './cut-play';
 import { cardGrid, HOME_CARDS, type MaterialCard } from './material-cards';
 import { homeGrowth } from './learner-growth';
-import { homeTopics } from './r01-guide';
+import { cardArt, type PreviewKind } from './card-art';
 import { homePreferences } from './home-preferences';
 import { homeHero } from './home-hero';
 import { MOVIE_BY_ID } from '../movies/catalog';
@@ -86,7 +86,7 @@ function mission(plan: DailyPlan) {
   const deferred = pending ? undefined : deferredDailyStep(plan);
   const active = pending ?? deferred;
   const startLabel = pending
-    ? pending.status === 'opened' ? 'つづきを やる' : pending.role === 'movie' ? 'どうがを みる' : 'おだいを やる'
+    ? pending.status === 'opened' ? 'つづきを やる' : pending.role === 'movie' ? 'どうがを みる' : 'はじめる'
     : deferred ? deferredAction(deferred) : 'けっかを みる';
   return (
     '<section class="mission-strip"><div><h2>きょうの おだい</h2><p>' +
@@ -202,12 +202,41 @@ export function courseResume(rows:readonly Episode[],views:readonly {at:number}[
   const href=courseHref(a,true);
   return entry(href,STEP_NAMES[href.split('&step=')[1]]);
 }
-export function cardHome(prefs: Preferences) {
+function homeState(prefs: Preferences) {
   const rows = portalProgress.history(),
     lastId = resumeActivity() ?? portalProgress.lastTaskId() ?? '',
     last = TASK_BY_ID.get(lastId);
   const plan = homePlan(rows, prefs);
   const course=courseResume(rows,movieViews(),plan);
+  return {rows,lastId,last,plan,course};
+}
+function homeEntrances() {
+  const doors: readonly [string,string,string,PreviewKind,string][] = [
+    ['#check','きほんの れんしゅう','てん・かがみ・つみき','mirror',' data-hero-start'],
+    ['#courses','学校の 図形','学年から えらぶ','angle',' class="home-hero-school"'],
+    ['#labs','立体で あそぶ','まわして みる','blocks',''],
+    ['#lessons','どうがで みる','うごく 図で わかる','rotate',''],
+  ];
+  return '<nav class="home-entrances" aria-label="教材をえらぶ">'+doors.map(([href,title,detail,art,attr])=>
+    '<a data-home-entrance href="'+href+'"'+attr+'><span class="home-entrance-art">'+cardArt(art)+'</span><span><strong>'+title+'</strong><small>'+detail+'</small></span></a>'
+  ).join('')+'</nav>';
+}
+export function cardHome(prefs: Preferences) {
+  const {rows,lastId,last,plan,course}=homeState(prefs);
+  const resume=course || last || (lastId.startsWith('movie:') && MOVIE_BY_ID.has(lastId.slice(6))) || lastId === OBSERVATORY_ID
+    ? '<section class="atlas-resume"><h2>前回のつづき</h2>'+(course || resumeLink(plan,lastId,last))+'</section>' : '';
+  const returning=!!resume || rows.length>0 || movieViews().length>0 || readCourseAchievements().size>0;
+  const daily='<div class="home-learning">'+mission(plan)+'</div>';
+  const video='<div class="home-video">'+homeHero()+'</div>';
+  const growth=homeGrowth(rows);
+  return '<div class="atlas-home home-compact'+(returning?' is-returning':'')+'">'+
+    (returning?resume+daily+cutPlay():cutPlay()+daily)+homeEntrances()+
+    (returning?growth+video:video+growth)+
+    '<a class="home-index-link button" href="#index">ぜんぶの 教材を みる <span aria-hidden="true">→</span></a></div>';
+}
+
+export function cardIndex(prefs: Preferences) {
+  const {rows,last}=homeState(prefs);
   const picked = recommendations(prefs),
     used = new Set(picked.map((c) => c.id));
   const remaining = (group: string[]) =>
@@ -234,26 +263,22 @@ export function cardHome(prefs: Preferences) {
   ).slice(0, 2);
   const practice = suggestedPractice(portalProgress);
   const followUp = practiceLinks(last, prefs);
-  return (
-    '<div class="atlas-home">' +
-    (course || last || (lastId.startsWith('movie:') && MOVIE_BY_ID.has(lastId.slice(6))) || lastId === OBSERVATORY_ID ? '<section class="atlas-resume"><h2>前回のつづき</h2>' +
-    (course || resumeLink(plan, lastId, last)) +
-    '</section>' : '') +
-    cutPlay() +
-    `<a class="secret-entry" href="#block-secrets" data-secret-entry>
-      <svg viewBox="0 0 66 56" width="66" height="56" aria-hidden="true" stroke="#183752" stroke-width="1.5" stroke-linejoin="round">
-        <path d="M3 31l15-8 15 8v16l-15 8-15-8zM33 31l15-8 15 8v16l-15 8-15-8z" fill="#69d4ce"/>
-        <path d="M3 31l15 8 15-8 15 8 15-8M18 39v16m30-16v16" fill="none"/>
-        <path d="M18 9l15-8 15 8v16l-15 8-15-8z" fill="#ffcd62"/>
-        <path d="M18 9l15 8 15-8M33 17v16" fill="none"/>
-      </svg><span>つみきのひみつ</span><span aria-hidden="true">→</span>
-    </a>` +
-    homeHero() +
-    homeTopics() +
-    '<div class="home-learning">' +
-    mission(plan) +
-    homeGrowth(rows) +
-    '</div>' +
+  return '<div class="atlas-home atlas-index"><h1>ぜんぶの 教材</h1>'+
+    (due.length || practice || followUp
+      ? '<h3>もう一度たしかめる</h3><nav class="atlas-more">' +
+        due
+          .map((row) => {
+            const t = TASK_BY_ID.get(row.taskId)!;
+            const href = t.lab === 'reconstruction' && /^(paper:)?[0-3]$/.test(row.seed)
+              ? stepHref({ id: t.id, seed: row.seed, role: 'retry', status: 'ready' }, false)
+              : unitHref(t, row.seed);
+            return entry(href, t.title);
+          })
+          .join('') +
+        (practice ? entry('#unit/' + practice.unit, practice.label) : '') +
+        followUp +
+        '</nav>'
+      : '') +
     '<section class="atlas-section" aria-labelledby="home-choices"><div class="atlas-section-head"><h2 id="home-choices">つぎに ためす おだい</h2><button type="button" class="motion-button" data-card-motion>カードの動き</button></div>' +
     homePreferences(prefs) +
     cardGrid(picked, { id: 'home-materials' }) +
@@ -289,22 +314,13 @@ export function cardHome(prefs: Preferences) {
     entry('#routes', '図形の学習星図') +
     entry('#records', '学習記録') +
     entry('#check', '８つの力をためす') +
-    '</nav>' +
-    (due.length || practice || followUp
-      ? '<h3>もう一度たしかめる</h3><nav class="atlas-more">' +
-        due
-          .map((row) => {
-            const t = TASK_BY_ID.get(row.taskId)!;
-            const href = t.lab === 'reconstruction' && /^(paper:)?[0-3]$/.test(row.seed)
-              ? stepHref({ id: t.id, seed: row.seed, role: 'retry', status: 'ready' }, false)
-              : unitHref(t, row.seed);
-            return entry(href, t.title);
-          })
-          .join('') +
-        (practice ? entry('#unit/' + practice.unit, practice.label) : '') +
-        followUp +
-        '</nav>'
-      : '') +
-    '</section></div>'
-  );
+    '</nav>' + '</section>' +
+    `<a class="secret-entry" href="#block-secrets" data-secret-entry>
+      <svg viewBox="0 0 66 56" width="66" height="56" aria-hidden="true" stroke="#183752" stroke-width="1.5" stroke-linejoin="round">
+        <path d="M3 31l15-8 15 8v16l-15 8-15-8zM33 31l15-8 15 8v16l-15 8-15-8z" fill="#69d4ce"/>
+        <path d="M3 31l15 8 15-8 15 8 15-8M18 39v16m30-16v16" fill="none"/>
+        <path d="M18 9l15-8 15 8v16l-15 8-15-8z" fill="#ffcd62"/>
+        <path d="M18 9l15 8 15-8M33 17v16" fill="none"/>
+      </svg><span>つみきのひみつ</span><span aria-hidden="true">→</span>
+    </a>` + '</div>';
 }

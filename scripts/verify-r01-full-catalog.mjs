@@ -65,7 +65,7 @@ async function fresh(){
  // Establish the app document before holding a DOM handle across same-document hash changes.
  const response=await page.goto(base+'#home');
  assert.equal(response.status(),200);
- await page.locator('[data-r01-home-topic="lines"]').waitFor({state:'visible'});
+ await page.locator('[data-home-entrance][href="#check"]').waitFor({state:'visible'});
 }
 async function openRoute(kind,id,query=''){
  active=kind+'/'+id;
