@@ -75,13 +75,24 @@ async function entranceWrappingSuite(mount, width) {
   try {
     await page.evaluate(() => document.fonts.ready.then(() => true));
     const headings = await page.locator('.home-entrances strong').evaluateAll(items => items.map(el => {
-      const node = el.firstChild;
+      // Ruby annotations sit above the baseline. Measure only the base characters.
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       const split = [];
-      for (const match of node.data.matchAll(/\S+/gu)) {
-        const range = document.createRange();
-        range.setStart(node, match.index);
-        range.setEnd(node, match.index + match[0].length);
-        if (new Set([...range.getClientRects()].map(rect => rect.top)).size !== 1) split.push(match[0]);
+      let word = '', firstY;
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.parentElement.closest('rt,rp')) continue;
+        for (const match of node.data.matchAll(/./gu)) {
+          const char = match[0];
+          if (/\s/u.test(char)) { word = ''; continue; }
+          const range = document.createRange();
+          range.setStart(node, match.index);
+          range.setEnd(node, match.index + char.length);
+          const rect = range.getBoundingClientRect();
+          const y = rect.top + rect.height / 2;
+          if (!word) firstY = y;
+          word += char;
+          if (!rect.height || Math.abs(y - firstY) > rect.height / 2) split.push(word);
+        }
       }
       return { title: el.textContent, split, overflow: el.scrollWidth - el.clientWidth };
     }));
