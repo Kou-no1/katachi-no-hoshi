@@ -73,18 +73,6 @@ function stepChoices(topic: string) {
       historyForStep(step) + '</span><span aria-hidden="true">→</span></a>').join('') + '</div></div>';
 }
 const historySlot = (topic: string) => topic === 'school' ? '' : '<span class="r01g-topic-history" data-r01-topic-history="' + esc(topic) + '" hidden></span>';
-/** A direct, read-only home entrance to the existing nine-topic guide. */
-export function homeTopics(): string {
-  return '<section class="r01g r01g-entry r01g-home" aria-labelledby="home-foundations">' +
-    '<div class="r01g-home-heading"><div><h2 id="home-foundations">きほんから えらぼう</h2>' +
-    '<p>きになる えを おしてね。どこからでも はじめられるよ。</p></div>' +
-    link('#check', 'えらびかたを みる') + '</div><div class="r01g-home-grid">' +
-    R01_TOPICS.map(topic => '<a class="r01g-home-card" data-r01-home-topic="' + topic.id +
-      '" href="#check/' + topic.id + '">' + art(topic) +
-      '<span><strong>' + esc(topic.title) + '</strong><span>' + esc(homeActions[topic.id]) +
-      '</span>' + historySlot(topic.id) + '</span><span class="r01g-home-arrow" aria-hidden="true">→</span></a>').join('') +
-    '</div></section>'+courseRecommendationPanel()+'<p class="r01g-parent-entry"><a class="r01g-link" data-r01-parent-entry href="#records">保護者の方へ：学習状況を見る →</a></p>';
-}
 export function guideEntry(unit = ''): string {
   const topic=Object.hasOwn(GUIDE_UNIT_TOPICS,unit)?GUIDE_UNIT_TOPICS[unit]:'';
   return '<section class="r01g-entry" aria-label="学び直し"><div><small>図形の きほんから</small><h2>どこから はじめる？</h2><p>点と線、左右、回転、立体。気になるところから、いつでも学び直せるよ。</p></div>'+link(topic?'#check/'+topic:'#check',topic?'この学習の きほんへ':'学び直しナビを ひらく','r01g-primary')+'</section>';
@@ -163,5 +151,5 @@ export function guidePage(filter = '',paper: string|null = null): string {
       '</details></section><nav class="r01g-footer" aria-label="ほかの教材">' + link('#check', 'ほかの きほんへ') +
       link('#home', 'ホームへ') + '</nav></section>';
   }
-  return '<section class="r01g" data-r01-guide="index"><h1>どこから はじめる？</h1><p>気になる図をえらんでね。見る、動かす、紙にかく。どこからでも始められるよ。</p>'+ (filter?'<p class="r01g-note" role="status">その学習の入口は見つからなかったよ。ここからえらんでね。</p>':'')+'<div class="r01g-grid">'+R01_TOPICS.map(t=>'<a class="r01g-card" data-r01-topic="'+t.id+'" href="#check/'+t.id+'">'+art(t)+'<span><strong>'+esc(t.title)+'</strong><span>'+esc(t.brief)+'</span></span><span class="r01g-arrow" aria-hidden="true">→</span></a>').join('')+'</div>'+courseRecommendationPanel()+courseEntry()+motionEntry()+deepEntry()+'<nav class="r01g-footer" aria-label="ほかの学び方">'+link('#courses','学年・科目から')+link('#home','ホームで つづきから')+link('./r01-paper/index.html','プリント工房')+'</nav><details class="r01g-real"><summary>おうちの方・先生へ</summary><p>基礎から学び直すための入口です。課題の順は目安で、年齢・学年で利用を制限しません。新しい能力評価や診断、記録の移行は行いません。既存のデジタル教材と紙の練習をつなぎます。</p></details></section>';
+  return '<section class="r01g" data-r01-guide="index"><h1>どこから はじめる？</h1><p>気になる図をえらんでね。見る、動かす、紙にかく。どこからでも始められるよ。</p>'+ (filter?'<p class="r01g-note" role="status">その学習の入口は見つからなかったよ。ここからえらんでね。</p>':'')+'<h2 id="home-foundations" tabindex="-1">きほんから えらぼう</h2><div class="r01g-grid r01g-home">'+R01_TOPICS.map(t=>'<a class="r01g-card" data-r01-topic="'+t.id+'" data-r01-home-topic="'+t.id+'" href="#check/'+t.id+'">'+art(t)+'<span><strong>'+esc(t.title)+'</strong><span>'+esc(t.brief)+'</span><span>'+esc(homeActions[t.id])+'</span>'+historySlot(t.id)+'</span><span class="r01g-arrow" aria-hidden="true">→</span></a>').join('')+'</div><p class="r01g-parent-entry"><a class="r01g-link" data-r01-parent-entry href="#records">保護者の方へ：学習状況を見る →</a></p>'+courseRecommendationPanel()+courseEntry()+motionEntry()+deepEntry()+'<nav class="r01g-footer" aria-label="ほかの学び方">'+link('#courses','学年・科目から')+link('#home','ホームで つづきから')+link('./r01-paper/index.html','プリント工房')+'</nav><details class="r01g-real"><summary>おうちの方・先生へ</summary><p>基礎から学び直すための入口です。課題の順は目安で、年齢・学年で利用を制限しません。新しい能力評価や診断、記録の移行は行いません。既存のデジタル教材と紙の練習をつなぎます。</p></details></section>';
 }

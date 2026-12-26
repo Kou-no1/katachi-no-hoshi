@@ -1,5 +1,5 @@
 import { mountCutPlay } from './cut-play';
-import { cardHome } from './home-cards';
+import { cardHome, cardIndex } from './home-cards';
 import { mountHomePreferences } from './home-preferences';
 import { guideEntry, guidePage, GUIDE_UNIT_TOPICS } from './r01-guide';
 import './r01-guide.css';
@@ -41,6 +41,7 @@ import { readProgress } from '../storage';
 
 export const sections: Record<string, string> = {
   home: 'ホーム',
+  index: 'ぜんぶの 教材',
   courses: '学年・科目',
   skills: '図形の力',
   lessons: '動く図形図鑑',
@@ -106,7 +107,8 @@ function paperStudioEntry(topic = '') {
   const query = Object.hasOwn(topics, topic) ? '?unit=' + topics[topic] : '';
   return '<section class="panel" aria-label="紙の教材"><h2>図形のプリント工房</h2><p>先生・おうちの方へ。基礎A・復習B、点と線から展開図まで6系統の図入りA4プリントを選べます。</p><a class="button button-primary" style="min-height:48px;display:inline-flex;align-items:center;max-width:100%;white-space:normal" href="./r01-paper/index.html' + query + '">プリント工房をひらく</a></section>';
 }
-function home() { return cardHome(prefs) + paperStudioEntry(); }
+function home() { return cardHome(prefs); }
+function allMaterials() { return cardIndex(prefs) + paperStudioEntry(); }
 function animalIndex() {
   const levels = WORDS.levelNames.map((name, index) => {
     const cards = SILHOUETTES.filter((picture) => picture.level === index + 1).map(
@@ -321,6 +323,7 @@ export function mountIndex(host: HTMLElement, section: string, filter: string, p
     stopHero();
     let html: string;
     if (section === 'home') html = home();
+    else if(section === 'index') html = allMaterials();
     else if (section === 'unit') html = unit(filter);
     else if (section === 'lessons') html = lessons(filter);
     else if (section === 'labs') html = labs();
@@ -385,6 +388,19 @@ export function mountIndex(host: HTMLElement, section: string, filter: string, p
           const links=after.querySelectorAll<HTMLElement>('a,button,summary');
           const target=Array.from(links).find(el=>el.getAttribute('href')===active.getAttribute('href'))??links[index]??links[0];
           target?.focus({preventScroll:true});
+        }
+      }
+      if(section==='home'){
+        const current=host.querySelector('.home-compact'), updated=template.content.querySelector('.home-compact');
+        if(current&&updated&&current.classList.contains('is-returning')!==updated.classList.contains('is-returning')){
+          const returning=updated.classList.contains('is-returning');
+          current.classList.toggle('is-returning',returning);
+          const daily=current.querySelector('.home-learning'), cut=current.querySelector('.cut-play');
+          const video=current.querySelector('.home-video'), growth=current.querySelector('.home-growth');
+          const active=document.activeElement;
+          if(daily&&cut)current.insertBefore(returning?daily:cut,returning?cut:daily);
+          if(video&&growth)current.insertBefore(returning?growth:video,returning?video:growth);
+          if(active instanceof HTMLElement&&current.contains(active))active.focus({preventScroll:true});
         }
       }
       window.scrollTo(x,y);

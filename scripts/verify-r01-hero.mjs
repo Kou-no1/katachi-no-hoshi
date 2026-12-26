@@ -89,7 +89,7 @@ async function makePage(mount, { width = 390, size = 'standard', reducedMotion =
   const response = await page.goto(origin + mount + '#home');
   assert.equal(response.status(), 200);
   await settled(page);
-  await page.locator('[data-r01-home-topic="lines"]').waitFor({ state: 'visible' });
+  await page.locator('[data-home-entrance]').first().waitFor({ state: 'visible' });
   await page.evaluate(async () => { await document.fonts.ready; });
   return { context, page, videoRequests, expectedFailures };
 }
@@ -132,19 +132,18 @@ async function layout(page, width, size) {
   assert.equal(await page.locator('.mission-strip h1').count(), 0);
   assert.equal(await plainText(page.locator('.mission-strip h2')), 'きょうの おだい');
   assert.equal(await page.locator('html').getAttribute('data-text-size'), size);
-  assert.equal(await page.locator('[data-hero-start]').getAttribute('aria-controls'), 'home-foundations');
+  assert.equal(await page.locator('[data-hero-start]').getAttribute('href'), '#check');
   assert.equal(await page.locator('.home-hero-school').getAttribute('href'), '#courses');
   assert.equal(await page.locator('.home-hero-art').getAttribute('aria-hidden'), 'true');
   assert.equal(await page.locator('.home-hero-art > picture > img').getAttribute('src'), './media/hero/katachi-hero-desktop.webp');
   assert.equal(await page.locator('.home-hero-art > picture > source').getAttribute('srcset'), './media/hero/katachi-hero-mobile.webp');
   assert.equal(await page.locator('.home-hero-art > picture > source').getAttribute('media'), '(max-width: 47.99rem)');
-  assert.deepEqual(await page.locator('[data-r01-home-topic]').evaluateAll(items => items.map(el => el.dataset.r01HomeTopic)), topics);
-  assert.deepEqual(await page.locator('[data-material]').evaluateAll(items => items.map(el => el.dataset.material).filter(id => !id.startsWith('film-')).sort()), [...materials].sort(), 'all twelve original materials remain');
+  assert.deepEqual(await page.locator('[data-home-entrance]').evaluateAll(items=>items.map(el=>el.getAttribute('href'))), ['#check','#courses','#labs','#lessons']);
   assert.ok(await page.evaluate(() => {
-    const selectors = ['[data-home-hero]', '.home-hero-actions', '.r01g-home', '.mission-strip', '.home-growth', '[data-material]'];
+    const selectors = ['.atlas-resume','.home-learning','.cut-play','.home-entrances','.home-growth','.home-video','.home-index-link'];
     const elements = selectors.map(selector => document.querySelector(selector));
     return elements.every(Boolean) && elements.slice(1).every((element, i) => elements[i].compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
-  }), 'hero, actions, topics, learning status and original materials keep the intended order');
+  }), 'returning home shows resume, mission, play, entrances, growth, video and index in order');
   const geometry = await page.evaluate(() => {
     const rect = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; };
     const hero = document.querySelector('[data-home-hero]');
@@ -157,7 +156,7 @@ async function layout(page, width, size) {
   if (width < 768) assert.ok(geometry.copy.bottom <= geometry.art.y + 1, 'mobile copy is in normal flow above the artwork: ' + JSON.stringify(geometry));
   else assert.ok(geometry.copy.right <= geometry.art.x + 1, 'desktop copy stays left of the artwork region: ' + JSON.stringify(geometry));
   await fits(page, '.home-hero-actions > button, .home-hero-actions > a', width);
-  await fits(page, '[data-r01-home-topic]', width);
+  await fits(page, '[data-home-entrance]', width);
   return geometry;
 }
 
@@ -180,6 +179,7 @@ async function still(page, noSource = false) {
 }
 
 async function playing(page, mount, width) {
+  await page.locator("[data-home-hero]").scrollIntoViewIfNeeded();
   const format = await page.locator('[data-hero-video]').evaluate(video => video.canPlayType('video/webm; codecs="vp9"') ? 'webm' : 'mp4');
   const filename = 'katachi-hero-' + (width < 768 ? 'mobile' : 'desktop') + '.' + format;
   const expected = origin + mount + 'media/hero/' + filename;
@@ -252,32 +252,27 @@ async function controls(page, on, disabled = false) {
 async function installCounters(page) {
   await page.evaluate(() => {
     if (window.__heroQa) return;
-    window.__heroQa = { motion: 0, scroll: 0 };
+    window.__heroQa = { motion: 0, navigation: 0 };
     window.addEventListener('card-motion-change', () => { window.__heroQa.motion++; });
-    const scroll = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = function (...args) {
-      if (this.id === 'home-foundations') window.__heroQa.scroll++;
-      return scroll.apply(this, args);
-    };
+    window.addEventListener('hashchange', () => { if(location.hash==='#check')window.__heroQa.navigation++; });
   });
 }
 
 async function primaryAction(page) {
   await installCounters(page);
-  const before = await savedState(page), hash = new URL(page.url()).hash;
-  const calls = await page.evaluate(() => window.__heroQa.scroll);
+  const before = await savedState(page), calls = await page.evaluate(() => window.__heroQa.navigation);
   await page.locator('[data-hero-start]').click();
-  await page.waitForFunction(() => {
-    const heading = document.querySelector('#home-foundations'), box = heading?.getBoundingClientRect();
-    return document.activeElement === heading && box.top >= -1 && box.bottom <= innerHeight + 1 && scrollY > 0;
-  });
-  assert.equal(await page.evaluate(() => window.__heroQa.scroll), calls + 1, 'one primary activation scrolls once');
-  assert.equal(new URL(page.url()).hash, hash, 'primary action keeps the SPA route unchanged');
+  await page.waitForURL(u=>u.hash==='#check');
+  await page.waitForFunction(()=>document.activeElement?.id==='home-foundations');
+  assert.equal(await page.evaluate(() => window.__heroQa.navigation), calls+1, 'one activation navigates once');
+  assert.deepEqual(await page.locator('[data-r01-home-topic]').evaluateAll(items => items.map(el => el.dataset.r01HomeTopic)), topics);
+  await fits(page,'[data-r01-home-topic]',(await page.viewportSize()).width);
+  await page.locator('.r01g-footer a[href="#home"]').click(); await settled(page);
   assert.deepEqual(await savedState(page), before, 'choosing a topic area changes no saved state');
 }
-
 async function topicRoundTrip(page, mount) {
   const before = await savedState(page);
+  await page.locator('[data-hero-start]').click();
   await page.locator('[data-r01-home-topic="rotate"]').click();
   await page.waitForURL(origin + mount + '#check/rotate');
   await page.locator('[data-r01-guide="detail"] [data-r01-start="rotate"]').waitFor({ state: 'visible' });
@@ -303,6 +298,9 @@ async function layoutSuite(mount, width, size) {
       await page.locator('[data-home-hero]').screenshot({ path: join(output, name + '-hero.png') });
     }
     await primaryAction(page);
+    await page.locator('.home-index-link').click(); await page.locator('#home-choices').waitFor();
+    assert.deepEqual(await page.locator('[data-material]').evaluateAll(items => items.map(el => el.dataset.material).filter(id => !id.startsWith('film-')).sort()), [...materials].sort(), 'all twelve original materials remain');
+    await page.locator('#backlinks a[href="#home"]').click(); await settled(page);
     if (width === 390) await topicRoundTrip(page, mount);
     if (width === 320 && size === 'large') {
       await top(page);
@@ -338,9 +336,9 @@ async function motionSuite(mount) {
     await playing(page, mount, 1280);
     await controls(page, true);
     assert.equal(await page.evaluate(() => window.__heroQa.motion), 2, 'each click dispatches exactly one global change');
-    await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await top(page);
     await still(page);
-    assert.ok(await page.locator('[data-home-hero]').evaluate(el => el.getBoundingClientRect().bottom <= 0), 'hero is outside the viewport');
+    assert.ok(await page.locator('[data-home-hero]').evaluate(el => el.getBoundingClientRect().top >= innerHeight), 'hero is outside the viewport');
     await top(page);
     await playing(page, mount, 1280);
     for (const width of [390, 768]) {
@@ -391,12 +389,14 @@ async function remountSuite(mount) {
     for (const [grade, skill] of [['数学C', 'REASON'], ['', '']]) {
       const oldVideo = await page.locator('[data-hero-video]').elementHandle();
       detached.push(oldVideo);
+      await page.locator('.home-index-link').click(); await page.locator('#home-choices').waitFor();
       const preferences = page.locator('[data-home-preferences]');
       if (!await preferences.evaluate(el => el.open)) await page.locator('[data-home-preferences] > summary').click();
       assert.equal(await preferences.evaluate(el => el.open), true, 'preferences are open before selecting the next setting');
       await page.locator('[data-home-pref="grade"][value="' + grade + '"]').check();
       await page.locator('[data-home-pref="skill"][value="' + skill + '"]').check();
       await page.locator('[data-home-pref-save]').click();
+      await page.locator('#backlinks a[href="#home"]').click();
       await settled(page);
       assert.equal(await page.locator('[data-home-hero]').count(), 1);
       assert.deepEqual(await oldVideo.evaluate(video => ({ connected: video.isConnected, paused: video.paused, source: video.getAttribute('src') })), { connected: false, paused: true, source: null }, 'old hero is detached and its media is released');
@@ -437,6 +437,7 @@ async function fallbackSuite(mount) {
   try {
     const before = await savedState(failed.page);
     await imageReady(failed.page, mount, 1280);
+    await failed.page.locator('[data-home-hero]').scrollIntoViewIfNeeded();
     await failed.page.waitForFunction(() => !!document.querySelector('[data-hero-video]')?.error);
     await still(failed.page);
     assert.ok(failed.expectedFailures.length > 0, 'the case actually received its deliberate movie HTTP failure');
@@ -464,7 +465,10 @@ async function fallbackSuite(mount) {
     await imageReady(offline.page, mount, 390);
     assert.deepEqual(offline.videoRequests, [], 'offline home does not attempt to fetch a movie');
     await primaryAction(offline.page);
+    await offline.page.locator('[data-hero-start]').click();
+    await offline.page.locator('[data-r01-guide="index"]').waitFor();
     assert.equal(await offline.page.locator('[data-r01-home-topic]').count(), 9);
+    await offline.page.locator('.r01g-footer a[href="#home"]').click(); await settled(offline.page);
     assert.deepEqual(without(await savedState(offline.page), [motionKey]), without(before, [motionKey]), 'offline actions preserve learning data');
     report(labelOf(mount) + ' unavailable video and offline transition retain the decoded picture and working actions');
   } finally { await offline.context.close(); }

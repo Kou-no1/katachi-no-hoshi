@@ -44,7 +44,9 @@ const server = createServer(async (req, res) => {
 await new Promise((ok, fail) => { server.once('error', fail); server.listen(0, '127.0.0.1', ok); });
 const origin = 'http://127.0.0.1:' + server.address().port;
 const report = (name, detail = {}) => { results.push({ name, ...detail }); console.log('PASS ' + name); };
-const settled = (p) => p.locator('[data-r01-home-topic="lines"]').waitFor({ state: 'visible' });
+const settled = (p) => p.locator('.home-entrances').waitFor({ state: 'visible' });
+const check = async p => { await p.locator('.home-entrances a[href="#check"]').click(); await p.locator('[data-r01-guide="index"]').waitFor(); };
+const index = async p => { await p.locator('.home-index-link').click(); await p.locator('#home-choices').waitFor(); };
 const savedState = (p) => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])));
 const materialOrder = (p) => p.locator('[data-material]').evaluateAll(items => items.map(e => e.dataset.material).filter(id => !id.startsWith('film-')));
 const plainText = (locator) => locator.evaluate(el => { const copy = el.cloneNode(true); copy.querySelectorAll('rt,rp').forEach(e => e.remove()); return copy.textContent; });
@@ -94,6 +96,12 @@ async function layoutSuite(mount, width, size) {
   const label = (mount === '/' ? 'root' : 'nested') + '-' + width + '-' + size;
   const { context, page } = await makePage(mount, width, size);
   try {
+    assert.equal(await page.locator('.home-growth-empty').count(), 1);
+    assert.equal(await page.locator('.home-growth-latest').count(), 0, 'new learner has no invented achievement');
+    assert.equal(await page.locator('.home-growth a[href="./r01-course/index.html?view=records"]').count(), 1);
+    if (width === 390 || width === 1280)
+      await page.screenshot({ path: join(output, label + '-home-top.png') });
+    await check(page);
     const cards = page.locator('[data-r01-home-topic]');
     assert.deepEqual(await cards.evaluateAll(items => items.map(e => e.dataset.r01HomeTopic)), topics);
     assert.deepEqual(await cards.evaluateAll(items => items.map(e => e.getAttribute('href'))), topics.map(id => '#check/' + id));
@@ -102,15 +110,12 @@ async function layoutSuite(mount, width, size) {
       const image = await card.locator('svg').boundingBox();
       assert.ok(image && image.width >= 40 && image.height >= 35, 'topic has a visible diagram');
     }
-    assert.deepEqual((await materialOrder(page)).sort(), [...materials].sort(), 'all original activities appear exactly once');
     assert.equal(await page.locator('html').getAttribute('data-text-size'), size);
     await fits(page, '[data-r01-home-topic]', width);
-    assert.equal(await page.locator('.home-growth-empty').count(), 1);
-    assert.equal(await page.locator('.home-growth-latest').count(), 0, 'new learner has no invented achievement');
-    assert.equal(await page.locator('.home-growth a[href="./r01-course/index.html?view=records"]').count(), 1);
-    if (width === 390 || width === 1280)
-      await page.screenshot({ path: join(output, label + '-home-top.png') });
     await page.locator('.r01g-home').screenshot({ path: join(output, label + '-topics.png') });
+    await page.locator('.r01g-footer a[href="#home"]').click(); await settled(page);
+    await index(page);
+    assert.deepEqual((await materialOrder(page)).sort(), [...materials].sort(), 'all original activities appear exactly once');
     await page.locator('[data-home-preferences] > summary').click();
     assert.equal(await page.locator('[data-home-preferences] select').count(), 0);
     await fits(page, '.home-pref-option', width);
@@ -127,6 +132,7 @@ async function topicHistorySuite(mount) {
   const row=(id,step,seed,flags={})=>({version:1,id,step,seed,started:1,updated:2,hint:false,support:false,wrong:false,reveal:false,complete:true,...flags});
   let writer;
   try {
+    await check(page);
     assert.equal(await page.locator('[data-r01-topic-history]:visible').count(),0,'no invented history');
     const recommendation=page.locator('[data-r01-recommend]');
     const suggested=page.locator('[data-r01-recommend-slot]:visible');
@@ -154,17 +160,17 @@ async function topicHistorySuite(mount) {
     await fits(page,'[data-r01-home-topic]',320);
     await page.locator('.r01g-home').screenshot({path:join(output,label+'-topic-history-320-large.png')});
     const before=await savedState(page);
-    await page.locator('.r01g-home-heading a[href="#check"]').click();
+    await page.locator('.r01g-footer a[href="#home"]').click(); await settled(page); await check(page);
     await page.locator('[data-r01-guide="index"]').waitFor();
     await page.locator('[data-r01-recommend-slot="0"]').waitFor({state:'visible'});
     assert.equal(await page.locator('[data-r01-recommend-slot="0"]').getAttribute('href'),'./r01-course/index.html?topic=mirror&step=mirror');
-    await page.locator('.r01g-footer a[href="#home"]').click();await settled(page);
+    await page.locator('.r01g-footer a[href="#home"]').click();await settled(page); await check(page);
     assert.deepEqual(await savedState(page),before);
     await page.locator('[data-r01-home-topic="rotate"]').click();
     await page.locator('[data-r01-guide="detail"]').waitFor();
     assert.match(await slot('rotate').textContent(),/やりなおしで できた/);
     await page.locator('.r01g-footer a[href="#home"]').click();
-    await settled(page);
+    await settled(page); await check(page);
     assert.deepEqual(await savedState(page),before,'history viewing never writes learning credit');
     // The existing reset generation is authoritative, even if old keys remain.
     await writer.evaluate(reset=>localStorage.setItem(reset,'qa-reset-generation'),reset);
@@ -183,7 +189,7 @@ async function topicHistorySuite(mount) {
     await writer.evaluate(({prefix,direct})=>localStorage.setItem(prefix+direct.id,JSON.stringify(direct)),{prefix,direct});
     await recommendation.waitFor({state:'hidden'});
     const saved=await savedState(page);
-    await page.reload();await settled(page);
+    await page.reload();await page.locator('[data-r01-guide="index"]').waitFor();
     assert.equal(await slot('net').getAttribute('data-result'),'direct');
     assert.deepEqual(await savedState(page),saved,'reload does not alter existing journal');
     report(label+' topic journal: actual step, support/reveal/retry, reset epoch, cross-tab refresh, optional recommendations, 320px large and no writes');
@@ -199,6 +205,7 @@ async function parentDashboardSuite(mount,width,size){
  let writer;
  try{
   const before=await savedState(page);
+  await check(page);
   const entrance=page.locator('[data-r01-parent-entry]');
   assert.equal(await entrance.getAttribute('href'),'#records');
   await fits(page,'[data-r01-parent-entry]',width);
@@ -242,6 +249,7 @@ async function navigationSuite(mount) {
   try {
     const before = await savedState(page);
     for (const id of topics) {
+      await check(page);
       await page.locator('[data-r01-home-topic="' + id + '"]').click();
       await page.waitForURL(origin + mount + '#check/' + id);
       await page.locator('[data-r01-guide="detail"]').waitFor();
@@ -259,6 +267,7 @@ async function preferencesSuite(mount) {
   const label = mount === '/' ? 'root' : 'nested';
   const { context, page } = await makePage(mount, mount === '/' ? 390 : 768);
   try {
+    await index(page);
     const initial = await savedState(page), order = await materialOrder(page);
     await page.locator('[data-home-preferences] > summary').click();
     const auto = page.locator('[data-home-pref="grade"][value=""]');
@@ -280,7 +289,7 @@ async function preferencesSuite(mount) {
     const afterApply = await savedState(page);
     delete afterApply[prefKey];
     assert.deepEqual(afterApply, initial, 'only preferences change on apply');
-    await page.reload(); await settled(page);
+    await page.reload(); await page.locator("#home-choices").waitFor();
     assert.ok(await page.locator('[data-home-pref="grade"][value="数学C"]').isChecked());
     assert.ok(await page.locator('[data-home-pref="skill"][value="REASON"]').isChecked());
     assert.equal((await materialOrder(page))[0], 'vector');
@@ -291,7 +300,7 @@ async function preferencesSuite(mount) {
     assert.deepEqual(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), prefKey), { grade: '', skill: '' });
     assert.deepEqual(await materialOrder(page), order, 'automatic choice restores the default recommendation order');
     await page.evaluate(key => localStorage.setItem(key, JSON.stringify({ grade: 'constructor', skill: '__proto__' })), prefKey);
-    await page.reload(); await settled(page);
+    await page.reload(); await page.locator("#home-choices").waitFor();
     assert.ok(await page.locator('[data-home-pref="grade"][value=""]').isChecked());
     assert.ok(await page.locator('[data-home-pref="skill"][value=""]').isChecked());
     assert.deepEqual(await materialOrder(page), order, 'unknown stored preference falls back safely');
@@ -347,11 +356,54 @@ async function growthSuite(mount) {
   } finally { await opened.context.close(); }
 }
 
+async function compactHomeSuite(mount,width,height,returning) {
+  const {context,page}=await makePage(mount,width,'standard',returning?[episode(1)]:[]);
+  const label=(mount==='/'?'root':'nested')+'-v069b-'+width+'-'+(returning?'returning':'first');
+  try {
+    await page.setViewportSize({width,height});
+    await page.evaluate(async()=>{await document.fonts.ready;await document.querySelector('[data-home-hero] picture img').decode();scrollTo(0,0)});
+    const expected=returning?['atlas-resume','home-learning','cut-play','home-entrances','home-growth','home-video','home-index-link']:['cut-play','home-learning','home-entrances','home-video','home-growth','home-index-link'];
+    assert.deepEqual(await page.locator('.home-compact > *').evaluateAll((els,classes)=>els.map(e=>classes.find(c=>e.classList.contains(c))),expected),expected);
+    assert.deepEqual(await page.locator('[data-home-entrance]').evaluateAll(els=>els.map(e=>e.getAttribute('href'))),['#check','#courses','#labs','#lessons']);
+    assert.equal(await page.locator('[data-r01-home-topic]').count(),0);
+    const selectors=returning?['.atlas-resume a','.mission-link']:['[data-cut-board]'];
+    for(const selector of selectors){
+      const b=await page.locator(selector).first().boundingBox();
+      assert.ok(b&&b.y>=0&&b.y+b.height<=height,selector+' within first screen '+JSON.stringify(b));
+    }
+    const metrics=await page.evaluate(()=>({height:document.documentElement.scrollHeight,controls:[...document.querySelectorAll('main a,main button,main summary')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').length}));
+    if(width===390&&!returning){
+      assert.ok(metrics.height<=3*height,JSON.stringify(metrics));
+      assert.ok(metrics.controls<=18,JSON.stringify(metrics));
+    }
+    await fits(page,'[data-home-entrance],.home-index-link,.mission-link,[data-cut-board]',width);
+    await page.screenshot({path:join(output,label+'.png'),fullPage:true});
+    if(!returning){
+      await page.locator('[data-cut-board]').focus();await page.keyboard.press('Enter');
+      assert.equal(await page.evaluate(()=>scrollY),0);
+    }
+    for(const hash of ['#check','#courses','#labs','#lessons']){
+      await page.locator('[data-home-entrance][href="'+hash+'"]').focus();await page.keyboard.press('Enter');
+      await page.waitForURL(u=>u.hash===hash);
+      await page.goto(origin+mount+'#home'); await settled(page);
+    }
+    const menu=page.locator('.sky-directory > summary');
+    if(await menu.isVisible())await menu.click();
+    const directory=page.locator('.sky-directory a[href="#index"]');
+    await directory.focus();await page.keyboard.press('Enter');
+    await page.waitForURL(u=>u.hash==='#index');await page.locator('#home-choices').waitFor();
+    assert.deepEqual((await materialOrder(page)).sort(),[...materials].sort());
+    await page.screenshot({path:join(output,label+'-index.png'),fullPage:true});
+    report(label+' exact order, first-screen actions, keyboard and complete directory',metrics);
+  }finally{await context.close();}
+}
+
 try {
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
   for (const mount of ['/', nested]) {
     for (const width of [320, 390, 768, 1280]) await layoutSuite(mount, width, 'standard');
     await layoutSuite(mount, 320, 'large');
+    for(const [w,h] of [[390,844],[820,1180],[1366,768]])for(const returning of [false,true])await compactHomeSuite(mount,w,h,returning);
     await navigationSuite(mount);
     await preferencesSuite(mount);
     await growthSuite(mount);

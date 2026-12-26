@@ -109,7 +109,7 @@ async function makePage(mount, width = 390, size = 'standard', rows = []) {
   }, { portalKey, recordPrefix, rows, size });
   const response = await page.goto(origin + mount + '#home');
   assert.equal(response.status(), 200);
-  await page.locator('[data-r01-home-topic="lines"]').waitFor({ state: 'visible' });
+  await page.locator('[data-home-entrance][href="#check"]').waitFor({ state: 'visible' });
   return { context, page };
 }
 
@@ -824,7 +824,7 @@ async function unpublishedWorkbookSuite(mount,width,size){
  page.on('request',r=>{if(/^https:\/\/note\.com\//.test(r.url()))external.push(r.url());});
  try{
   const before=await savedState(page);
-  for(const [hash,ready] of [['#home','[data-r01-home-topic]'],['#records','[data-r01-parent]'],['#check/rotate','[data-r01-guide="detail"]']]){
+  for(const [hash,ready] of [['#home','[data-home-entrance]'],['#records','[data-r01-parent]'],['#check/rotate','[data-r01-guide="detail"]']]){
    await page.goto(origin+mount+hash);await page.locator(ready).first().waitFor();
    assert.equal(await page.locator('[data-r01-paid-workbook],[data-r01-workbook-link]').count(),0);
    assert.equal(await page.locator('a[href^="https://note.com/"]').count(),0);
@@ -1330,13 +1330,13 @@ async function practiceReview(){
     };
     await answer(4);
     await page.clock.setFixedTime(new Date('2026-12-22T03:00:00Z'));
-    await page.goto(origin+nested+'#home');
+    await page.goto(origin+nested+'#index');
     const retry=page.locator('.atlas-more a[href="'+href+'"]');
     await retry.click();
     assert.equal(new URL(page.url()).hash,href);
     await answer(5);
-    await page.goto(origin+nested+'#home');
-    await page.locator('[data-r01-home-topic]').first().waitFor();
+    await page.goto(origin+nested+'#index');
+    await page.locator('#home-choices').waitFor();
     assert.equal(await retry.count(),0);
     assert.deepEqual(issues,[]);
     report('practice paper mistake, next-day review link and independent completion');
@@ -1547,6 +1547,8 @@ async function blockSecretsSuite(mount,width,size,hardware) {
       });
       await page.emulateMedia({forcedColors:'active',reducedMotion:'reduce'});
     }
+    await page.locator('.home-index-link').click();
+    await page.locator('[data-secret-entry]').waitFor();
     await fits(page,'[data-secret-entry]',width);
     await page.locator('[data-secret-entry]').press('Enter');
     const root=page.locator('[data-block-secrets]');
@@ -1908,6 +1910,8 @@ async function recommendationRouteSuite(mount) {
  const {context,page}=await makePage(mount,390,'standard',[row]);
  try {
   const before=await savedState(page);
+  await page.locator('[data-home-entrance][href="#check"]').click();
+  await page.locator('[data-r01-guide="index"]').waitFor();
   const rec=page.locator('[data-r01-recommend-slot="0"]');
   await rec.waitFor({state:'visible'});
   assert.equal(await rec.getAttribute('data-source-step'),'transform');
@@ -1976,6 +1980,7 @@ async function evidenceSuite(mount) {
     assert.equal(await history.getAttribute('data-result'),'supported','real supported success appears on the same topic guide');
     assert.match(await history.textContent(),/やりなおしで できた/);
     await page.locator('.r01g-footer a[href="#home"]').click();
+    await page.locator('[data-home-entrance][href="#check"]').click();
     await page.locator('[data-r01-home-topic="rotate"]').waitFor({state:'visible'});
     assert.equal(await page.locator('[data-r01-topic-history="rotate"]').getAttribute('data-result'),'supported');
     assert.deepEqual(await savedState(page),after,'viewing guide and home does not change the real saved observation');
