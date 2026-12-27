@@ -89,7 +89,7 @@ export function stepTitle(step: DailyStep) {
 }
 export function makePlan(
   history: readonly Episode[],
-  watched: readonly MovieVisit[],
+  _watched: readonly MovieVisit[],
   now: number,
   preference: { grade?: string; skill?: string } = {}
 ): DailyPlan {
@@ -102,7 +102,7 @@ export function makePlan(
     if (!seen.has(row.taskId)) seen.set(row.taskId, new Set());
     seen.get(row.taskId)!.add(row.seed);
   }
-  const claimed = (id: string, seed: string) => steps.some((s) => s.id === id && s.seed === seed);
+
   const masteredTier = new Map<string, number>();
   for (const e of history) {
     if (e.source === 'portal' && independentlySolved(e) && /^[0-7]$/.test(e.seed)) {
@@ -128,39 +128,10 @@ export function makePlan(
     }
     return Array.from({ length: count }, (_, i) => variant((day + i) % count));
   };
-  const available = (id: string, role?: 'basic' | 'check', relatedSeed?: string) => {
-    const task = families.get(id);
-    if (!task) return seen.has(id) || claimed(id, '') ? undefined : '';
-    for (const seed of allowedSeeds(id, role, relatedSeed)) {
-      if (!seen.get(id)?.has(seed) && !claimed(id, seed)) return seed;
-    }
-  };
-  function add(role: Role, id: string, seed = '') {
-    if (claimed(id, seed)) return false;
-    steps.push({ role, id, seed, status: 'ready' });
-    return true;
-  }
-  const due = dueFigures(history, now).filter(
+  // Reserve the first due figure before selecting a warm-up from the same pool.
+  const primary = dueFigures(history, now).find(
     (row) => byEligibleId.has(row.taskId) && row.version === (families.get(row.taskId)?.version ?? 1)
   );
-  const primary = due[0];
-  if (primary) {
-    const subject = TASK_BY_ID.get(primary.taskId)!;
-    const variant = available(primary.taskId, undefined, primary.seed);
-    if (variant !== undefined) add('related', primary.taskId, variant);
-    else {
-      const relation = eligible.find(
-        (t) =>
-          t.id !== primary.taskId &&
-          t.unit === subject.unit &&
-          t.skills.some((s) => subject.skills.includes(s)) &&
-          available(t.id) !== undefined
-      );
-      if (relation) add('related', relation.id, available(relation.id));
-    }
-    add('retry', primary.taskId, primary.seed);
-    if (steps.length < 2 && due[1]) add('retry', due[1].taskId, due[1].seed);
-  }
   const checked = history
     .filter((e) => e.checks && e.source === 'portal')
     .sort((a, b) => b.updatedAt - a.updatedAt);
@@ -213,50 +184,35 @@ export function makePlan(
     }))
     .sort((a, b) => b.weight - a.weight || a.rotate - b.rotate)
     .map((item) => item.task);
-  function fill(role: 'basic' | 'check', count: number, ordered = pool) {
-    for (const t of ordered) {
-      if (!count) break;
-      const seed = available(t.id, role);
-      if (seed === undefined || steps.some((s) => s.id === t.id)) continue;
-      if (role === 'basic' && t.level !== 'basic') continue;
-      if (role === 'check' && t.level === 'experience') continue;
-      if (add(role, t.id, seed)) count--;
-    }
-    // When every eligible diagram has already been seen, practise a known one.
-    // Keep its original identity so a correct response remains a retry.
-    for (const t of ordered) {
-      if (!count) break;
-      if (
-        steps.some((s) => s.id === t.id) ||
-        (role === 'basic' && t.level !== 'basic') ||
-        t.level === 'experience'
-      )
-        continue;
-      const candidates = families.has(t.id) ? allowedSeeds(t.id, role) : [''];
-      const seed = candidates.find((candidate) => seen.get(t.id)?.has(candidate));
-      if (seed !== undefined && add(role, t.id, seed)) count--;
+  const solved = new Set<string>();
+  for (const row of history) {
+    if (row.source !== 'portal' || !independentlySolved(row) ||
+        row.version !== (families.get(row.taskId)?.version ?? 1)) continue;
+    solved.add(row.taskId);
+  }
+
+  function pick(role: 'basic' | 'check') {
+    const choices = pool.filter(t => t.id !== primary?.taskId &&
+      !steps.some(step => step.id === t.id) &&
+      (role === 'basic' ? t.level === 'basic' : t.level !== 'experience'));
+    // Independent success selects familiar tasks. Any opening excludes that diagram
+    // until the eligible pool for this role runs out of unseen diagrams.
+    const passes = role === 'basic' ? ['familiar', 'unseen', 'known'] : ['unseen', 'known'];
+    for (const pass of passes) {
+      for (const { id } of choices) {
+        if (pass === 'familiar' && !solved.has(id)) continue;
+        const seeds = families.has(id) ? allowedSeeds(id, role) : [''];
+        const seed = seeds.find(value => pass === 'known' || !seen.get(id)?.has(value));
+        if (seed === undefined) continue;
+        steps.push({ role, id, seed, status: 'ready' });
+        return;
+      }
     }
   }
-  fill('basic', 2);
-  const topic =
-    steps
-      .slice()
-      .reverse()
-      .find((s) => s.role === 'basic') ?? steps[0];
-  const target = topic && TASK_BY_ID.get(topic.id);
-  const visited = new Set(watched.map((v) => v.id));
-  const film = MOVIES.map((movie, i) => ({
-    movie,
-    weight:
-      (movie.grade === grade ? 16 : 0) +
-      (movie.taskId === target?.id ? 24 : 0) +
-      (movie.unitId === target?.unit ? 6 : 0) +
-      (!visited.has(movie.id) ? 5 : 0) +
-      (focus && TASK_BY_ID.get(movie.taskId)?.skills.includes(focus) ? 4 : 0),
-    rotate: (i + day) % MOVIES.length,
-  })).sort((a, b) => b.weight - a.weight || a.rotate - b.rotate)[0]?.movie;
-  if (film) add('movie', film.id);
-  fill('check', 2, relatedChecks(pool, film));
+  pick('basic');
+  if (primary) steps.push({ role: 'retry', id: primary.taskId, seed: primary.seed, status: 'ready' });
+  else pick('check');
+  pick('check');
   return spaceRepeatedQuestions({ version: 1, day, steps });
 }
 

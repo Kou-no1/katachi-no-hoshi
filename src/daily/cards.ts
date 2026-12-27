@@ -12,6 +12,10 @@ const states = {
 };
 type CardState = keyof typeof states;
 
+export function shortDaily(plan: DailyPlan) {
+  return plan.steps.length <= 3 && plan.steps.every(step => step.role !== 'movie' && step.role !== 'related');
+}
+
 export function dailyProgress(plan: DailyPlan) {
   const done = plan.steps.filter(step => step.status === 'done').length;
   const total = plan.steps.length;
@@ -69,14 +73,18 @@ export function dailyCards(plan: DailyPlan) {
     ? remainingCount === 1 && featuredDeferred.role === 'movie'
       ? 'あとにした どうがが あるよ'
       : 'あとにした おだいが ' + remainingCount + 'こ あるよ'
-    : 'きょうのおだいを ぜんぶクリア！';
+    : shortDaily(plan) ? 'きょうの ' + plan.steps.length + 'こ、おしまい！' : 'きょうのおだいを ぜんぶクリア！';
   return (current
     ? '<ul class="daily-current" aria-label="いま やる おだい">' + card(current, 'current', currentIndex) + '</ul>'
     : '<section class="daily-now"><h2 data-route-heading tabindex="-1">' + result + '</h2>' +
       (featuredDeferred
         ? '<ul class="daily-current">' +
           card(featuredDeferred, 'skipped', plan.steps.indexOf(featuredDeferred)) + '</ul>'
-        : '<a class="button button-primary" href="#records">できた おだいを みる</a>') + '</section>') +
+        : shortDaily(plan)
+          ? '<div class="daily-finish"><a class="button button-primary" href="#home">ホームへ</a>' +
+            '<a class="button" href="#lessons">どうがを みる</a>' +
+            '<a class="button" href="#index">すきな おだいを えらぶ</a></div>'
+          : '<a class="button button-primary" href="#records">できた おだいを みる</a>') + '</section>') +
     (remaining
       ? '<section class="daily-card-group"><h2>おだいの いちらん</h2><ul class="daily-card-grid">' + remaining + '</ul></section>'
       : '');

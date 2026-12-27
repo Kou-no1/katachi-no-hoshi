@@ -277,3 +277,4 @@ button.daily-card-main {
 @media (max-width: 600px) {
  .daily-report .report-counters { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+.daily-finish { display: flex; flex-wrap: wrap; gap: var(--daily-space); }

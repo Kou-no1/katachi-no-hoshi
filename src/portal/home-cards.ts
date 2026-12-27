@@ -1,3 +1,4 @@
+import { shortDaily } from '../daily/cards';
 import {courseHref,readCourseAchievements,STEP_NAMES} from './r01-topic-history';
 import { cutPlay } from './cut-play';
 import { cardGrid, HOME_CARDS, type MaterialCard } from './material-cards';
@@ -86,7 +87,7 @@ function mission(plan: DailyPlan) {
   const deferred = pending ? undefined : deferredDailyStep(plan);
   const active = pending ?? deferred;
   const startLabel = pending
-    ? pending.status === 'opened' ? 'つづきを やる' : pending.role === 'movie' ? 'どうがを みる' : 'はじめる'
+    ? pending.status === 'opened' ? (shortDaily(plan) ? 'つづきから' : 'つづきを やる') : pending.role === 'movie' ? 'どうがを みる' : 'はじめる'
     : deferred ? deferredAction(deferred) : 'けっかを みる';
   return (
     '<section class="mission-strip"><div><h2>きょうの おだい</h2><p>' +

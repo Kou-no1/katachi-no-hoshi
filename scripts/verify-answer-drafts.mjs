@@ -1,3 +1,4 @@
+import { legacyDaily } from './legacy-daily.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
@@ -46,6 +47,9 @@ async function resume(page, id, selector) {
   const address = new URL(page.url()).hash;
   assert.ok(address.includes(id));
   const restarted = await reopen(page, '#home', width);
+  assert.equal(await restarted.locator('.mission-overview').innerText(), 'ぜんぶの おだいを みる');
+  const length = await restarted.evaluate(key => JSON.parse(localStorage.getItem(key)).steps.length, planKey);
+  if (length === 3) assert.match(await restarted.locator('.mission-link').innerText(), /つづきから/);
   await restarted.locator('.mission-link[href="#daily/start"]').tap();
   await restarted.locator(selector).waitFor();
   assert.equal(new URL(restarted.url()).hash, address);
@@ -54,9 +58,16 @@ async function resume(page, id, selector) {
   return restarted;
 }
 
-async function daily() {
+async function daily(legacy) {
   const square = 'el-split-shape', tiles = 'el-missing-tiles', triangle = 'preschool-P01-03';
-  let page = await open('#daily');
+  const storage = legacy ? { origins: [{ origin: new URL(base).origin,
+    localStorage: [{ name: planKey, value: JSON.stringify(legacyDaily) }] }], cookies: [] } : undefined;
+  let page = await open('#daily', storage);
+  if (!legacy) {
+    const plan = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), planKey);
+    assert.deepEqual(plan.steps.map(s => s.role), ['basic', 'check', 'check']);
+    assert.match(await page.locator('.daily-heading h1').innerText(), /^きょうの おだい$/);
+  }
   const squareChoice = '.el-controls [data-choice="B"]';
   await current(page, square);
   await page.locator(squareChoice).tap();
@@ -69,7 +80,7 @@ async function daily() {
   assert.equal(await page.locator('[data-number]').inputValue(), '2');
   await page.locator('[data-act="submit"]').tap();
   await page.locator('[data-clear-next]').tap();
-  await page.locator('[data-film="daily-exit"]').tap();
+  if (legacy) await page.locator('[data-film="daily-exit"]').tap();
   const triangleChoice = '[data-play="choice"][data-value="0"]';
   await page.locator(triangleChoice).tap();
   page = await resume(page, triangle, triangleChoice);
@@ -80,6 +91,13 @@ async function daily() {
     ['done', 'done', 'done']);
   await page.locator('.back-to-daily').tap();
   assert.equal(await page.locator(meter).evaluate(element => element.value), 3);
+  if (!legacy) {
+    assert.equal(await page.locator('.daily-now h2').innerText(), 'きょうの 3こ、おしまい！');
+    assert.deepEqual(await page.locator('.daily-finish a').evaluateAll(links => links.map(a => a.hash)), ['#home', '#lessons', '#index']);
+    assert.deepEqual(await page.locator('.daily-finish a').allInnerTexts(), ['ホームへ', 'どうがを みる', 'すきな おだいを えらぶ']);
+    await page.locator('.daily-finish a[href="#lessons"]').tap();
+    await page.waitForURL(url => url.hash === '#lessons');
+  }
   await page.close();
 }
 
@@ -105,7 +123,8 @@ async function standalone() {
 }
 
 try {
-  await daily();
+  await daily(true);
+  await daily(false);
   await standalone();
   assert.deepEqual(errors, [], 'no application exceptions');
   console.log('Passed: close and reopen with daily selections and numeric answers, then grade manually; print round trip, seed isolation and cleared answers.');

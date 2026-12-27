@@ -98,28 +98,91 @@ describe('generated diagrams and individual review', () => {
       expect(dueFigures(p.history(), at(next + 1)).some((e) => e.seed === '0')).toBe(false);
     }
   });
-  it('inserts another activity between a new tile diagram and the exact tile diagram due for review', () => {
+  it.each(['supported', 'corrected'] as const)('avoids previously opened basic/check figures over 60 days (%s)', mode => {
+    const p = make();
+    p.open(family.id, { level: 'basic', at: at(0) });
+    const example = p.history()[0];
+    const history: Episode[] = [];
+    const opened = new Set<string>();
+    const tasks = new Set<string>();
+    let repeats = 0, retries = 0;
+    for (let day = 0; day < 60; day++) {
+      const now = at(day);
+      const plan = makePlan(history, [], now, { grade: '小1' });
+      expect(plan.steps).toHaveLength(3);
+      for (const { role, id, seed } of plan.steps) {
+        const key = id + '/' + seed;
+        if (role === 'retry') {
+          expect(opened.has(key)).toBe(true);
+          retries++;
+        } else {
+          expect(['basic', 'check']).toContain(role);
+          if (opened.has(key)) repeats++;
+        }
+        opened.add(key);
+        tasks.add(id);
+        history.push({
+          ...example, key: day + '/' + key, taskId: id, seed,
+          version: ELEMENTARY_TASKS.find(task => task.id === id)?.version ?? 1,
+          openedAt: now, updatedAt: now, checks: mode === 'supported' ? 1 : 2,
+          supported: mode === 'supported', firstCorrect: mode === 'supported', correct: true,
+          firstAnswer: mode === 'supported' ? '1' : '0', lastAnswer: '1',
+        });
+      }
+    }
+    expect(retries).toBe(59);
+    expect(opened.size).toBe(121); // Three new diagrams, then two new ones per day.
+    expect(repeats, mode + ' / ' + tasks.size + ' tasks').toBe(0);
+  });
+  it('excludes even unanswered figures when rebuilding a plan', () => {
+    const p = make();
+    const first = makePlan([], [], at(0));
+    for (const step of first.steps) p.open(step.id, { seed: step.seed, at: at(0) });
+    const next = makePlan(p.history(), [], at(0));
+    expect(next.steps).toHaveLength(3);
+    for (const step of next.steps) {
+      expect(first.steps.some(old => old.id === step.id && old.seed === step.seed)).toBe(false);
+    }
+  });
+  it('reserves the first due tile diagram and uses different warm-up and check tasks', () => {
     const p = make();
     const tile = 'el-missing-tiles';
     p.open(tile, { seed: '2', at: at(0), eligible: true, level: 'basic' });
     p.answer(tile, false, false, '0', { at: at(0) });
     const plan = makePlan(p.history(), [], at(2), { grade: '小1' });
-    expect(plan.steps.map((s) => s.role)).toEqual([
-      'related',
-      'basic',
-      'retry',
-      'basic',
-      'movie',
-      'check',
-      'check',
-    ]);
-    const [related, different, retry] = plan.steps;
+    expect(plan.steps.map(s => s.role)).toEqual(['basic', 'retry', 'check']);
+    const [different, retry, check] = plan.steps;
     expect(retry).toMatchObject({ id: tile, seed: '2' });
     expect(different.id).not.toBe(tile);
-    expect(related.id).toBe(tile);
-    expect(related.seed).not.toBe('2');
+    expect(check.id).not.toBe(tile);
+    expect(check.id).not.toBe(different.id);
     expect(stepHref(retry)).toContain('seed=2&view=check&daily=1');
     expect(new Set(plan.steps.map((s) => s.id + '/' + s.seed)).size).toBe(plan.steps.length);
+  });
+  it('starts with a different diagram from a familiar basic task before it becomes due', () => {
+    const p = make();
+    p.open('el-missing-tiles', { seed: '2', at: at(0), eligible: true, level: 'basic' });
+    p.answer('el-missing-tiles', true, false, '2', { at: at(0) });
+    const plan = makePlan(p.history(), [], at(0, 15), { grade: '小1' });
+    expect(plan.steps.map(s => s.role)).toEqual(['basic', 'check', 'check']);
+    expect(plan.steps[0].id).toBe('el-missing-tiles');
+    expect(plan.steps[0].seed).not.toBe('2');
+    expect(new Set(plan.steps.map(s => s.id)).size).toBe(3);
+  });
+  it('keeps the old seven-step schedule, including the related variant and exact retry', () => {
+    vi.stubGlobal('localStorage', new Store());
+    const plan: DailyPlan = { version: 1, day: localDay(at(1)), steps: [
+      { role: 'related', id: 'el-missing-tiles', seed: '1', status: 'ready' },
+      { role: 'basic', id: 'el-split-shape', seed: '3', status: 'ready' },
+      { role: 'retry', id: 'el-missing-tiles', seed: '2', status: 'ready' },
+      { role: 'basic', id: 'el-rectangle-area', seed: '1', status: 'ready' },
+      { role: 'movie', id: 'tile-gap', seed: '', status: 'ready' },
+      { role: 'check', id: 'preschool-P01-03', seed: '', status: 'ready' },
+      { role: 'check', id: 'preschool-P01-04', seed: '', status: 'ready' },
+    ] };
+    saveDaily(plan);
+    expect(reconcile(loadDaily()!, [], [])).toEqual(plan);
+    expect(plan.steps.every(s => stepTitle(s))).toBe(true);
   });
   it('spaces an existing plan around skipped activities and resumes each exact unsolved diagram', () => {
     const tile = 'el-missing-tiles';
@@ -165,7 +228,7 @@ describe('generated diagrams and individual review', () => {
     expect(first.lab).toBe('lesson');
     expect(stepTitle({ role: 'check', id: hidden.taskId, seed: '', status: 'opened' })).toBe('');
   });
-  it('schedules and completes four real review questions and a video after all diagrams were seen', () => {
+  it('uses known figures when exhausted and still completes a saved four-question and movie plan', () => {
     const p = make();
     p.open(family.id, { level: 'basic', at: at(0) });
     const example = p.history()[0];
@@ -182,11 +245,20 @@ describe('generated diagrams and individual review', () => {
           seed: generated ? String(i) : '',
         });
     }
-    const plan = makePlan(seen, [], at(1));
-    expect(plan.steps.map((s) => s.role)).toEqual(['basic', 'basic', 'movie', 'check', 'check']);
+    const exhausted = seen.map(row => ({ ...row, source: 'portal' as const,
+      checks: 1, firstCorrect: true, correct: true, supported: false, updatedAt: at(1) }));
+    const plan = makePlan(exhausted, [], at(1, 13));
+    expect(plan.steps.map(s => s.role)).toEqual(['basic', 'check', 'check']);
+    expect(new Set(plan.steps.map(s => s.id)).size).toBe(3);
+    const extra = TASKS.find(t => t.level === 'basic' && seen.some(e => e.taskId === t.id) &&
+      !plan.steps.some(s => s.id === t.id))!;
+    const legacy: DailyPlan = { ...plan, steps: [plan.steps[0],
+      { role: 'basic', id: extra.id, seed: seen.find(e => e.taskId === extra.id)!.seed, status: 'ready' },
+      { role: 'movie', id: 'tile-gap', seed: '', status: 'ready' }, ...plan.steps.slice(1)] };
+    expect(legacy.steps.map(s => s.role)).toEqual(['basic', 'basic', 'movie', 'check', 'check']);
     const views = [];
     const after = [...seen];
-    for (const step of plan.steps) {
+    for (const step of legacy.steps) {
       step.status = 'opened';
       step.startedAt = at(1);
       if (step.role === 'movie') views.push({ id: step.id, at: at(1, 13) });
@@ -205,7 +277,7 @@ describe('generated diagrams and individual review', () => {
         });
       }
     }
-    expect(reconcile(plan, after, views).steps.every((s) => s.status === 'done')).toBe(true);
+    expect(reconcile(legacy, after, views).steps.every((s) => s.status === 'done')).toBe(true);
     expect(learningReport(after, views, at(1, 14))).toMatchObject({
       fresh: 0,
       related: 0,
