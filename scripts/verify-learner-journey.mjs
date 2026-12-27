@@ -1,3 +1,4 @@
+import { legacyDaily } from './legacy-daily.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -198,11 +199,49 @@ async function watchDailyMovie(page) {
 }
 
 // Generate an ordinary learner's plan using a fixed local date.
-async function generatedMission(watchFilm) {
+async function rollover() {
+  const p = await openPage(390);
+  const key = 'katachi-planet:daily:v1';
+  const time = Date.parse('2026-12-04T12:00:00+09:00');
+  await p.clock.setFixedTime(time);
+  await goto(p, 'home');
+  await p.locator('.mission-link').waitFor();
+  const seven = structuredClone(legacyDaily);
+  seven.steps.unshift(
+    { role: 'related', id: 'el-rectangle-area', seed: '1', status: 'done', startedAt: time },
+    { role: 'retry', id: 'el-rectangle-area', seed: '0', status: 'done', startedAt: time }
+  );
+  for (const step of seven.steps.slice(2, -1)) Object.assign(step, { status: 'done', startedAt: time });
+  await p.evaluate(([key, plan]) => localStorage.setItem(key, JSON.stringify(plan)), [key, seven]);
+  await goto(p, 'daily');
+  await p.locator('.daily-current a').waitFor();
+  assert.deepEqual(await p.evaluate(k => JSON.parse(localStorage.getItem(k)), key), seven);
+  await p.locator('.daily-current a').click();
+  await p.locator('[data-play="choice"][data-value="0"]').click();
+  await p.locator('[data-play="check"]').click();
+  await p.locator(next).click();
+  await p.locator('.daily-now h2').waitFor();
+  await checkCounts(p, Array(7).fill('done'));
+  await p.clock.setFixedTime(time + 86400000);
+  await p.reload();
+  await p.locator('.daily-current a').waitFor();
+  const tomorrow = await p.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
+  assert.equal(tomorrow.day, seven.day + 1);
+  assert.equal(tomorrow.steps.length, 3);
+  assert.equal(new Set(tomorrow.steps.map(s => s.id)).size, 3);
+  assert.ok(tomorrow.steps.every(s => s.status === 'ready' && s.role !== 'movie'));
+  await p.close();
+}
+
+async function savedMovieMission(watchFilm) {
   const width = watchFilm ? 768 : 390;
   const height = watchFilm ? 1024 : 844;
   let p = await openPage(width, { viewport: { width, height }, isMobile: true });
   await p.clock.install({ time: new Date('2026-12-04T12:00:00+09:00') });
+  await p.addInitScript(plan => {
+    const key = 'katachi-planet:daily:v1';
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(plan));
+  }, legacyDaily);
   await goto(p, 'home');
   await p.locator('.mission-overview').tap();
   await p.locator('.daily-card[data-daily-state="current"] .daily-illustration').tap();
@@ -363,13 +402,14 @@ try {
   await mkdir(output, { recursive: true });
   await dailyJourney();
   await standalone();
-  await generatedMission(false);
-  await generatedMission(true);
+  await rollover();
+  await savedMovieMission(false);
+  await savedMovieMission(true);
   await repeatDailyLesson();
   await mixed();
   assert.deepEqual(failures, []);
   console.log(
-    'Passed: daily start, incorrect response, automatic and manual advance, pause, final summary, repeated family, saved growth, standalone and daily resume, generated daily missions with a deferred or fully watched film, Back and mixed practice.'
+    'Passed: daily start, incorrect response, automatic and manual advance, pause, final summary, repeated family, saved growth, standalone and daily resume, saved daily missions with a deferred or fully watched film, Back and mixed practice.'
   );
 } finally {
   await browser.close();

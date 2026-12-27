@@ -4,7 +4,7 @@ import { SKILLS, TASK_BY_ID, TASKS } from '../portal/catalog';
 import { SUBSKILL_TASKS, SUBSKILL_LABELS } from '../portal/subskills';
 import { loadDaily, localDay, movieViews, saveDaily, type DailyPlan } from './session';
 import { currentDailyStep, deferredDailyStep, makePlan, reconcile, stepHref, stepTitle } from './planner';
-import { dailyCards, dailyProgress } from './cards';
+import { shortDaily, dailyCards, dailyProgress } from './cards';
 import { learningReport } from './report';
 import {
   backupCounts,
@@ -59,7 +59,8 @@ export function mountDaily(host: HTMLElement): () => void {
   let displayed: DailyPlan;
   const render = () => {
     displayed = todayPlan();
-    host.innerHTML = '<article class="portal-page daily-page"><div class="daily-heading"><h1 data-route-heading tabindex="-1">きょうの おだい</h1>' +
+    host.innerHTML = '<article class="portal-page daily-page"><div class="daily-heading"><h1 data-route-heading tabindex="-1">' +
+      (shortDaily(displayed) ? 'すきな おだいを えらぶ' : 'きょうの おだい') + '</h1>' +
       dailyProgress(displayed) + '</div>' + dailyCards(displayed) +
       '<nav class="daily-footer" aria-label="きょうのおだいのリンク"><a class="button" href="#home">ホームへ</a>' +
       '<a class="button" href="#records">わたしの あしあと</a>' +
