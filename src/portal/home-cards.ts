@@ -98,8 +98,7 @@ function mission(plan: DailyPlan) {
     '<div class="mission-actions"><a class="mission-link" href="' + (pending ? '#daily/start' : deferred ? '#daily/resume' : '#daily') + '"><span>' +
     startLabel +
     '</span><span aria-hidden="true">→</span></a>' +
-    (active ? '<a class="mission-overview" href="#daily">' +
-      (shortDaily(plan) ? 'すきな おだいを えらぶ' : 'ぜんぶの おだいを みる') + '</a>' : '') +
+    (active ? '<a class="mission-overview" href="#daily">ぜんぶの おだいを みる</a>' : '') +
     '</div></section>'
   );
 }

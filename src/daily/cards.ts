@@ -82,7 +82,8 @@ export function dailyCards(plan: DailyPlan) {
           card(featuredDeferred, 'skipped', plan.steps.indexOf(featuredDeferred)) + '</ul>'
         : shortDaily(plan)
           ? '<div class="daily-finish"><a class="button button-primary" href="#home">ホームへ</a>' +
-            '<a class="button" href="#lessons">どうがを みる</a></div>'
+            '<a class="button" href="#lessons">どうがを みる</a>' +
+            '<a class="button" href="#index">すきな おだいを えらぶ</a></div>'
           : '<a class="button button-primary" href="#records">できた おだいを みる</a>') + '</section>') +
     (remaining
       ? '<section class="daily-card-group"><h2>おだいの いちらん</h2><ul class="daily-card-grid">' + remaining + '</ul></section>'

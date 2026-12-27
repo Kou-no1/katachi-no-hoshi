@@ -47,6 +47,7 @@ async function resume(page, id, selector) {
   const address = new URL(page.url()).hash;
   assert.ok(address.includes(id));
   const restarted = await reopen(page, '#home', width);
+  assert.equal(await restarted.locator('.mission-overview').innerText(), 'ぜんぶの おだいを みる');
   const length = await restarted.evaluate(key => JSON.parse(localStorage.getItem(key)).steps.length, planKey);
   if (length === 3) assert.match(await restarted.locator('.mission-link').innerText(), /つづきから/);
   await restarted.locator('.mission-link[href="#daily/start"]').tap();
@@ -65,7 +66,7 @@ async function daily(legacy) {
   if (!legacy) {
     const plan = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), planKey);
     assert.deepEqual(plan.steps.map(s => s.role), ['basic', 'check', 'check']);
-    assert.match(await page.locator('.daily-heading h1').innerText(), /すきな おだいを えらぶ/);
+    assert.match(await page.locator('.daily-heading h1').innerText(), /^きょうの おだい$/);
   }
   const squareChoice = '.el-controls [data-choice="B"]';
   await current(page, square);
@@ -92,7 +93,8 @@ async function daily(legacy) {
   assert.equal(await page.locator(meter).evaluate(element => element.value), 3);
   if (!legacy) {
     assert.equal(await page.locator('.daily-now h2').innerText(), 'きょうの 3こ、おしまい！');
-    assert.deepEqual(await page.locator('.daily-finish a').evaluateAll(links => links.map(a => a.hash)), ['#home', '#lessons']);
+    assert.deepEqual(await page.locator('.daily-finish a').evaluateAll(links => links.map(a => a.hash)), ['#home', '#lessons', '#index']);
+    assert.deepEqual(await page.locator('.daily-finish a').allInnerTexts(), ['ホームへ', 'どうがを みる', 'すきな おだいを えらぶ']);
     await page.locator('.daily-finish a[href="#lessons"]').tap();
     await page.waitForURL(url => url.hash === '#lessons');
   }

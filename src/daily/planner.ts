@@ -184,27 +184,25 @@ export function makePlan(
     }))
     .sort((a, b) => b.weight - a.weight || a.rotate - b.rotate)
     .map((item) => item.task);
-  const solved = new Map<string, Set<string>>();
+  const solved = new Set<string>();
   for (const row of history) {
     if (row.source !== 'portal' || !independentlySolved(row) ||
         row.version !== (families.get(row.taskId)?.version ?? 1)) continue;
-    if (!solved.has(row.taskId)) solved.set(row.taskId, new Set());
-    solved.get(row.taskId)!.add(row.seed);
+    solved.add(row.taskId);
   }
 
   function pick(role: 'basic' | 'check') {
     const choices = pool.filter(t => t.id !== primary?.taskId &&
       !steps.some(step => step.id === t.id) &&
       (role === 'basic' ? t.level === 'basic' : t.level !== 'experience'));
-    // Keep the weighted order within each pass. An opened or supported diagram
-    // is still a candidate for an independent attempt.
-    const passes = role === 'basic' ? ['familiar', 'unfinished', 'known'] : ['unfinished', 'known'];
+    // Independent success selects familiar tasks. Any opening excludes that diagram
+    // until the eligible pool for this role runs out of unseen diagrams.
+    const passes = role === 'basic' ? ['familiar', 'unseen', 'known'] : ['unseen', 'known'];
     for (const pass of passes) {
       for (const { id } of choices) {
-        const mastered = solved.get(id);
-        if (pass === 'familiar' && !mastered?.size) continue;
+        if (pass === 'familiar' && !solved.has(id)) continue;
         const seeds = families.has(id) ? allowedSeeds(id, role) : [''];
-        const seed = seeds.find(value => pass === 'known' || !mastered?.has(value));
+        const seed = seeds.find(value => pass === 'known' || !seen.get(id)?.has(value));
         if (seed === undefined) continue;
         steps.push({ role, id, seed, status: 'ready' });
         return;

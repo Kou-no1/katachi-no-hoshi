@@ -98,6 +98,52 @@ describe('generated diagrams and individual review', () => {
       expect(dueFigures(p.history(), at(next + 1)).some((e) => e.seed === '0')).toBe(false);
     }
   });
+  it.each(['supported', 'corrected'] as const)('avoids previously opened basic/check figures over 60 days (%s)', mode => {
+    const p = make();
+    p.open(family.id, { level: 'basic', at: at(0) });
+    const example = p.history()[0];
+    const history: Episode[] = [];
+    const opened = new Set<string>();
+    const tasks = new Set<string>();
+    let repeats = 0, retries = 0;
+    for (let day = 0; day < 60; day++) {
+      const now = at(day);
+      const plan = makePlan(history, [], now, { grade: '小1' });
+      expect(plan.steps).toHaveLength(3);
+      for (const { role, id, seed } of plan.steps) {
+        const key = id + '/' + seed;
+        if (role === 'retry') {
+          expect(opened.has(key)).toBe(true);
+          retries++;
+        } else {
+          expect(['basic', 'check']).toContain(role);
+          if (opened.has(key)) repeats++;
+        }
+        opened.add(key);
+        tasks.add(id);
+        history.push({
+          ...example, key: day + '/' + key, taskId: id, seed,
+          version: ELEMENTARY_TASKS.find(task => task.id === id)?.version ?? 1,
+          openedAt: now, updatedAt: now, checks: mode === 'supported' ? 1 : 2,
+          supported: mode === 'supported', firstCorrect: mode === 'supported', correct: true,
+          firstAnswer: mode === 'supported' ? '1' : '0', lastAnswer: '1',
+        });
+      }
+    }
+    expect(retries).toBe(59);
+    expect(opened.size).toBe(121); // Three new diagrams, then two new ones per day.
+    expect(repeats, mode + ' / ' + tasks.size + ' tasks').toBe(0);
+  });
+  it('excludes even unanswered figures when rebuilding a plan', () => {
+    const p = make();
+    const first = makePlan([], [], at(0));
+    for (const step of first.steps) p.open(step.id, { seed: step.seed, at: at(0) });
+    const next = makePlan(p.history(), [], at(0));
+    expect(next.steps).toHaveLength(3);
+    for (const step of next.steps) {
+      expect(first.steps.some(old => old.id === step.id && old.seed === step.seed)).toBe(false);
+    }
+  });
   it('reserves the first due tile diagram and uses different warm-up and check tasks', () => {
     const p = make();
     const tile = 'el-missing-tiles';
